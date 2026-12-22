@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#050807" />
+  <title>TERMINAL | ورود به پنل</title>
+  <link rel="icon" href="/assets/terminal-logo.webp" type="image/webp" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/panel.css" />
+</head>
+<body class="auth-page">
+  <div class="hack-bg" aria-hidden="true"><div class="hack-code" id="hackCode"></div></div>
+  <main class="auth-shell">
+    <section class="auth-brand">
+      <img class="brand-logo" src="/assets/terminal-logo.webp" alt="" />
+      <p class="brand-kicker">VPS / VPN CONTROL</p>
+      <h1 class="brand-title" dir="ltr">TERMINAL<span class="cursor" aria-hidden="true">▋</span></h1>
+      <p class="brand-sub">پنل مدیریت سرور و اتصال‌ها</p>
+    </section>
+
+    <section class="auth-card" aria-live="polite">
+      <div id="loginBox">
+        <h2 class="card-title">ورود مدیر</h2>
+        <p class="card-sub">برای ورود، نام کاربری و رمز عبور خود را وارد کن.</p>
+        <form id="loginForm" class="form" novalidate>
+          <label class="field">
+            <span>نام کاربری</span>
+            <input id="loginUsername" name="username" type="text" autocomplete="username" dir="ltr" required maxlength="32" />
+          </label>
+          <label class="field">
+            <span>رمز عبور</span>
+            <input id="loginPassword" name="password" type="password" autocomplete="current-password" dir="ltr" required maxlength="200" />
+          </label>
+          <button class="btn btn-primary" type="submit">
+            <span aria-hidden="true">&gt;</span>
+            <span>ورود</span>
+          </button>
+        </form>
+      </div>
+
+      <div id="setupBox" hidden>
+        <h2 class="card-title">راه‌اندازی اولیه</h2>
+        <p class="card-sub">هنوز حسابی وجود ندارد. با کد راه‌اندازی، حساب مدیر اصلی را بساز.</p>
+        <form id="setupForm" class="form" novalidate>
+          <label class="field">
+            <span>کد راه‌اندازی</span>
+            <input id="setupCode" name="setupCode" type="text" autocomplete="off" dir="ltr" required />
+          </label>
+          <label class="field">
+            <span>نام کاربری مدیر</span>
+            <input id="setupUsername" name="username" type="text" autocomplete="username" dir="ltr" required maxlength="32" />
+          </label>
+          <label class="field">
+            <span>رمز عبور (حداقل ۱۰ نویسه)</span>
+            <input id="setupPassword" name="password" type="password" autocomplete="new-password" dir="ltr" required minlength="10" maxlength="200" />
+          </label>
+          <button class="btn btn-primary" type="submit">
+            <span aria-hidden="true">&gt;</span>
+            <span>ساخت حساب مدیر</span>
+          </button>
+        </form>
+      </div>
+
+      <div id="authMessage" class="message" role="alert" hidden></div>
+    </section>
+  </main>
+  <div style="position:fixed;top:16px;right:16px;z-index:20">
+    <div class="lang-toggle" role="group" aria-label="Language">
+      <button type="button" data-lang="fa" class="active">FA</button>
+      <button type="button" data-lang="en">EN</button>
+    </div>
+  </div>
+  <script src="/i18n.js" defer></script>
+  <script src="/login.js" defer></script>
+</body>
+</html>

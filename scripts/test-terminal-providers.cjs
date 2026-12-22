@@ -1,0 +1,15 @@
+'use strict';
+const assert = require('node:assert/strict');
+const {toProvider,extractFeatures,mergeProviders,combine} = require('../lib/providers');
+const starters = require('../starters');
+const entry=(url,title,content)=>({url,title,content});
+let credits=extractFeatures('Get free credits for cloud compute.');
+assert(!credits.flags.freeForever && !credits.flags.trialOnly);
+assert(credits.badges.some(b=>/credit/i.test(b.label)));
+const trial=toProvider(entry('https://unfamiliar-provider.example/vm','Unfamiliar Provider - VPS','Free trial VPS with 1GB RAM and no credit card required for 30 days.'));
+assert(trial && trial.flags.trialOnly && !trial.flags.freeForever && !trial.verified && trial.lastChecked===null);
+assert.equal(toProvider(entry('https://review.example/list','10 best free VPS providers','Free trial VPS 1GB RAM and no credit card required.')),null);
+assert(toProvider(entry('https://unknown.example/','سرویس ابری','سرور مجازی رایگان برای استفاده آزمایشی در فضای ابری ارائه می‌شود.')));
+assert.equal(mergeProviders([trial,{...trial,url:trial.url+'-2'}]).length,1);
+assert(combine(starters,[]).every(p=>p.verified===false && p.lastChecked===null));
+console.log('PASS conservative credits/trial labels, unknown provider, Persian, duplicate removal, unverified starters and listicle rejection');

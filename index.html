@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="description" content="Free VPS Hunter — با یک کلیک، سرورهای ابری رایگان و ارزان را پیدا کن: تست رایگان، سرور یک‌ساعته، سرور یک‌دلاری و پلن‌های رایگان بدون کارت بانکی." />
+  <title>TERMINAL | شکارچی سرور رایگان</title>
+
+  <!-- Persian font: Vazirmatn -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- Subtle scanline overlay -->
+  <div class="bg" aria-hidden="true">
+    <span class="scanlines"></span>
+  </div>
+
+  <div class="shell">
+
+    <!-- Top bar: social links + language toggle -->
+    <div class="topbar">
+      <div class="socials">
+        <a class="social-link" href="https://t.me/vpshunter_fa" target="_blank" rel="noopener noreferrer">Telegram</a>
+        <a class="social-link" href="https://github.com/terminal-rty" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
+      <button id="langToggle" class="lang-toggle" type="button" aria-label="Change language">EN</button>
+    </div>
+
+    <!-- ============================== HERO ============================== -->
+    <header class="hero">
+      <div class="kicker">
+        <span class="dot" aria-hidden="true"></span>
+        <span id="kickerText">جستجوی زنده در وب</span>
+      </div>
+
+      <h1 class="title" dir="ltr">
+        <span class="title-text">TERMINAL</span><span class="cursor" aria-hidden="true">▋</span>
+      </h1>
+
+      <p class="tagline" id="tagline">سرور ابری رایگان و ارزان را پیدا کن.</p>
+      <p class="lead" id="lead">
+        تست رایگان، سرور یک‌ساعته، سرور یک‌دلاری، پلن‌های ۱ گیگ رم و اعتبار رایگان بدون کارت بانکی.
+        یک دکمه بزن؛ ما وب را می‌گردیم و همه را یک‌جا نشان می‌دهیم.
+      </p>
+
+      <!-- Simple terminal window with a Persian prompt line -->
+      <div class="terminal" role="img" aria-label="پنجره ترمینال با یک خط فرمان">
+        <div class="term-bar" aria-hidden="true">
+          <span class="term-dots"><i></i><i></i><i></i></span>
+          <span class="term-title" id="termTitle">ترمینال — شکارچی سرور</span>
+        </div>
+        <div class="term-body" aria-hidden="true">
+          <p class="term-line">
+            <span class="term-prompt" dir="ltr">$</span>
+            <span class="term-cmd" id="termCmd">جستجو برای سرور رایگان بدون کارت بانکی</span><span class="term-cursor">▋</span>
+          </p>
+          <p class="term-line term-dim" id="termLine2">
+            <span class="term-prompt" dir="ltr">&gt;</span>
+            آمادهٔ جستجو در وب
+          </p>
+        </div>
+      </div>
+
+      <div class="cta-row">
+        <button id="searchBtn" class="btn-primary" type="button">
+          <span class="prompt" aria-hidden="true">&gt;</span>
+          <span class="spinner" aria-hidden="true"></span>
+          <span class="btn-label" id="btnLabel">جستجو کن</span>
+        </button>
+        <button id="stopBtn" class="btn-ghost" type="button" hidden>
+          <span class="prompt" aria-hidden="true">■</span>
+          <span id="stopLabel">توقف</span>
+        </button>
+        <button id="bounceBtn" class="btn-ghost bounce-btn" type="button" aria-label="تعداد ارائه‌دهندگان موجود" disabled>
+          <span id="bounceLabel">۰</span>
+        </button>
+      </div>
+      <p class="cta-hint" id="ctaHint">با یک کلیک، وب را برای پیشنهادهای رایگان می‌گردیم.</p>
+      <p class="search-status" id="searchStatus" aria-live="polite"></p>
+    </header>
+
+    <!-- ============================== STATS ============================== -->
+    <section class="stats" aria-label="آمار پیشنهادها">
+      <div class="stat glass">
+        <span class="stat-value" id="statTotal">۰</span>
+        <span class="stat-label" id="statLabelTotal">پیشنهاد</span>
+      </div>
+      <div class="stat glass">
+        <span class="stat-value" id="statNoCard">۰</span>
+        <span class="stat-label" id="statLabelNoCard">بدون کارت بانکی</span>
+      </div>
+      <div class="stat glass stat-time">
+        <span class="stat-value" id="statUpdated">لیست پایه</span>
+        <span class="stat-label" id="statLabelUpdated">آخرین به‌روزرسانی</span>
+      </div>
+    </section>
+
+    <!-- ============================== CONTROLS ============================== -->
+    <section class="controls glass" aria-label="جستجو و فیلترها">
+      <div class="controls-top">
+        <label class="field" for="filterInput">
+          <span class="field-prompt" dir="ltr" aria-hidden="true">&gt;</span>
+          <input id="filterInput" type="search" autocomplete="off" placeholder="جستجو در نتایج (مثلاً Oracle، ۱ گیگ رم، تست رایگان)" aria-label="جستجو در نتایج" />
+        </label>
+
+        <button class="btn-ghost" id="copyBtn" type="button" title="کپی کردن لیست پیشنهادها">
+          <span class="prompt" aria-hidden="true">&gt;</span>
+          <span id="copyLabel">کپی لیست</span>
+        </button>
+      </div>
+
+      <div class="chips" id="chips" role="group" aria-label="فیلتر نوع پیشنهاد">
+        <button class="chip active" type="button" data-filter="all">همه</button>
+        <button class="chip" type="button" data-filter="no-cc">بدون کارت بانکی</button>
+        <button class="chip" type="button" data-filter="forever">همیشه رایگان</button>
+        <button class="chip" type="button" data-filter="trial">فقط تستی</button>
+        <button class="chip" type="button" data-filter="cheap">زیر ۱ دلار</button>
+      </div>
+
+      <div class="controls-foot">
+        <span class="result-count" id="resultCount"></span>
+        <span class="controls-note" id="controlsNote">پیشنهادها به‌صورت خودکار از وب جمع می‌شوند</span>
+      </div>
+    </section>
+
+    <!-- Friendly message area (errors / info) -->
+    <div class="notice" id="alertBox" role="alert" hidden></div>
+
+    <!-- ============================== RESULTS ============================== -->
+    <section class="results" id="grid" aria-live="polite" aria-label="پیشنهادهای سرور رایگان"></section>
+
+    <!-- ============================== WARNING ============================== -->
+    <section class="warning glass" role="note" aria-label="هشدار امنیتی">
+      <span class="warning-ic" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3l7.5 3v5.5c0 4.6-3.1 8-7.5 9.5-4.4-1.5-7.5-4.9-7.5-9.5V6L12 3z"></path>
+          <path d="M12 8.5v4"></path>
+          <path d="M12 15.8h.01"></path>
+        </svg>
+      </span>
+      <div class="warning-text">
+        <strong id="warningStrong">همیشه پیشنهادها را خودت بررسی کن؛ بعضی از سایت‌های سرور رایگان می‌توانند کلاهبرداری باشند.</strong>
+        <span class="warning-sub" id="warningSub">قبل از ثبت‌نام، شرایط سایت را بخوان و هیچ‌وقت رمز یا پول به کسی نفرست.</span>
+      </div>
+    </section>
+
+    <!-- ============================== TUTORIAL VIDEO ============================== -->
+    <section class="tutorial glass" aria-label="ویدیوی آموزشی">
+      <h2 class="tutorial-title" id="tutorialTitle">ویدیوی آموزشی</h2>
+      <p class="tutorial-desc" id="tutorialDesc">نحوه استفاده از سایت را در این ویدیو ببینید.</p>
+      <video class="tutorial-video" controls preload="metadata" src="free-vps-hunter-tutorial.mp4" aria-label="ویدیوی آموزشی Free VPS Hunter"></video>
+      <p class="tutorial-links">
+        <a class="visit" id="tutorialDownload" href="free-vps-hunter-tutorial.mp4" download>دانلود ویدیو</a>
+      </p>
+    </section>
+
+    <footer class="footer">
+      <p id="footerLine1">Free VPS Hunter — پیشنهادهای زنده از جستجوی وب + یک لیست پایه از سرویس‌دهنده‌های شناخته‌شده.</p>
+      <p id="footerLine2">قیمت‌ها و شرایط را همیشه در سایت خود سرویس‌دهنده بررسی کن. این صفحه به هیچ‌کدام از این سرویس‌ها وابسته نیست.</p>
+      <p class="footer-links">
+        <a href="https://t.me/vpshunter_fa" target="_blank" rel="noopener noreferrer">Telegram</a>
+        <span aria-hidden="true">·</span>
+        <a href="https://github.com/terminal-rty" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </p>
+    </footer>
+  </div>
+
+  <!-- Telegram membership gate -->
+  <div class="tg-gate" id="tgGate" role="dialog" aria-modal="true" aria-labelledby="tgGateTitle" hidden>
+    <div class="tg-gate-card">
+      <button class="tg-gate-lang" id="tgGateLang" type="button" aria-label="Change language">EN</button>
+      <div class="tg-gate-icon" aria-hidden="true">✈</div>
+      <h2 class="tg-gate-title" id="tgGateTitle"></h2>
+      <p class="tg-gate-sub" id="tgGateSub"></p>
+      <div class="tg-gate-actions">
+        <a class="btn-primary tg-gate-join" id="tgGateJoin" href="https://t.me/vpshunter_fa" target="_blank" rel="noopener noreferrer">
+          <span class="prompt" aria-hidden="true">&gt;</span>
+          <span id="tgGateJoinLabel"></span>
+        </a>
+        <button class="btn-ghost" id="tgGateConfirm" type="button">
+          <span class="prompt" aria-hidden="true">&gt;</span>
+          <span id="tgGateConfirmLabel"></span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast (for "copied" messages) -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <noscript>
+    <p style="text-align:center;padding:24px;color:#00ff41">
+      برای استفاده از این صفحه باید جاوااسکریپت مرورگر فعال باشد.
+    </p>
+  </noscript>
+
+  <!-- Built-in starter list, then the page logic -->
+  <script src="starters.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

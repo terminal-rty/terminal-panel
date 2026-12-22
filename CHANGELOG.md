@@ -1,0 +1,77 @@
+# TERMINAL update — 2026-12-21
+
+- Rebranded the existing interface and incorporated the supplied logo as an optimized responsive background; retained the existing tutorial and Sites deployment path.
+- Replaced simulated search counts with unique-provider counts; zero, loading, filtering, cancellation and fallback use actual data.
+- Replaced large cards with compact independently expandable details; explicitly marked unverified information and unknown verification dates.
+- Broadened rotating English/Persian queries, increased the configurable provider ceiling, tightened deduplication and separated trial from credit-only classifications.
+- Kept the existing API, starters, cache, rate limits, timeouts and secret bindings. Prevented upstream HTTP error bodies from being relayed into errors.
+- Added provider and optional browser regression tests. This release does not independently verify offers or guarantee discovery of every provider.
+
+---
+
+# Changelog
+
+- 1.4.0: Stronger search on preview: persistent D1 storage, growing offer list, credit guard (~900/month cap), quality scoring, batched queries (8 per refresh), unverified/lastChecked badges, load-more pagination, expanded starter list, listicle filtering.
+
+## 1.3.1 — 2026-12-21
+
+- Added a Telegram membership gate: on first visit the page shows a modal asking the
+  visitor to join the Telegram channel (https://t.me/vpshunter_fa) before using
+  the site. "I joined" stores the choice in localStorage and unlocks the page.
+  Includes a language toggle inside the gate (Persian/English).
+- Backend, Worker, /api/search, caching and rate limiting untouched.
+
+## 1.3.0 — 2026-12-21
+
+- Redesigned the front end as a classic hacker/terminal look: pure black background,
+  terminal green text, amber warnings, red errors, thin green borders, scanlines,
+  blinking cursor and a typing animation (respects prefers-reduced-motion).
+  Removed glassmorphism, purple/blue glow and neon gradients.
+- Added a Persian/English language toggle at the top of the page (persisted in
+  localStorage). All static UI text, loading steps, alerts, toasts and the security
+  warning switch with it. Document lang/dir update on toggle.
+- Found-server descriptions are now fully Persian: starters store both Persian
+  (summary, label) and English (summaryEn, labelEn) text; live Tavily summaries
+  are translated with a rule-based dictionary plus a free MyMemory fallback
+  (cached in memory and localStorage). Untranslatable text is shown as-is.
+- Badges are translated to Persian in Persian mode (exact map + regex patterns).
+  Filter search is digit-insensitive (Persian and English digits match).
+- Added Telegram channel (https://t.me/vpshunter_fa) and GitHub
+  (https://github.com/terminal-rty) links to the top bar and footer.
+- Cards render badge/summary with dir="auto"; summary uses text-align: start.
+- Backend, Worker, /api/search, caching, rate limiting and security untouched.
+- Rebuilt (npm run build:sites) and redeployed to preview then production.
+
+## 1.2.0 — 2026-12-21
+
+- Now hosted on Freebuff Sites: Cloudflare Worker (`sites/worker.js`) plus static files.
+  The Worker runs the same `api/search.js` + `lib/*` code, serves the site files, and
+  keeps good live answers in the Cloudflare edge cache for 30 minutes.
+- Public link: https://free-vps-hunter-kesqv9.freebuff.site (preview link also live).
+- The Tavily key is stored only in Freebuff Sites Secrets as `TAVILY_API_KEY`
+  (preview and production) and passed to the Worker as `env`. Never in files or the bundle.
+- Added `scripts/build-sites.js` (`npm run build:sites`) and `deploy.json`; build output
+  goes to `sites-dist/` (Worker bundle + 4 public files).
+- Added Worker tests: `scripts/test-sites-worker.mjs` and fake Tavily `scripts/mock-tavily.js`.
+- Edge cache key is versioned (`?v=2`) to force a fresh live call after a change.
+- `HANDOFF.md` updated for the Sites version, with a design-only starter prompt for the next AI.
+
+## 1.1.0 — 2026-12-21
+
+- Server cache for search results (30 minutes). Cached users never call the web search API.
+- Request coalescing: 100 users at the same time share ONE running search.
+- Rate limit per IP: 10 searches per minute, with a friendly Persian message (HTTP 429).
+- Timeouts on every web search call and a deadline for the whole search.
+- Fallback chain: fresh cache → old cache → built-in starter list. Never a blank page.
+- Static files now use gzip / brotli, ETag (304) and Cache-Control headers.
+- Front end: debounced filter box, lighter blur on phones, animations use only
+  transform and opacity, fetch timeout (15 s), friendly rate-limit message.
+- Backend split into small modules under `lib/`. Added `scripts/load-test.js`
+  (`npm run load-test`) with 100 simultaneous users.
+- Added `HANDOFF.md`, expanded `.env.example`, added this changelog.
+
+## 1.0.0 — 2026-12-21
+
+- First version: Persian RTL page, glass cards, hero button, filters, card search,
+  copy list, warning box, built-in starter list, Tavily web search, local server,
+  Vercel-ready `api/search.js`.
