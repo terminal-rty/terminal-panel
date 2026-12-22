@@ -196,6 +196,20 @@
     "افزودن اینباند": "Add inbound",
     "لیست اینباندها": "Inbound list",
     "هنوز اینباندی ساخته نشده است.": "No inbound created yet.",
+    "تنظیمات": "Settings",
+    "لاگ‌ها": "Logs",
+    "میزبان پنل": "Panel host",
+    "داده واقعی از سروری که پنل روی آن اجرا می‌شود.": "Real data from the server running the panel.",
+    "ترافیک شبکه": "Network traffic",
+    "نرخ واقعی ارسال/دریافت روی میزبان پنل.": "Real send/receive rate on the panel host.",
+    "وضعیت سرورها": "Server status",
+    "افزودن سرور": "Add server",
+    "افزودن اینباند": "Add inbound",
+    "تست همه": "Test all",
+    "هنوز سروری ثبت نشده است. با «افزودن سرور» شروع کن.": "No server registered yet. Start with \"Add server\".",
+    "هنوز سروری ثبت نشده است.": "No server registered yet.",
+    "Uptime": "Uptime",
+    "Load avg": "Load avg",
   };
 
   const REVERSE = {};

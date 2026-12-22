@@ -8,6 +8,7 @@ import { ServerService, ServerError } from "./servers.js";
 import { SshService, SshError } from "./ssh.js";
 import { XrayService, XrayError } from "./xray.js";
 import { TerminalCore } from "./core.js";
+import { getSystemMetrics } from "./system.js";
 import { randomToken } from "./crypto.js";
 
 const SESSION_COOKIE = "terminal_session";
@@ -334,6 +335,10 @@ export function createApp(config) {
       const body = await readJson(req);
       const result = await auth.changeUsername(user.id, body.currentPassword, body.newUsername, { ip });
       return sendJson(res, 200, result);
+    }
+
+    if (method === "GET" && route === "/api/system") {
+      return sendJson(res, 200, getSystemMetrics());
     }
 
     if (method === "GET" && route === "/api/audit") {
