@@ -304,7 +304,7 @@ input[type="number"] { direction: ltr; }
 }
 .stat-label { color: var(--muted); font-size: 0.84rem; }
 .stat-value { font-size: 2rem; font-weight: 800; line-height: 1.2; text-shadow: 0 0 12px rgba(62,224,138,0.25); }
-.stat-mode { color: var(--neon); letter-spacing: 0.08em; direction: ltr; text-align: right; }
+.stat-mode { color: var(--neon); letter-spacing: 0.08em; }
 .stat-hint { color: var(--muted); font-size: 0.74rem; }
 
 /* ---------- Page head ---------- */
@@ -348,7 +348,7 @@ input[type="number"] { direction: ltr; }
 .form-note { margin: 0; color: var(--muted); font-size: 0.76rem; }
 
 /* ---------- Gauges ---------- */
-.gauge-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.gauge-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; justify-items: center; padding: 0 4px; }
 .gauge { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .gauge-ring { position: relative; width: 110px; height: 110px; }
 .gauge-ring svg { transform: rotate(-90deg); }
@@ -452,12 +452,12 @@ input[type="number"] { direction: ltr; }
   .sidebar-toggle { display: none; }
   .sidebar {
     position: fixed;
-    top: 0;
+    top: 60px;
     right: 0;
+    height: calc(100vh - 60px);
     transform: translateX(100%);
     transition: transform 0.25s ease;
     z-index: 50;
-    height: 100vh;
   }
   .sidebar.open { transform: translateX(0); }
   html[dir="ltr"] .sidebar { right: auto; left: 0; transform: translateX(-100%); }

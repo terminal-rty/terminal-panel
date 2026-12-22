@@ -223,15 +223,16 @@
     card.appendChild(host);
     const meta = document.createElement("div");
     meta.className = "server-card-meta";
-    meta.innerHTML = "<span>کاربر: " + (server.sshUser || "—") + "</span>" +
-      (server.lastCheckedAt ? "<span>آخرین تست: " + faTime(server.lastCheckedAt) + "</span>" : "<span>تست نشده</span>");
+    const t = (window.t ? window.t : function (s) { return s; });
+    meta.innerHTML = "<span>" + t("کاربر") + "</span>: " + (server.sshUser || "—") +
+      (server.lastCheckedAt ? " <span>" + t("آخرین تست") + "</span>: " + faTime(server.lastCheckedAt) : " <span>" + t("تست نشده") + "</span>");
     card.appendChild(meta);
     const actions = document.createElement("div");
     actions.className = "server-card-actions";
     const testBtn = document.createElement("button");
     testBtn.type = "button";
     testBtn.className = "btn btn-ghost btn-sm";
-    testBtn.textContent = "تست";
+    testBtn.textContent = (window.t ? window.t("تست") : "تست");
     testBtn.addEventListener("click", function () { testServer(server, testBtn); });
     actions.appendChild(testBtn);
     card.appendChild(actions);
@@ -395,7 +396,7 @@
   async function testAll() {
     const servers = state.servers || [];
     if (!servers.length) { toast("سروری برای تست نیست.", "error"); return; }
-    toast("در حال تست " + servers.length + " سرور…", "ok");
+    toast((window.t ? window.t("در حال تست ") : "در حال تست ") + servers.length + (window.t ? window.t(" سرور…") : " سرور…"), "ok");
     for (const s of servers) {
       try { await api("/api/servers/" + encodeURIComponent(s.id) + "/test", { method: "POST", body: {} }); }
       catch (e) { /* continue */ }
