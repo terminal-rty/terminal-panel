@@ -17,6 +17,8 @@
     "auth.login": "ورود موفق",
     "auth.login_failed": "تلاش ناموفق ورود",
     "auth.logout": "خروج",
+    "auth.password_change": "تغییر رمز عبور",
+    "auth.username_change": "تغییر نام کاربری",
     "server.create": "ثبت سرور",
     "server.test": "تست اتصال موفق",
     "server.test_failed": "تست اتصال ناموفق",
@@ -596,6 +598,124 @@
     }
     window.location.href = "/login.html";
   });
+
+  // --- Page switching ---
+  function showPage(page) {
+    document.querySelectorAll(".page").forEach(function (p) {
+      p.hidden = p.id !== "page-" + page;
+    });
+    document.querySelectorAll(".nav-item").forEach(function (btn) {
+      btn.classList.toggle("active", btn.dataset.page === page);
+    });
+    // close sidebar on mobile
+    document.getElementById("sidebar").classList.remove("open");
+  }
+
+  document.querySelectorAll(".nav-item").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      showPage(btn.dataset.page);
+    });
+  });
+
+  // data-goto links
+  document.addEventListener("click", function (e) {
+    const link = e.target.closest("[data-goto]");
+    if (link) {
+      e.preventDefault();
+      showPage(link.dataset.goto);
+    }
+  });
+
+  // sidebar toggle (mobile)
+  const sidebarToggle = $("sidebarToggle");
+  if (sidebarToggle) {
+    sidebarToggle.addEventListener("click", function () {
+      document.getElementById("sidebar").classList.toggle("open");
+    });
+  }
+
+  // --- Username change form ---
+  const usernameForm = $("usernameForm");
+  if (usernameForm) {
+    usernameForm.addEventListener("submit", async function (event) {
+      event.preventDefault();
+      const msg = $("usernameMessage");
+      msg.hidden = true;
+      const currentPassword = $("usernameCurrentPass").value;
+      const newUsername = $("newUsername").value.trim();
+      if (!currentPassword || !newUsername) {
+        msg.textContent = (window.t ? window.t("همه فیلدها را پر کن.") : "همه فیلدها را پر کن.");
+        msg.className = "message error";
+        msg.hidden = false;
+        return;
+      }
+      try {
+        const data = await api("/api/settings/username", { method: "POST", body: { currentPassword: currentPassword, newUsername: newUsername } });
+        if (data.user) {
+          $("userChip").textContent = data.user.username;
+        }
+        this.reset();
+        msg.textContent = (window.t ? window.t("نام کاربری تغییر کرد.") : "نام کاربری تغییر کرد.");
+        msg.className = "message ok";
+        msg.hidden = false;
+        toast("نام کاربری تغییر کرد.", "ok");
+      } catch (e) {
+        msg.textContent = e.message;
+        msg.className = "message error";
+        msg.hidden = false;
+      }
+    });
+  }
+
+  // --- Password change form ---
+  const passwordForm = $("passwordForm");
+  if (passwordForm) {
+    passwordForm.addEventListener("submit", async function (event) {
+      event.preventDefault();
+      const msg = $("passwordMessage");
+      msg.hidden = true;
+      const currentPassword = $("passwordCurrentPass").value;
+      const newPassword = $("newPassword").value;
+      const confirmPassword = $("confirmPassword").value;
+      if (!currentPassword || !newPassword) {
+        msg.textContent = (window.t ? window.t("همه فیلدها را پر کن.") : "همه فیلدها را پر کن.");
+        msg.className = "message error";
+        msg.hidden = false;
+        return;
+      }
+      if (newPassword !== confirmPassword) {
+        msg.textContent = (window.t ? window.t("رمز عبور جدید و تکرار آن یکسان نیست.") : "رمز عبور جدید و تکرار آن یکسان نیست.");
+        msg.className = "message error";
+        msg.hidden = false;
+        return;
+      }
+      try {
+        await api("/api/settings/password", { method: "POST", body: { currentPassword: currentPassword, newPassword: newPassword } });
+        this.reset();
+        msg.textContent = (window.t ? window.t("رمز عبور تغییر کرد.") : "رمز عبور تغییر کرد.");
+        msg.className = "message ok";
+        msg.hidden = false;
+        toast("رمز عبور تغییر کرد.", "ok");
+      } catch (e) {
+        msg.textContent = e.message;
+        msg.className = "message error";
+        msg.hidden = false;
+      }
+    });
+  }
+
+  // refresh logs button on logs page
+  const refreshLogsBtn = $("refreshLogsBtn");
+  if (refreshLogsBtn) {
+    refreshLogsBtn.addEventListener("click", async function () {
+      try {
+        await load();
+        toast("به‌روزرسانی شد.", "ok");
+      } catch (e) {
+        toast(e.message, "error");
+      }
+    });
+  }
 
   loadMe();
   load().catch(function (e) {

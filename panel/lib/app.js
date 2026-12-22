@@ -324,6 +324,18 @@ export function createApp(config) {
       return sendJson(res, 200, { mode });
     }
 
+    if (method === "POST" && route === "/api/settings/password") {
+      const body = await readJson(req);
+      const result = await auth.changePassword(user.id, body.currentPassword, body.newPassword, { ip });
+      return sendJson(res, 200, result);
+    }
+
+    if (method === "POST" && route === "/api/settings/username") {
+      const body = await readJson(req);
+      const result = await auth.changeUsername(user.id, body.currentPassword, body.newUsername, { ip });
+      return sendJson(res, 200, result);
+    }
+
     if (method === "GET" && route === "/api/audit") {
       return sendJson(res, 200, { logs: audit.list(url.searchParams.get("limit") || 50) });
     }

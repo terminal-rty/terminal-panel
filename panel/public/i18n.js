@@ -178,6 +178,24 @@
 
     "AUTO فعال": "AUTO active",
     "راه‌اندازی AUTO": "AUTO setup",
+
+    "داشبورد": "Dashboard",
+    "اینباندها": "Inbounds",
+    "مدیریت سرورها": "Manage servers",
+    "برای مدیریت سرورها به صفحهٔ سرورها بروید.": "Go to the Servers page to manage servers.",
+    "پیشرفته": "Advanced",
+    "تغییر نام کاربری": "Change username",
+    "تغییر رمز عبور": "Change password",
+    "رمز عبور فعلی": "Current password",
+    "نام کاربری جدید": "New username",
+    "رمز عبور جدید": "New password",
+    "تکرار رمز عبور جدید": "Repeat new password",
+    "نام کاربری تغییر کرد.": "Username changed.",
+    "رمز عبور تغییر کرد.": "Password changed.",
+    "رمز عبور جدید و تکرار آن یکسان نیست.": "New password and repeat do not match.",
+    "افزودن اینباند": "Add inbound",
+    "لیست اینباندها": "Inbound list",
+    "هنوز اینباندی ساخته نشده است.": "No inbound created yet.",
   };
 
   const REVERSE = {};

@@ -153,4 +153,37 @@ export class AuthService {
     this.db.prepare("DELETE FROM sessions WHERE token_hash = ?").run(hashToken(token));
     if (user) this.audit.log({ actor: user, action: "auth.logout", targetType: "user", targetId: user.id, ip: meta.ip });
   }
+
+  async changePassword(userId, currentPassword, newPassword, meta = {}) {
+    const row = this.db.prepare("SELECT * FROM users WHERE id = ?").get(userId);
+    if (!row) throw new AuthError(404, "user_not_found", "کاربر پیدا نشد.");
+    const ok = await verifyPassword(String(currentPassword || ""), row.password_hash);
+    if (!ok) throw new AuthError(401, "invalid_current_password", "رمز عبور فعلی درست نیست.");
+    const pass = String(newPassword || "");
+    if (pass.length < MIN_PASSWORD || pass.length > MAX_PASSWORD) {
+      throw new AuthError(400, "invalid_password", "رمز عبور باید حداقل ۱۰ و حداکثر ۲۰۰ نویسه باشد.");
+    }
+    const passwordHash = await hashPassword(pass);
+    this.db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").run(passwordHash, userId);
+    const user = this.publicUser(row);
+    this.audit.log({ actor: user, action: "auth.password_change", targetType: "user", targetId: user.id, ip: meta.ip });
+    return { ok: true };
+  }
+
+  async changeUsername(userId, currentPassword, newUsername, meta = {}) {
+    const row = this.db.prepare("SELECT * FROM users WHERE id = ?").get(userId);
+    if (!row) throw new AuthError(404, "user_not_found", "کاربر پیدا نشد.");
+    const ok = await verifyPassword(String(currentPassword || ""), row.password_hash);
+    if (!ok) throw new AuthError(401, "invalid_current_password", "رمز عبور فعلی درست نیست.");
+    const name = String(newUsername || "").trim();
+    if (!USERNAME_RE.test(name)) {
+      throw new AuthError(400, "invalid_username", "نام کاربری باید ۳ تا ۳۲ نویسه باشد: حروف انگلیسی، عدد، نقطه، خط تیره یا زیرخط.");
+    }
+    const existing = this.db.prepare("SELECT id FROM users WHERE username = ? COLLATE NOCASE AND id != ?").get(name, userId);
+    if (existing) throw new AuthError(409, "username_taken", "این نام کاربری قبلاً استفاده شده است.");
+    this.db.prepare("UPDATE users SET username = ? WHERE id = ?").run(name, userId);
+    const user = { id: row.id, username: name, role: row.role };
+    this.audit.log({ actor: user, action: "auth.username_change", targetType: "user", targetId: user.id, ip: meta.ip });
+    return { user };
+  }
 }

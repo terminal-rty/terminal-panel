@@ -13,231 +13,309 @@
 </head>
 <body class="panel-page">
   <div class="hack-bg" aria-hidden="true"><div class="hack-code" id="hackCode"></div></div>
-  <header class="topbar">
-    <div class="topbar-brand">
-      <img class="brand-logo small" src="/assets/terminal-logo.webp" alt="" />
-      <div>
-        <span class="brand-name" dir="ltr">TERMINAL</span>
-        <span class="brand-caption">پنل مدیریت سرور و اتصال‌ها</span>
-      </div>
-    </div>
-    <div class="topbar-actions">
-      <div class="lang-toggle" role="group" aria-label="Language">
-        <button type="button" data-lang="fa" class="active">FA</button>
-        <button type="button" data-lang="en">EN</button>
-      </div>
-      <span class="user-chip" id="userChip">مدیر</span>
-      <button class="btn btn-ghost" id="logoutBtn" type="button">خروج</button>
-    </div>
-  </header>
-
-  <main class="panel-shell">
-    <section class="page-head">
-      <div>
-        <p class="eyebrow">COMMAND CENTER</p>
-        <h1 class="page-title">نمای کلی</h1>
-        <p class="page-sub">مدیریت یکپارچه سرورها، اتصال‌ها و فعالیت‌ها. داده‌های AUTO و PRO مشترک است.</p>
-      </div>
-      <div class="mode-switch" role="group" aria-label="حالت کاری">
-        <span class="mode-label">حالت کاری</span>
-        <div class="mode-buttons">
-          <button class="mode-btn" type="button" data-mode="auto" aria-pressed="false">AUTO</button>
-          <button class="mode-btn" type="button" data-mode="pro" aria-pressed="false">PRO</button>
+  <div class="panel-layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <img class="brand-logo small" src="/assets/terminal-logo.webp" alt="" />
+        <div>
+          <span class="brand-name" dir="ltr">TERMINAL</span>
+          <span class="brand-caption">پنل مدیریت</span>
         </div>
       </div>
-    </section>
-
-    <section class="stats-grid" aria-label="آمار">
-      <article class="stat-card">
-        <span class="stat-label">سرورها</span>
-        <span class="stat-value" id="statServers">0</span>
-        <span class="stat-hint">اتصال SSH فعال است؛ هر سرور را می‌توانی تست کنی</span>
-      </article>
-      <article class="stat-card">
-        <span class="stat-label">اتصال‌ها</span>
-        <span class="stat-value" id="statInbounds">0</span>
-        <span class="stat-hint">هسته مشترک برای AUTO و PRO</span>
-      </article>
-      <article class="stat-card">
-        <span class="stat-label">حالت فعلی</span>
-        <span class="stat-value stat-mode" id="statMode">AUTO</span>
-        <span class="stat-hint">تغییر حالت داده‌ها را پاک نمی‌کند</span>
-      </article>
-      <article class="stat-card">
-        <span class="stat-label">رویدادهای ثبت‌شده</span>
-        <span class="stat-value" id="statLogs">0</span>
-        <span class="stat-hint">همه عملیات مهم در لاگ ثبت می‌شود</span>
-      </article>
-    </section>
-
-    <div class="two-col">
-      <section class="card">
-        <div class="card-head">
+      <nav class="sidebar-nav" aria-label="منو">
+        <button type="button" class="nav-item active" data-page="dashboard">
+          <span class="nav-icon" aria-hidden="true">&#9632;</span>
+          <span class="nav-label">داشبورد</span>
+        </button>
+        <button type="button" class="nav-item" data-page="inbounds">
+          <span class="nav-icon" aria-hidden="true">&#9679;</span>
+          <span class="nav-label">اینباندها</span>
+        </button>
+        <button type="button" class="nav-item" data-page="servers">
+          <span class="nav-icon" aria-hidden="true">&#9673;</span>
+          <span class="nav-label">سرورها</span>
+        </button>
+        <button type="button" class="nav-item" data-page="settings">
+          <span class="nav-icon" aria-hidden="true">&#9881;</span>
+          <span class="nav-label">تنظیمات</span>
+        </button>
+        <button type="button" class="nav-item" data-page="logs">
+          <span class="nav-icon" aria-hidden="true">&#9776;</span>
+          <span class="nav-label">لاگ‌ها</span>
+        </button>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="lang-toggle" role="group" aria-label="Language">
+          <button type="button" data-lang="fa" class="active">FA</button>
+          <button type="button" data-lang="en">EN</button>
+        </div>
+        <span class="user-chip" id="userChip">مدیر</span>
+        <button class="btn btn-ghost btn-sm" id="logoutBtn" type="button">خروج</button>
+      </div>
+    </aside>
+    <button class="sidebar-toggle" id="sidebarToggle" type="button" aria-label="منو">&#9776;</button>
+    <main class="panel-main">
+      <div class="page" id="page-dashboard">
+        <div class="page-head">
           <div>
-            <h2 class="section-title">سرورها</h2>
-            <p class="section-sub">«تست اتصال» ارتباط SSH را بررسی می‌کند. «راه‌اندازی AUTO» نسخه رسمی Xray را نصب و یک اتصال VLESS REALITY می‌سازد.</p>
+            <p class="eyebrow">COMMAND CENTER</p>
+            <h1 class="page-title">داشبورد</h1>
+            <p class="page-sub">نمای کلی سرورها، اتصال‌ها و فعالیت‌ها.</p>
+          </div>
+          <div class="mode-switch" role="group" aria-label="حالت کاری">
+            <span class="mode-label">حالت</span>
+            <div class="mode-buttons">
+              <button class="mode-btn" type="button" data-mode="auto" aria-pressed="false">AUTO</button>
+              <button class="mode-btn" type="button" data-mode="pro" aria-pressed="false">PRO</button>
+            </div>
           </div>
         </div>
-        <div class="table-wrap">
-          <table class="table table-servers">
-            <thead>
-              <tr>
-                <th>نام</th>
-                <th>آدرس</th>
-                <th>کاربر SSH</th>
-                <th>روش ورود</th>
-                <th>وضعیت</th>
-                <th>عملیات</th>
-              </tr>
-            </thead>
-            <tbody id="serversBody"></tbody>
-          </table>
+        <div class="stats-grid" aria-label="آمار">
+          <article class="stat-card">
+            <span class="stat-label">سرورها</span>
+            <span class="stat-value" id="statServers">0</span>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">اتصال‌ها</span>
+            <span class="stat-value" id="statInbounds">0</span>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">حالت فعلی</span>
+            <span class="stat-value stat-mode" id="statMode">AUTO</span>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">رویدادها</span>
+            <span class="stat-value" id="statLogs">0</span>
+          </article>
         </div>
-        <p class="empty" id="serversEmpty" hidden>هنوز سروری ثبت نشده است.</p>
-      </section>
-
-      <section class="card form-card">
-        <h2 class="section-title">افزودن سرور</h2>
-        <p class="section-sub">فقط سرورهایی را ثبت کن که مالک آن هستی یا اجازه مدیریت آن را داری.</p>
-        <form id="serverForm" class="form" novalidate>
-          <label class="field">
-            <span>نام سرور</span>
-            <input id="serverName" type="text" maxlength="80" required placeholder="مثلاً سرور فرانکفورت" />
-          </label>
-          <div class="field-row">
-            <label class="field">
-              <span>آدرس سرور یا IP</span>
-              <input id="serverHost" type="text" dir="ltr" maxlength="253" required placeholder="203.0.113.10" />
-            </label>
-            <label class="field narrow">
-              <span>پورت SSH</span>
-              <input id="serverPort" type="number" dir="ltr" min="1" max="65535" value="22" required />
-            </label>
+        <section class="card">
+          <div class="card-head">
+            <div><h2 class="section-title">سرورها</h2></div>
+            <a class="btn btn-ghost btn-sm" href="#" data-goto="servers">مدیریت سرورها</a>
           </div>
-          <div class="field-row">
-            <label class="field">
-              <span>کاربر SSH</span>
-              <input id="serverUser" type="text" dir="ltr" maxlength="64" value="root" required />
-            </label>
-            <label class="field">
-              <span>روش ورود</span>
-              <select id="serverAuth">
-                <option value="password">رمز عبور</option>
-                <option value="key">کلید خصوصی</option>
-              </select>
-            </label>
+          <p class="muted">برای مدیریت سرورها به صفحهٔ سرورها بروید.</p>
+        </section>
+        <section class="card">
+          <div class="card-head">
+            <div><h2 class="section-title">فعالیت‌های اخیر</h2></div>
+            <button class="btn btn-ghost btn-sm" id="refreshBtn" type="button">به‌روزرسانی</button>
           </div>
-          <label class="field">
-            <span id="secretLabel">رمز SSH</span>
-            <textarea id="serverSecret" rows="3" dir="ltr" autocomplete="off" spellcheck="false" required></textarea>
-          </label>
-          <p class="form-note">رمز یا کلید فقط رمزنگاری‌شده در پایگاه داده ذخیره می‌شود و دیگر نمایش داده نمی‌شود.</p>
-          <button class="btn btn-primary" id="addServerBtn" type="submit">
-            <span aria-hidden="true">&gt;</span>
-            <span>ثبت سرور</span>
-          </button>
-        </form>
-        <div id="serverMessage" class="message" role="alert" hidden></div>
-      </section>
-    </div>
-
-    <section class="card" id="proCard">
-      <div class="card-head">
-        <div>
-          <h2 class="section-title">مدیریت اتصال‌ها <span class="badge neutral">PRO</span></h2>
-          <p class="section-sub">در حالت PRO اتصال VLESS REALITY دستی بساز، ویرایش کن یا فعال و غیرفعال کن. سپس با «اعمال روی سرور» همه اتصال‌های فعال (AUTO و PRO) روی Xray اعمال می‌شود.</p>
+          <div class="table-wrap">
+            <table class="table table-logs">
+              <thead><tr><th>زمان</th><th>کاربر</th><th>عملیات</th><th>هدف</th></tr></thead>
+              <tbody id="logsBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+      <div class="page" id="page-inbounds" hidden>
+        <div class="page-head">
+          <div>
+            <p class="eyebrow">INBOUNDS</p>
+            <h1 class="page-title">اینباندها</h1>
+            <p class="page-sub">ساخت، ویرایش، حذف و روشن/خاموش کردن اتصال‌ها.</p>
+          </div>
         </div>
-        <button class="btn btn-ghost btn-sm" id="applyBtn" type="button">اعمال روی سرور</button>
+        <section class="card form-card">
+          <h2 class="section-title" id="inboundFormTitle">افزودن اینباند</h2>
+          <form id="inboundForm" class="form" novalidate>
+            <div class="field-row">
+              <label class="field">
+                <span>سرور</span>
+                <select id="inboundServer"></select>
+              </label>
+              <label class="field">
+                <span>برچسب</span>
+                <input id="inboundTag" type="text" dir="ltr" maxlength="48" placeholder="pro-de-1" required />
+              </label>
+            </div>
+            <div class="field-row">
+              <label class="field narrow">
+                <span>پورت</span>
+                <input id="inboundPort" type="number" dir="ltr" min="1" max="65535" value="443" required />
+              </label>
+              <label class="field">
+                <span>SNI</span>
+                <input id="inboundSni" type="text" dir="ltr" maxlength="253" value="www.microsoft.com" />
+              </label>
+            </div>
+            <details class="advanced" id="inboundAdvanced">
+              <summary>پیشرفته</summary>
+              <div class="field-row">
+                <label class="field">
+                  <span>پروتکل</span>
+                  <select id="inboundProtocol">
+                    <option value="vless">VLESS</option>
+                    <option value="vmess">VMESS</option>
+                    <option value="trojan">Trojan</option>
+                    <option value="shadowsocks">Shadowsocks</option>
+                  </select>
+                </label>
+              </div>
+            </details>
+            <div class="action-group">
+              <button class="btn btn-primary" id="inboundSubmit" type="submit">افزودن</button>
+              <button class="btn btn-ghost" id="inboundCancel" type="button" hidden>انصراف</button>
+            </div>
+          </form>
+          <div id="inboundMessage" class="message" role="alert" hidden></div>
+        </section>
+        <section class="card">
+          <div class="card-head">
+            <div><h2 class="section-title">لیست اینباندها</h2></div>
+            <button class="btn btn-ghost btn-sm" id="applyBtn" type="button">اعمال روی سرور</button>
+          </div>
+          <div class="table-wrap">
+            <table class="table table-inbounds">
+              <thead><tr><th>برچسب</th><th>پروتکل</th><th>پورت</th><th>وضعیت</th><th>لینک</th><th>عملیات</th></tr></thead>
+              <tbody id="inboundsBody"></tbody>
+            </table>
+          </div>
+          <p class="empty" id="inboundsEmpty" hidden>هنوز اینباندی ساخته نشده است.</p>
+        </section>
       </div>
-      <p class="empty" id="proModeHint" hidden>برای مدیریت دستی اتصال‌ها حالت کاری را روی PRO بگذار.</p>
-      <div id="proBody">
-        <form id="inboundForm" class="form" novalidate>
-          <div class="field-row">
-            <label class="field">
-              <span>سرور</span>
-              <select id="inboundServer"></select>
-            </label>
-            <label class="field">
-              <span>برچسب اتصال</span>
-              <input id="inboundTag" type="text" dir="ltr" maxlength="48" placeholder="pro-de-1" required />
-            </label>
+      <div class="page" id="page-servers" hidden>
+        <div class="page-head">
+          <div>
+            <p class="eyebrow">SERVERS</p>
+            <h1 class="page-title">سرورها</h1>
+            <p class="page-sub">ثبت و تست اتصال SSH به سرورها.</p>
           </div>
-          <div class="field-row">
-            <label class="field narrow">
-              <span>پورت</span>
-              <input id="inboundPort" type="number" dir="ltr" min="1" max="65535" placeholder="8443" required />
-            </label>
-            <label class="field">
-              <span>SNI (دامنه REALITY)</span>
-              <input id="inboundSni" type="text" dir="ltr" maxlength="253" value="www.microsoft.com" />
-            </label>
-          </div>
-          <div class="action-group">
-            <button class="btn btn-primary" id="inboundSubmit" type="submit">افزودن اتصال</button>
-            <button class="btn btn-ghost" id="inboundCancel" type="button" hidden>انصراف از ویرایش</button>
-          </div>
-        </form>
-        <div id="inboundMessage" class="message" role="alert" hidden></div>
-      </div>
-    </section>
-
-    <section class="card">
-      <div class="card-head">
-        <div>
-          <h2 class="section-title">اتصال‌های ساخته‌شده</h2>
-          <p class="section-sub">خروجی حالت AUTO و PRO در همین جدول مشترک است. لینک اتصال را محرمانه نگه دار.</p>
         </div>
+        <section class="card">
+          <div class="card-head">
+            <div><h2 class="section-title">لیست سرورها</h2></div>
+          </div>
+          <div class="table-wrap">
+            <table class="table table-servers">
+              <thead><tr><th>نام</th><th>آدرس</th><th>کاربر</th><th>وضعیت</th><th>عملیات</th></tr></thead>
+              <tbody id="serversBody"></tbody>
+            </table>
+          </div>
+          <p class="empty" id="serversEmpty" hidden>هنوز سروری ثبت نشده است.</p>
+        </section>
+        <section class="card form-card">
+          <h2 class="section-title">افزودن سرور</h2>
+          <form id="serverForm" class="form" novalidate>
+            <label class="field">
+              <span>نام سرور</span>
+              <input id="serverName" type="text" maxlength="80" required placeholder="مثلاً سرور فرانکفورت" />
+            </label>
+            <div class="field-row">
+              <label class="field">
+                <span>آدرس یا IP</span>
+                <input id="serverHost" type="text" dir="ltr" maxlength="253" required placeholder="203.0.113.10" />
+              </label>
+              <label class="field narrow">
+                <span>پورت SSH</span>
+                <input id="serverPort" type="number" dir="ltr" min="1" max="65535" value="22" required />
+              </label>
+            </div>
+            <div class="field-row">
+              <label class="field">
+                <span>کاربر SSH</span>
+                <input id="serverUser" type="text" dir="ltr" maxlength="64" value="root" required />
+              </label>
+              <label class="field">
+                <span>روش ورود</span>
+                <select id="serverAuth">
+                  <option value="password">رمز عبور</option>
+                  <option value="key">کلید خصوصی</option>
+                </select>
+              </label>
+            </div>
+            <label class="field">
+              <span id="secretLabel">رمز SSH</span>
+              <textarea id="serverSecret" rows="3" dir="ltr" autocomplete="off" spellcheck="false" required></textarea>
+            </label>
+            <button class="btn btn-primary" id="addServerBtn" type="submit">ثبت سرور</button>
+          </form>
+          <div id="serverMessage" class="message" role="alert" hidden></div>
+        </section>
       </div>
-      <div class="table-wrap">
-        <table class="table table-inbounds">
-          <thead>
-            <tr>
-              <th>سرور</th>
-              <th>برچسب</th>
-              <th>پروتکل</th>
-              <th>پورت</th>
-              <th>حالت</th>
-              <th>وضعیت</th>
-              <th>لینک اتصال</th>
-              <th>عملیات</th>
-            </tr>
-          </thead>
-          <tbody id="inboundsBody"></tbody>
-        </table>
-      </div>
-      <p class="empty" id="inboundsEmpty" hidden>هنوز اتصالی ساخته نشده است.</p>
-    </section>
-
-    <section class="card">
-      <div class="card-head">
-        <div>
-          <h2 class="section-title">فعالیت‌های اخیر</h2>
-          <p class="section-sub">هر ورود، تغییر حالت و ثبت سرور با زمان و کاربر ثبت می‌شود.</p>
+      <div class="page" id="page-settings" hidden>
+        <div class="page-head">
+          <div>
+            <p class="eyebrow">SETTINGS</p>
+            <h1 class="page-title">تنظیمات</h1>
+          </div>
         </div>
-        <button class="btn btn-ghost" id="refreshBtn" type="button">به‌روزرسانی</button>
+        <section class="card">
+          <div class="card-head">
+            <div><h2 class="section-title">حالت کاری</h2></div>
+          </div>
+          <div class="mode-switch" role="group" aria-label="حالت کاری">
+            <span class="mode-label">حالت</span>
+            <div class="mode-buttons">
+              <button class="mode-btn" type="button" data-mode="auto" aria-pressed="false">AUTO</button>
+              <button class="mode-btn" type="button" data-mode="pro" aria-pressed="false">PRO</button>
+            </div>
+          </div>
+        </section>
+        <section class="card">
+          <div class="card-head">
+            <div><h2 class="section-title">زبان</h2></div>
+          </div>
+          <div class="lang-toggle" role="group" aria-label="Language">
+            <button type="button" data-lang="fa" class="active">FA</button>
+            <button type="button" data-lang="en">EN</button>
+          </div>
+        </section>
+        <section class="card form-card">
+          <h2 class="section-title">تغییر نام کاربری</h2>
+          <form id="usernameForm" class="form" novalidate>
+            <label class="field">
+              <span>رمز عبور فعلی</span>
+              <input id="usernameCurrentPass" type="password" dir="ltr" autocomplete="current-password" required />
+            </label>
+            <label class="field">
+              <span>نام کاربری جدید</span>
+              <input id="newUsername" type="text" dir="ltr" maxlength="32" required />
+            </label>
+            <button class="btn btn-primary" type="submit">تغییر نام کاربری</button>
+          </form>
+          <div id="usernameMessage" class="message" role="alert" hidden></div>
+        </section>
+        <section class="card form-card">
+          <h2 class="section-title">تغییر رمز عبور</h2>
+          <form id="passwordForm" class="form" novalidate>
+            <label class="field">
+              <span>رمز عبور فعلی</span>
+              <input id="passwordCurrentPass" type="password" dir="ltr" autocomplete="current-password" required />
+            </label>
+            <label class="field">
+              <span>رمز عبور جدید</span>
+              <input id="newPassword" type="password" dir="ltr" autocomplete="new-password" required />
+            </label>
+            <label class="field">
+              <span>تکرار رمز عبور جدید</span>
+              <input id="confirmPassword" type="password" dir="ltr" autocomplete="new-password" required />
+            </label>
+            <button class="btn btn-primary" type="submit">تغییر رمز عبور</button>
+          </form>
+          <div id="passwordMessage" class="message" role="alert" hidden></div>
+        </section>
       </div>
-      <div class="table-wrap">
-        <table class="table table-logs">
-          <thead>
-            <tr>
-              <th>زمان</th>
-              <th>کاربر</th>
-              <th>عملیات</th>
-              <th>هدف</th>
-              <th>IP</th>
-            </tr>
-          </thead>
-          <tbody id="logsBody"></tbody>
-        </table>
+      <div class="page" id="page-logs" hidden>
+        <div class="page-head">
+          <div>
+            <p class="eyebrow">LOGS</p>
+            <h1 class="page-title">لاگ‌ها</h1>
+            <p class="page-sub">فعالیت‌های اخیر سیستم.</p>
+          </div>
+          <button class="btn btn-ghost btn-sm" id="refreshLogsBtn" type="button">به‌روزرسانی</button>
+        </div>
+        <section class="card">
+          <div class="table-wrap">
+            <table class="table table-logs">
+              <thead><tr><th>زمان</th><th>کاربر</th><th>عملیات</th><th>هدف</th><th>IP</th></tr></thead>
+              <tbody id="logsBody"></tbody>
+            </table>
+          </div>
+        </section>
       </div>
-    </section>
-
-    <footer class="panel-footer">
-      <span>TERMINAL — مرحله ۴: مدیریت اتصال‌ها در حالت PRO</span>
-      <span>هسته و پایگاه داده مشترک برای AUTO و PRO؛ تغییر حالت داده‌ها را پاک نمی‌کند.</span>
-    </footer>
-  </main>
-
+    </main>
+  </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="/i18n.js" defer></script>
   <script src="/panel.js" defer></script>
