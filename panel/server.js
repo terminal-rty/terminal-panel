@@ -6,9 +6,10 @@ const app = createApp(config);
 
 app.server.listen(config.port, config.host, () => {
   console.log(`TERMINAL panel is running at http://${config.host}:${config.port}`);
+  if (config.publicUrl) console.log(`Public URL: ${config.publicUrl}`);
   if (!app.hasOwner()) {
     console.log(`First-run setup code: ${app.setupToken}`);
-    console.log("Open /login.html and enter this code to create the owner account.");
+    console.log(`Open ${config.publicUrl || "http://" + config.host + ":" + config.port}/login.html and enter this code to create the owner account.`);
   }
 });
 

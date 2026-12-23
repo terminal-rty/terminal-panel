@@ -45,11 +45,28 @@ export function loadConfig(overrides = {}) {
   if (env.TERMINAL_MASTER_KEY) {
     masterKey = decodeMasterKey(env.TERMINAL_MASTER_KEY);
   } else {
-    if (isProd) {
-      throw new Error("TERMINAL_MASTER_KEY is required in production.");
-    }
+    // No key in the environment: create one in the data folder once and reuse it.
+    // With a persistent volume at /data the same key survives redeploys.
     masterKey = localMasterKey(dataDir);
   }
+
+  // Public base URL. Hosts like Railway and Render expose the domain automatically.
+  const hostDomain = String(env.RAILWAY_PUBLIC_DOMAIN || env.RENDER_EXTERNAL_URL || "")
+    .trim()
+    .replace(/^https?:\/\//i, "")
+    .replace(/\/+$/, "");
+  const envPublicUrl = String(env.TERMINAL_PUBLIC_URL || "").trim();
+  const publicUrl = String(
+    overrides.publicUrl !== undefined
+      ? overrides.publicUrl
+      : envPublicUrl || (hostDomain ? `https://${hostDomain}` : "")
+  )
+    .trim()
+    .replace(/\/+$/, "");
+
+  // Secure cookies: explicit env wins; otherwise turn on for an HTTPS public URL.
+  const secureEnv = String(env.TERMINAL_SECURE_COOKIES || "").trim();
+  const secureCookies = secureEnv !== "" ? secureEnv === "1" : /^https:\/\//i.test(publicUrl);
 
   return {
     root: ROOT,
@@ -59,7 +76,7 @@ export function loadConfig(overrides = {}) {
     dbPath: overrides.dbPath || env.TERMINAL_DB_PATH || path.join(dataDir, "terminal.db"),
     masterKey,
     isProd,
-    secureCookies: env.TERMINAL_SECURE_COOKIES === "1",
+    secureCookies,
     port: positiveInt(overrides.port || env.PORT || env.TERMINAL_PORT, 4100),
     host: overrides.host || env.TERMINAL_HOST || "127.0.0.1",
     sessionTtlMs: positiveInt(env.TERMINAL_SESSION_TTL_MS, 12 * 60 * 60 * 1000),
@@ -74,7 +91,7 @@ export function loadConfig(overrides = {}) {
     // Xray install and config apply can take a few minutes on a slow server.
     xrayInstallTimeoutMs: positiveInt(overrides.xrayInstallTimeoutMs || env.TERMINAL_XRAY_INSTALL_TIMEOUT_MS, 180000),
     // Public base URL used to build subscription links. Empty means use the request host.
-    publicUrl: String(overrides.publicUrl !== undefined ? overrides.publicUrl : env.TERMINAL_PUBLIC_URL || "").trim().replace(/\/+$/, ""),
+    publicUrl,
     // How often expired or over-quota users are enforced on the Xray core. 0 disables the timer.
     enforceIntervalMs:
       overrides.enforceIntervalMs !== undefined
