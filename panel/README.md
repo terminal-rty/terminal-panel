@@ -99,9 +99,9 @@ cd panel
 node server.js
 ```
 
-Open http://127.0.0.1:4100/login.html. On first run the server prints a setup code. Use it to create the owner account.
+Open http://127.0.0.1:4100/login.html. On first run, with no `TERMINAL_SETUP_TOKEN` set, the server creates an owner account with username `admin` and password `admin`. Log in and change the password. Set `TERMINAL_SETUP_TOKEN` to use a one-time setup code instead.
 
-Production must set `TERMINAL_MASTER_KEY` (base64 of 32 random bytes) and `TERMINAL_SETUP_TOKEN` in the environment. Never commit the key or the `data/` folder.
+All environment variables are optional. If `TERMINAL_MASTER_KEY` is empty, the server creates a random 32-byte key in `data/master.key` on first start and reuses it. If `TERMINAL_SETUP_TOKEN` is empty, an owner account `admin` / `admin` is created on first run. Set `TERMINAL_SETUP_TOKEN` to require a one-time setup code instead. Never commit the key or the `data/` folder.
 
 SSH settings (all optional):
 
@@ -119,14 +119,14 @@ Run `npm install` in `panel/` once before the first start. `ssh2` is the only ru
 
 The repository has a root `Dockerfile` that runs the panel with Node 22 and stores data in `/data`.
 
-- **Railway / Render:** fork the repository, create a service from it, and let the host use the root `Dockerfile`. Set these environment variables:
-  - `TERMINAL_MASTER_KEY`: base64 of 32 random bytes (required in production).
-  - `TERMINAL_SETUP_TOKEN`: one-time code for the first owner setup. If empty, a random code is printed in the deploy logs.
-  - `TERMINAL_PUBLIC_URL`: the public panel URL, for example `https://panel.example.com`.
-  - `TERMINAL_SECURE_COOKIES=1`: set when the host serves the panel over HTTPS.
+- **Railway / Render:** fork the repository, create a service from it, generate a domain, and let the host use the root `Dockerfile`. No environment variables are required.
+  - The master key is created automatically in `/data/master.key` on first start.
+  - The public URL is taken from `RAILWAY_PUBLIC_DOMAIN` or `RENDER_EXTERNAL_URL` automatically, and secure cookies turn on for HTTPS.
+  - By default an owner account `admin` / `admin` is created on first start. Set `TERMINAL_SETUP_TOKEN` to use a one-time setup code printed in the deploy logs instead.
+  - Optional: `TERMINAL_MASTER_KEY`, `TERMINAL_SETUP_TOKEN`, `TERMINAL_PUBLIC_URL`, `TERMINAL_SECURE_COOKIES=1` override the automatic values.
   - Do not set `PORT` or `TERMINAL_HOST`; the host sets `PORT` and the image already listens on `0.0.0.0`.
-- **Persistent data:** attach a volume mounted at `/data`. Without a volume, the SQLite database, the owner account and saved servers are lost on every redeploy.
-- **Local Docker:** `docker build -t terminal-panel .` then `docker run -p 4100:4100 -v terminal-data:/data -e TERMINAL_MASTER_KEY=... -e TERMINAL_SETUP_TOKEN=... terminal-panel`.
+- **Persistent data:** attach a volume mounted at `/data`. Without a volume, the SQLite database, the master key, the owner account and saved servers are lost on every redeploy.
+- **Local Docker:** `docker build -t terminal-panel .` then `docker run -p 4100:4100 -v terminal-data:/data terminal-panel`. All environment variables are optional.
 - The panel in the container can reach a public VPS over SSH. Private addresses stay blocked unless listed in `TERMINAL_SSH_ALLOWED_HOSTS`.
 - Health check: `GET /login.html` returns 200 when the panel is up.
 

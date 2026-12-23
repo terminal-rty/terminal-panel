@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { hashPassword, verifyPassword, randomToken, hashToken, safeEqual } from "./crypto.js";
 
 const USERNAME_RE = /^[a-zA-Z0-9_.-]{3,32}$/;
@@ -28,6 +29,36 @@ export class AuthService {
   hasOwner() {
     const row = this.db.prepare("SELECT COUNT(*) AS count FROM users").get();
     return row.count > 0;
+  }
+
+  /**
+   * Create the default owner account (admin / admin) on first run when no
+   * setup code was configured. Returns the created user, or null otherwise.
+   */
+  ensureDefaultOwner() {
+    if (this.hasOwner()) return null;
+    if (String(this.config.setupToken || "").trim()) return null;
+    const username = "admin";
+    const password = "admin";
+    const now = new Date().toISOString();
+    const salt = crypto.randomBytes(16);
+    const hash = crypto.scryptSync(password, salt, 64, {
+      N: 16384,
+      r: 8,
+      p: 1,
+      maxmem: 64 * 1024 * 1024,
+    });
+    const passwordHash = ["scrypt", 16384, 8, 1, salt.toString("base64"), hash.toString("base64")].join("$");
+    try {
+      const info = this.db
+        .prepare("INSERT INTO users (username, password_hash, role, created_at) VALUES (?, ?, 'owner', ?)")
+        .run(username, passwordHash, now);
+      const user = { id: Number(info.lastInsertRowid), username, role: "owner" };
+      this.audit.log({ actor: user, action: "auth.default_setup", targetType: "user", targetId: user.id });
+      return user;
+    } catch {
+      return null;
+    }
   }
 
   publicUser(row) {

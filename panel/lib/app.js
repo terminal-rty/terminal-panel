@@ -134,6 +134,7 @@ export function createApp(config) {
   const users = new UserService(db, config, audit, core);
   xray.users = users;
   users.backfill();
+  const defaultAdmin = auth.ensureDefaultOwner();
   const enforcer = new Enforcer({ users, xray, config, audit });
   enforcer.start();
   const setupToken = config.setupToken || randomToken(24);
@@ -493,6 +494,7 @@ export function createApp(config) {
     db,
     config,
     setupToken,
+    defaultAdminCreated: Boolean(defaultAdmin),
     hasOwner: () => auth.hasOwner(),
     services: { auth, servers, ssh, xray, audit, core, users, enforcer },
     close: () => {
