@@ -46,6 +46,14 @@ cd panel && node --test test/*.test.js
 - برخی رشته‌های EN ممکن است جا مانده باشند.
 - .wrangler state محلی (غیر production).
 
+## تغییرات فاز ۱ (محلی، commit نشده به public)
+
+- شاخه محلی: dev/phase1-foundation.
+- بدون admin/admin پیش‌فرض؛ راه‌اندازی اولیه با کد setup.
+- تشخیص ذخیره‌سازی در /api/storage.
+- بکاپ محلی: panel/scripts/backup.mjs.
+- CI: .github/workflows/terminal-panel-ci.yml.
+
 ## قوانین من (باید رعایت شود)
 
 1. سایت VPS Hunter دست نخورد (root files، API، Worker، cache، rate limit).

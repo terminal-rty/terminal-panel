@@ -1,3 +1,16 @@
+# Phase 1 — Foundation, preservation and reliability — 2026-12-23
+
+- Preserved current work on a dedicated local branch.
+- Improved .gitignore and .dockerignore to protect secrets, databases, keys, logs and archives.
+- Removed automatic admin/admin account creation; first-run setup now requires a setup code and owner-chosen password.
+- Added concurrency protection for setup requests.
+- Improved master-key lifecycle: no silent replacement when a database exists; directory accessibility checks; storage diagnostics.
+- Added safe backup/restore foundation using VACUUM INTO with integrity validation and metadata.
+- Added GitHub Actions CI workflow for the terminal-panel project.
+- Added AGENTS.md, ROADMAP.md, TASKS.md, DEVELOPMENT.md.
+
+---
+
 # TERMINAL update — 2026-12-21
 
 - Rebranded the existing interface and incorporated the supplied logo as an optimized responsive background; retained the existing tutorial and Sites deployment path.
