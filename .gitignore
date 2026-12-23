@@ -1,9 +1,74 @@
-# Secrets and local files — never upload these.
+# Secrets and local files — never commit these.
 .env
+.env.*
+!.env.example
 .vercel
-node_modules
+node_modules/
 .DS_Store
+Thumbs.db
 
-# TERMINAL panel local data and keys
+# TERMINAL panel local data and keys.
 panel/data/
 panel/.env
+panel/.env.*
+!panel/.env.example
+
+# SQLite databases and WAL/SHM files (anywhere).
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+
+# Private key material and encryption master keys.
+*.key
+*.pem
+*.p12
+*.pfx
+*.crt
+*.cer
+master.key
+*.masterkey
+
+# Local credentials, session stores and runtime state.
+*.session
+sessions.json
+*.cookie
+credentials.json
+secret*.json
+
+# Runtime logs and temporary files.
+*.log
+logs/
+tmp/
+temp/
+*.tmp
+*.swp
+*.swo
+
+# Backup archives and exports.
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.bak
+*.backup
+backups/
+project.zip
+
+# Cloudflare Wrangler local state (contains SQLite and cached data).
+.wrangler/
+
+# Build output and dependency caches.
+dist/
+build/
+.cache/
+coverage/
+
+# OS/editor junk.
+.idea/
+.vscode/
+*.iml
