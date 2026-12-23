@@ -2,15 +2,13 @@
 <html lang="fa" dir="rtl" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0E1511" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#090E0C" />
   <title>TERMINAL | ورود به پنل</title>
   <link rel="icon" href="/assets/terminal-logo.webp" type="image/webp" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Vazirmatn:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/panel.css" />
   <script src="/i18n.js"></script>
+  <link rel="stylesheet" href="/fonts.css" />
+  <link rel="stylesheet" href="/panel.css" />
 </head>
 <body class="auth-page">
   <div class="auth-controls">
@@ -18,7 +16,7 @@
     <button class="theme-btn" id="themeBtn" type="button" data-theme-toggle aria-label="تغییر تم">
       <svg class="ic theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg>
       <svg class="ic theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 119.5 3.5a7 7 0 1011 11z"/></svg>
-      <span data-theme-label>سبز و مشکی</span>
+      <span data-theme-label>تیره</span>
     </button>
   </div>
 
@@ -27,27 +25,38 @@
       <span class="brand-mark" aria-hidden="true">
         <svg class="ic" viewBox="0 0 24 24"><path d="M5 7l5 5-5 5M13 17h6"/></svg>
       </span>
-      <p class="brand-kicker">VPS / VPN CONTROL</p>
+      <p class="brand-kicker" dir="ltr">VPS / VPN CONTROL</p>
       <h1 class="brand-title" dir="ltr">TERMINAL</h1>
       <p class="brand-sub">پنل مدیریت سرور و اتصال‌ها</p>
     </section>
 
     <section class="auth-card" aria-live="polite">
-      <div id="loginBox">
+      <div id="authLoading" class="auth-loading">
+        <span class="spinner" aria-hidden="true"></span>
+        <span>در حال بررسی وضعیت…</span>
+      </div>
+
+      <div id="loginBox" hidden>
         <h2 class="card-title">ورود مدیر</h2>
         <p class="card-sub">برای ورود، نام کاربری و رمز عبور خود را وارد کن.</p>
         <form id="loginForm" class="form" novalidate>
-          <label class="field">
-            <span>نام کاربری</span>
-            <input id="loginUsername" class="input-mono" name="username" type="text" autocomplete="username" dir="ltr" required maxlength="32" />
+          <label class="field" for="loginUsername">
+            <span class="field-label">نام کاربری <span class="req" aria-hidden="true">*</span></span>
+            <input id="loginUsername" class="input-mono" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" dir="ltr" required maxlength="32" aria-required="true" aria-describedby="authMessage" />
           </label>
-          <label class="field">
-            <span>رمز عبور</span>
-            <input id="loginPassword" name="password" type="password" autocomplete="current-password" dir="ltr" required maxlength="200" />
-          </label>
-          <button class="btn btn-primary" type="submit">
-            <svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-            <span>ورود</span>
+          <div class="field">
+            <label class="field-label" for="loginPassword">رمز عبور <span class="req" aria-hidden="true">*</span></label>
+            <div class="password-field">
+              <input id="loginPassword" name="password" type="password" autocomplete="current-password" dir="ltr" required maxlength="200" aria-required="true" aria-describedby="authMessage" />
+              <button class="pass-toggle" type="button" data-toggle-password="loginPassword" aria-label="نمایش رمز عبور" aria-pressed="false">
+                <svg class="ic eye-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg class="ic eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0112 6c6 0 9.5 6 9.5 6a16 16 0 01-3.2 3.7M6.4 7.6A16 16 0 002.5 12S6 18 12 18c1.4 0 2.7-.3 3.9-.8M9.9 9.9a3 3 0 004.2 4.2"/></svg>
+              </button>
+            </div>
+          </div>
+          <button class="btn btn-primary btn-block" id="loginSubmit" type="submit">
+            <svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H6a2 2 0 00-2 2v10a2 2 0 002 2h4M15 8l4 4-4 4M19 12H9"/></svg>
+            <span class="btn-label">ورود</span>
           </button>
         </form>
       </div>
@@ -55,28 +64,42 @@
       <div id="setupBox" hidden>
         <h2 class="card-title">راه‌اندازی اولیه</h2>
         <p class="card-sub">هنوز حسابی وجود ندارد. با کد راه‌اندازی، حساب مدیر اصلی را بساز.</p>
+        <div class="notice notice-info" role="note">
+          <p>کد راه‌اندازی هنگام شروع پنل در لاگ‌های سرور چاپ می‌شود. اگر متغیر TERMINAL_SETUP_TOKEN تنظیم شده باشد، همان مقدار است.</p>
+        </div>
         <form id="setupForm" class="form" novalidate>
-          <label class="field">
-            <span>کد راه‌اندازی</span>
-            <input id="setupCode" class="input-mono" name="setupCode" type="text" autocomplete="off" dir="ltr" required />
+          <label class="field" for="setupCode">
+            <span class="field-label">کد راه‌اندازی <span class="req" aria-hidden="true">*</span></span>
+            <input id="setupCode" class="input-mono" name="setupCode" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" dir="ltr" required aria-required="true" aria-describedby="authMessage" />
           </label>
-          <label class="field">
-            <span>نام کاربری مدیر</span>
-            <input id="setupUsername" class="input-mono" name="username" type="text" autocomplete="username" dir="ltr" required maxlength="32" />
+          <label class="field" for="setupUsername">
+            <span class="field-label">نام کاربری مدیر <span class="req" aria-hidden="true">*</span></span>
+            <input id="setupUsername" class="input-mono" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" dir="ltr" required maxlength="32" aria-required="true" aria-describedby="setupPasswordHint authMessage" />
+            <span class="field-hint" id="setupUsernameHint">۳ تا ۳۲ نویسه: حروف انگلیسی، عدد، نقطه، خط تیره یا زیرخط.</span>
           </label>
-          <label class="field">
-            <span>رمز عبور (حداقل ۱۰ نویسه)</span>
-            <input id="setupPassword" name="password" type="password" autocomplete="new-password" dir="ltr" required minlength="10" maxlength="200" />
-          </label>
-          <button class="btn btn-primary" type="submit">
-            <svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-            <span>ساخت حساب مدیر</span>
+          <div class="field">
+            <label class="field-label" for="setupPassword">رمز عبور <span class="req" aria-hidden="true">*</span></label>
+            <div class="password-field">
+              <input id="setupPassword" name="password" type="password" autocomplete="new-password" dir="ltr" required minlength="10" maxlength="200" aria-required="true" aria-describedby="setupPasswordHint authMessage" />
+              <button class="pass-toggle" type="button" data-toggle-password="setupPassword" aria-label="نمایش رمز عبور" aria-pressed="false">
+                <svg class="ic eye-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg class="ic eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0112 6c6 0 9.5 6 9.5 6a16 16 0 01-3.2 3.7M6.4 7.6A16 16 0 002.5 12S6 18 12 18c1.4 0 2.7-.3 3.9-.8M9.9 9.9a3 3 0 004.2 4.2"/></svg>
+              </button>
+            </div>
+            <span class="field-hint" id="setupPasswordHint">رمز عبور باید حداقل ۱۰ نویسه باشد.</span>
+          </div>
+          <button class="btn btn-primary btn-block" id="setupSubmit" type="submit">
+            <svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            <span class="btn-label">ساخت حساب مدیر</span>
           </button>
         </form>
       </div>
 
       <div id="authMessage" class="message" role="alert" hidden></div>
+      <button id="authRetry" class="btn btn-ghost btn-block" type="button" hidden>تلاش دوباره</button>
     </section>
+
+    <p class="auth-foot">TERMINAL — VPS / VPN CONTROL PANEL</p>
   </main>
 
   <script src="/login.js" defer></script>
