@@ -75,8 +75,35 @@ export class TerminalCore {
   stats() {
     const servers = this.db.prepare("SELECT COUNT(*) AS count FROM servers").get().count;
     const inbounds = this.db.prepare("SELECT COUNT(*) AS count FROM inbounds").get().count;
+    const users = this.db.prepare("SELECT COUNT(*) AS count FROM vpn_users").get().count;
     const logs = this.db.prepare("SELECT COUNT(*) AS count FROM audit_logs").get().count;
-    return { servers, inbounds, logs, mode: this.getMode() };
+    return { servers, inbounds, users, logs, mode: this.getMode() };
+  }
+
+  /** True when any user of this server has a volume limit, so Xray stats are needed. */
+  serverNeedsStats(serverId) {
+    const row = this.db
+      .prepare(
+        `SELECT COUNT(*) AS n FROM vpn_users u JOIN inbounds i ON i.id = u.inbound_id
+         WHERE i.server_id = ? AND u.quota_bytes IS NOT NULL`
+      )
+      .get(String(serverId || ""));
+    return Number(row && row.n) > 0;
+  }
+
+  /** Insert the default VPN user that owns the inbound's first client credential. */
+  insertDefaultVpnUser(inboundId, name, uuid, now) {
+    const id = crypto.randomUUID();
+    const email = "u_" + crypto.randomBytes(8).toString("hex");
+    const subToken = crypto.randomBytes(24).toString("base64url");
+    const label = String(name || "default").slice(0, 48);
+    this.db
+      .prepare(
+        `INSERT INTO vpn_users (id, inbound_id, name, uuid, email, quota_bytes, used_bytes, expires_at, enabled, disabled_reason, sub_token, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, NULL, 0, NULL, 1, NULL, ?, ?, ?)`
+      )
+      .run(id, inboundId, label, String(uuid), email, subToken, now, now);
+    return id;
   }
 
   inboundAad(inboundId) {
@@ -192,6 +219,7 @@ export class TerminalCore {
     const id = input.id || crypto.randomUUID();
     const now = new Date().toISOString();
     const cipherText = encryptSecret(JSON.stringify(input.config), this.config.masterKey, this.inboundAad(id));
+    const firstClient = input.config && Array.isArray(input.config.inbounds) && input.config.inbounds[0] && input.config.inbounds[0].settings && Array.isArray(input.config.inbounds[0].settings.clients) ? input.config.inbounds[0].settings.clients[0] : null;
     transaction(this.db, () => {
       this.db
         .prepare(
@@ -199,6 +227,9 @@ export class TerminalCore {
            VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`
         )
         .run(id, input.serverId, input.modeOrigin, input.protocol, input.tag, input.listenPort, cipherText, now, now);
+      if (firstClient && firstClient.id) {
+        this.insertDefaultVpnUser(id, input.tag, firstClient.id, now);
+      }
       this.audit.log({
         actor,
         action: "inbound.create",
@@ -265,6 +296,7 @@ export class TerminalCore {
            VALUES (?, ?, 'pro', 'vless', ?, ?, ?, 1, ?, ?)`
         )
         .run(id, serverId, tag, port, cipherText, now, now);
+      this.insertDefaultVpnUser(id, tag, uuid, now);
       this.audit.log({
         actor,
         action: "inbound.create",

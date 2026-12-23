@@ -19,6 +19,7 @@ export function createFakeXrayServer(options = {}) {
     scripts: [],
     installResult: options.installResult || null,
     applyResult: options.applyResult || null,
+    userUsage: options.userUsage || {},
   };
 
   function exec(command, { input = "" } = {}) {
@@ -60,6 +61,23 @@ export function createFakeXrayServer(options = {}) {
         state.port = state.ports[0] || null;
         state.active = true;
         return { stdout: "TERMINAL_APPLY_OK\n" };
+      }
+      if (input.includes("terminal-action: query-xray-stats")) {
+        if (!state.installedVersion) return { stderr: "TERMINAL_ERROR=xray_not_installed\n", exitCode: 30 };
+        const patternMatch = /^PATTERN='([^']*)'$/m.exec(input);
+        const pattern = patternMatch ? patternMatch[1] : "user>>>";
+        const stat = [];
+        for (const [email, usage] of Object.entries(state.userUsage)) {
+          const prefix = `user>>>${email}>>>traffic>>>`;
+          const matches = pattern === "user>>>" || pattern === prefix;
+          if (!matches) continue;
+          stat.push({ name: prefix + "uplink", value: String(usage.uplink || 0) });
+          stat.push({ name: prefix + "downlink", value: String(usage.downlink || 0) });
+          if (input.includes(" -reset")) state.userUsage[email] = { uplink: 0, downlink: 0 };
+        }
+        return {
+          stdout: `TERMINAL_STATS_BEGIN\n${JSON.stringify({ stat })}\nTERMINAL_STATS_END\n`,
+        };
       }
       return { stderr: "fake: unknown script\n", exitCode: 2 };
     }

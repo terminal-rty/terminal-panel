@@ -73,6 +73,17 @@ export function loadConfig(overrides = {}) {
     sshMaxOutputBytes: positiveInt(overrides.sshMaxOutputBytes || env.TERMINAL_SSH_MAX_OUTPUT_BYTES, 65536),
     // Xray install and config apply can take a few minutes on a slow server.
     xrayInstallTimeoutMs: positiveInt(overrides.xrayInstallTimeoutMs || env.TERMINAL_XRAY_INSTALL_TIMEOUT_MS, 180000),
+    // Public base URL used to build subscription links. Empty means use the request host.
+    publicUrl: String(overrides.publicUrl !== undefined ? overrides.publicUrl : env.TERMINAL_PUBLIC_URL || "").trim().replace(/\/+$/, ""),
+    // How often expired or over-quota users are enforced on the Xray core. 0 disables the timer.
+    enforceIntervalMs:
+      overrides.enforceIntervalMs !== undefined
+        ? Math.max(0, Number(overrides.enforceIntervalMs) || 0)
+        : env.TERMINAL_ENFORCE_INTERVAL_MS !== undefined
+          ? Math.max(0, Number(env.TERMINAL_ENFORCE_INTERVAL_MS) || 0)
+          : env.NODE_ENV === "test"
+            ? 0
+            : 60000,
   };
 }
 

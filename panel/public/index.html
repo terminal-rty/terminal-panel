@@ -64,6 +64,10 @@
           <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v6M12 15v6M3 12h6M15 12h6"/></svg>
           <span>اینباندها</span>
         </button>
+        <button type="button" class="nav-item" data-page="users">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0112 0M16 5.5a3 3 0 010 5.5M17 14a5 5 0 014 6"/></svg>
+          <span>کاربران</span>
+        </button>
         <button type="button" class="nav-item" data-page="servers">
           <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/><path d="M8 7.5h.01M8 16.5h.01"/></svg>
           <span>سرورها</span>
@@ -294,6 +298,35 @@
         </section>
       </div>
 
+      <!-- Users -->
+      <div class="page" id="page-users" hidden>
+        <div class="page-head">
+          <div class="page-head-text">
+            <span class="page-mono" dir="ltr">root@terminal:~# users</span>
+            <h1 class="page-title">کاربران</h1>
+            <p class="page-sub">ساخت و مدیریت کاربران، حجم، انقضا و لینک‌ها.</p>
+          </div>
+          <div class="page-head-actions">
+            <button class="btn btn-primary" id="addUserBtn" type="button">
+              <svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              <span>کاربر جدید</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="users-toolbar">
+          <label class="search-box">
+            <svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+            <input id="userSearch" type="search" placeholder="جستجوی نام، اینباند یا سرور…" aria-label="جستجوی کاربر" />
+          </label>
+          <span class="users-count" id="usersCount"></span>
+        </div>
+
+        <div id="usersList" class="users-grid"></div>
+        <p class="empty" id="usersEmpty" hidden>هنوز کاربری ساخته نشده است.</p>
+        <p class="form-note">برای اعمال حجم و انقضا روی هسته، کانفیگ را در صفحه اینباندها روی سرور اعمال کن.</p>
+      </div>
+
       <!-- Servers -->
       <div class="page" id="page-servers" hidden>
         <div class="page-head">
@@ -459,8 +492,66 @@
     </main>
   </div>
 
+  <!-- QR modal -->
+  <div class="modal-backdrop" id="qrModal" hidden>
+    <div class="modal-card qr-modal" role="dialog" aria-modal="true" aria-labelledby="qrModalUser">
+      <header class="modal-head">
+        <span id="qrModalUser" class="modal-title mono" dir="ltr"></span>
+        <button id="qrCloseBtn" class="icon-btn icon-btn-sm" type="button" aria-label="بستن">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </header>
+      <div class="qr-box" id="qrBox" role="img" aria-label="QR لینک اشتراک"></div>
+      <p class="form-note center">این QR را کاربر با برنامه خود اسکن کند.</p>
+      <div class="qr-url-row">
+        <span class="qr-url" id="qrModalUrl" dir="ltr"></span>
+      </div>
+      <div class="action-group modal-actions">
+        <button class="btn btn-soft btn-sm" id="qrCopySub" type="button">کپی لینک اشتراک</button>
+        <button class="btn btn-ghost btn-sm" id="qrCopyLink" type="button">کپی لینک اتصال</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create / edit user modal -->
+  <div class="modal-backdrop" id="userModal" hidden>
+    <form class="modal-card" id="userForm" role="dialog" aria-modal="true" aria-labelledby="userFormTitle" novalidate>
+      <header class="modal-head">
+        <h2 class="modal-title" id="userFormTitle">کاربر جدید</h2>
+        <button id="userCloseBtn" class="icon-btn icon-btn-sm" type="button" aria-label="بستن">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </header>
+      <label class="field">
+        <span>اینباند</span>
+        <select id="userInbound"></select>
+      </label>
+      <label class="field">
+        <span>نام کاربر</span>
+        <input id="userName" type="text" maxlength="48" autocomplete="off" placeholder="مثلاً amir_vip" required />
+      </label>
+      <div class="field-row">
+        <label class="field">
+          <span>حجم (GB)</span>
+          <input id="userQuota" class="input-mono" type="number" dir="ltr" min="0" step="0.01" inputmode="decimal" placeholder="خالی = نامحدود" />
+        </label>
+        <label class="field">
+          <span>تاریخ انقضا</span>
+          <input id="userExpiry" class="input-mono" type="date" dir="ltr" />
+        </label>
+      </div>
+      <p class="form-note">خالی گذاشتن حجم یعنی نامحدود. خالی گذاشتن تاریخ یعنی بدون انقضا.</p>
+      <div id="userMessage" class="message" role="alert" hidden></div>
+      <div class="action-group modal-actions">
+        <button class="btn btn-primary" id="userSubmit" type="submit">ایجاد کاربر</button>
+        <button class="btn btn-ghost" id="userCancel" type="button">انصراف</button>
+      </div>
+    </form>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+  <script src="/qr.js" defer></script>
   <script src="/panel.js" defer></script>
 </body>
 </html>

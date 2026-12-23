@@ -11,6 +11,9 @@ export const XRAY_REALITY_DEST = "www.microsoft.com:443";
 export const AUTO_INBOUND_TAG = "auto-vless-reality";
 export const DEFAULT_AUTO_PORT = 443;
 export const MAX_INBOUNDS_PER_SERVER = 20;
+export const XRAY_API_PORT = 10085;
+export const XRAY_STATS_PATTERN_ALL = "user>>>";
+export const XRAY_STATS_PATTERN_EMAIL_RE = /^user>>>(?:([a-zA-Z0-9_.-]{1,64})>>>traffic>>>)?$/;
 export const INBOUND_TAG_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,47}$/;
 export const INBOUND_SNI_RE = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/;
 
@@ -63,6 +66,7 @@ export class XrayError extends Error {
 const SCRIPTS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "scripts");
 const INSTALL_TEMPLATE = fs.readFileSync(path.join(SCRIPTS_DIR, "xray-install.sh"), "utf8");
 const APPLY_TEMPLATE = fs.readFileSync(path.join(SCRIPTS_DIR, "xray-apply.sh"), "utf8");
+const STATS_TEMPLATE = fs.readFileSync(path.join(SCRIPTS_DIR, "xray-stats.sh"), "utf8");
 
 /** Map a Linux machine type (uname -m) to the official Xray release asset arch. */
 export function xrayAssetArch(machine) {
@@ -95,6 +99,53 @@ export function applyScript(ports, config) {
     throw new Error("Invalid config JSON.");
   }
   return APPLY_TEMPLATE.replaceAll("@@PORTS@@", unique.join(" ")).replaceAll("@@CONFIG@@", json);
+}
+
+/** Build the fixed stats query script. Pattern is validated before use. */
+export function statsScript(pattern = XRAY_STATS_PATTERN_ALL) {
+  const value = String(pattern ?? "");
+  if (!XRAY_STATS_PATTERN_EMAIL_RE.test(value)) throw new Error("Invalid stats pattern.");
+  return STATS_TEMPLATE.replaceAll("@@PORT@@", String(XRAY_API_PORT)).replaceAll("@@PATTERN@@", value);
+}
+
+/** Parse `xray api statsquery` output (JSON or text proto) into per-email usage. */
+export function parseStatsOutput(stdout) {
+  const text = String(stdout || "");
+  const begin = text.indexOf("TERMINAL_STATS_BEGIN");
+  const end = text.indexOf("TERMINAL_STATS_END");
+  const body = begin >= 0 && end > begin ? text.slice(begin + "TERMINAL_STATS_BEGIN".length, end) : text;
+  const entries = [];
+  const trimmed = body.trim();
+  let parsedJson = null;
+  if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+    try {
+      parsedJson = JSON.parse(trimmed);
+    } catch {
+      parsedJson = null;
+    }
+  }
+  if (parsedJson) {
+    const list = Array.isArray(parsedJson) ? parsedJson : Array.isArray(parsedJson.stat) ? parsedJson.stat : [];
+    for (const item of list) {
+      if (!item || typeof item.name !== "string") continue;
+      const value = Number(item.value);
+      if (Number.isFinite(value)) entries.push([item.name, value]);
+    }
+  } else {
+    const re = /name:\s*"([^"]+)"[\s\S]*?value:\s*"?(\d+)"?/g;
+    let match;
+    while ((match = re.exec(body))) entries.push([match[1], Number(match[2])]);
+  }
+  const usage = new Map();
+  for (const [name, value] of entries) {
+    const match = /^user>>>(.+)>>>traffic>>>(uplink|downlink)$/.exec(name);
+    if (!match) continue;
+    const email = match[1];
+    const current = usage.get(email) || { up: 0, down: 0 };
+    current[match[2] === "uplink" ? "up" : "down"] += value;
+    usage.set(email, current);
+  }
+  return usage;
 }
 
 /** Build one VLESS + REALITY inbound. Shared by AUTO mode and PRO mode. */
@@ -163,8 +214,9 @@ export function buildXrayConfig({
 /**
  * Merge enabled inbound objects from the shared table into one Xray config.
  * Tags and ports must be unique. The result is used by both AUTO and PRO apply.
+ * When stats is true, a loopback stats API is added for per-user traffic accounting.
  */
-export function buildMergedXrayConfig(inbounds) {
+export function buildMergedXrayConfig(inbounds, options = {}) {
   if (!Array.isArray(inbounds) || inbounds.length === 0) {
     throw new XrayError("xray_no_inbounds", null, { status: 409 });
   }
@@ -189,15 +241,34 @@ export function buildMergedXrayConfig(inbounds) {
     ports.add(port);
     list.push(item);
   }
+  const config = {
+    log: { loglevel: "warning" },
+    inbounds: list,
+    outbounds: [
+      { tag: "direct", protocol: "freedom" },
+      { tag: "block", protocol: "blackhole" },
+    ],
+  };
+  if (options.stats === true) {
+    config.stats = {};
+    config.policy = { levels: { "0": { statsUserUplink: true, statsUserDownlink: true } } };
+    config.api = { tag: "api", services: ["StatsService"] };
+    config.inbounds = [
+      ...list,
+      {
+        tag: "api-in",
+        listen: "127.0.0.1",
+        port: XRAY_API_PORT,
+        protocol: "dokodemo-door",
+        settings: { address: "127.0.0.1", network: "tcp", timeout: 0 },
+      },
+    ];
+    config.routing = {
+      rules: [{ type: "field", inboundTag: ["api-in"], outboundTag: "api" }],
+    };
+  }
   return {
-    config: {
-      log: { loglevel: "warning" },
-      inbounds: list,
-      outbounds: [
-        { tag: "direct", protocol: "freedom" },
-        { tag: "block", protocol: "blackhole" },
-      ],
-    },
+    config,
     ports: [...ports].sort((a, b) => a - b),
   };
 }
@@ -241,6 +312,7 @@ export class XrayService {
     this.servers = servers;
     this.ssh = ssh;
     this.core = core;
+    this.users = null;
   }
 
   recordFailure(serverId, actor, ip, fail, action = "xray.auto_setup_failed") {
@@ -260,6 +332,7 @@ export class XrayService {
 
   /** Decrypt and return the inbound objects of all enabled rows for one server. */
   enabledInboundInputs(serverId) {
+    if (this.users) this.users.syncServerInbounds(serverId);
     const rows = this.core.inboundRowsForServer(serverId).filter((row) => Boolean(row.enabled));
     return rows.map((row) => {
       let config;
@@ -405,10 +478,11 @@ export class XrayService {
    * PRO mode: apply the merged config of all enabled inbounds for one server.
    * Xray must already be installed (AUTO setup installs it).
    */
-  async applyServerConfig(serverId, actor, ip) {
-    if (this.core.getMode() !== "pro") throw new XrayError("pro_mode_required", null, { status: 409 });
+  async applyServerConfig(serverId, actor, ip, options = {}) {
+    if (!options.internal && this.core.getMode() !== "pro") throw new XrayError("pro_mode_required", null, { status: 409 });
     const server = this.servers.get(serverId);
-    const merged = buildMergedXrayConfig(this.enabledInboundInputs(serverId));
+    const stats = this.core.serverNeedsStats(serverId);
+    const merged = buildMergedXrayConfig(this.enabledInboundInputs(serverId), { stats });
 
     let session;
     try {
@@ -452,12 +526,55 @@ export class XrayService {
       });
       return {
         ok: true,
-        inboundCount: merged.config.inbounds.length,
+        inboundCount: merged.ports.length,
         ports: merged.ports,
+        stats,
         serverName: server.name,
       };
     } catch (err) {
       return this.recordFailure(serverId, actor, ip, failure("xray_error"), "xray.config_apply_failed");
+    } finally {
+      session.close();
+    }
+  }
+
+  /**
+   * Read and reset per-user traffic counters from the Xray stats API.
+   * Returns a Map of email -> { up, down } bytes for the delta since the last call.
+   */
+  async collectUsage(serverId, actor, ip) {
+    const session = await this.ssh.openSession(serverId, { actor, ip });
+    try {
+      const result = await session.exec("bash -s", {
+        input: statsScript(XRAY_STATS_PATTERN_ALL),
+        timeoutMs: this.config.sshCommandTimeoutMs,
+      });
+      if (!result.stdout.includes("TERMINAL_STATS_BEGIN")) {
+        throw new SshError("ssh_exec_failed");
+      }
+      return parseStatsOutput(result.stdout);
+    } finally {
+      session.close();
+    }
+  }
+
+  /** Reset traffic counters of one user on the core. Returns true on success. */
+  async resetUserStats(serverId, email, actor, ip) {
+    if (!/^[a-zA-Z0-9_.-]{1,64}$/.test(String(email || ""))) return false;
+    let session;
+    try {
+      session = await this.ssh.openSession(serverId, { actor, ip });
+    } catch {
+      return false;
+    }
+    try {
+      const result = await session.exec("bash -s", {
+        input: statsScript(`user>>>${email}>>>traffic>>>`),
+        timeoutMs: this.config.sshCommandTimeoutMs,
+      });
+      return result.stdout.includes("TERMINAL_STATS_BEGIN");
+    } catch {
+      return false;
     } finally {
       session.close();
     }

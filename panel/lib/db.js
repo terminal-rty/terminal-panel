@@ -101,6 +101,31 @@ const MIGRATIONS = [
       );
     `,
   },
+  {
+    version: 3,
+    name: "vpn_users",
+    sql: `
+      -- VPN clients (one row per user credential). Several users can share an inbound.
+      CREATE TABLE vpn_users (
+        id TEXT PRIMARY KEY,
+        inbound_id TEXT NOT NULL REFERENCES inbounds(id) ON DELETE CASCADE,
+        name TEXT NOT NULL,
+        uuid TEXT NOT NULL,
+        email TEXT NOT NULL UNIQUE,
+        quota_bytes INTEGER,
+        used_bytes INTEGER NOT NULL DEFAULT 0,
+        expires_at TEXT,
+        enabled INTEGER NOT NULL DEFAULT 1,
+        disabled_reason TEXT,
+        sub_token TEXT NOT NULL UNIQUE,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        last_seen_at TEXT
+      );
+      CREATE INDEX idx_vpn_users_inbound ON vpn_users(inbound_id);
+      CREATE INDEX idx_vpn_users_email ON vpn_users(email);
+    `,
+  },
 ];
 
 export function openDb(dbPath) {

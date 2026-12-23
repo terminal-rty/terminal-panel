@@ -8,6 +8,8 @@ import { ServerService, ServerError } from "./servers.js";
 import { SshService, SshError } from "./ssh.js";
 import { XrayService, XrayError } from "./xray.js";
 import { TerminalCore } from "./core.js";
+import { UserService, UserError } from "./users.js";
+import { Enforcer } from "./enforcer.js";
 import { getSystemMetrics } from "./system.js";
 import { randomToken } from "./crypto.js";
 
@@ -129,6 +131,11 @@ export function createApp(config) {
   const ssh = new SshService(db, config, audit, servers);
   const core = new TerminalCore(db, audit, config);
   const xray = new XrayService(db, config, audit, servers, ssh, core);
+  const users = new UserService(db, config, audit, core);
+  xray.users = users;
+  users.backfill();
+  const enforcer = new Enforcer({ users, xray, config, audit });
+  enforcer.start();
   const setupToken = config.setupToken || randomToken(24);
   config.setupToken = setupToken;
 
@@ -139,6 +146,7 @@ export function createApp(config) {
     ["/panel.js", path.join(config.publicDir, "panel.js")],
     ["/login.js", path.join(config.publicDir, "login.js")],
     ["/i18n.js", path.join(config.publicDir, "i18n.js")],
+    ["/qr.js", path.join(config.publicDir, "qr.js")],
     ["/assets/terminal-logo.webp", config.logoPath],
   ]);
 
@@ -183,6 +191,16 @@ export function createApp(config) {
     }
   }
 
+  /** Public base URL for subscription links: config override or the request host. */
+  function publicBase(req) {
+    if (config.publicUrl) return config.publicUrl;
+    const host = String(req.headers["x-forwarded-host"] || req.headers.host || "").split(",")[0].trim();
+    if (!/^[a-zA-Z0-9.\-:[\]]+$/.test(host)) return "";
+    const forwarded = String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim().toLowerCase();
+    const proto = forwarded === "https" || forwarded === "http" ? forwarded : req.socket && req.socket.encrypted ? "https" : "http";
+    return `${proto}://${host}`;
+  }
+
   function serveStatic(req, res, pathname) {
     const filePath = staticFiles.get(pathname);
     if (!filePath) return false;
@@ -207,6 +225,7 @@ export function createApp(config) {
     const method = (req.method || "GET").toUpperCase();
     const route = url.pathname;
     const ip = clientIp(req);
+    const baseUrl = publicBase(req);
 
     if (method !== "GET" && method !== "HEAD") requireCsrf(req);
 
@@ -267,6 +286,50 @@ export function createApp(config) {
     if (method === "GET" && route === "/api/inbounds") {
       const serverId = url.searchParams.get("serverId");
       return sendJson(res, 200, { inbounds: core.listInbounds(serverId || null) });
+    }
+
+    if (method === "GET" && route === "/api/users") {
+      return sendJson(res, 200, {
+        users: users.list(
+          {
+            search: url.searchParams.get("search") || "",
+            inboundId: url.searchParams.get("inboundId") || "",
+            serverId: url.searchParams.get("serverId") || "",
+          },
+          baseUrl
+        ),
+      });
+    }
+
+    if (method === "POST" && route === "/api/users") {
+      const body = await readJson(req);
+      const created = users.create(body, user, ip, baseUrl);
+      return sendJson(res, 201, { user: created });
+    }
+
+    const userMatch = route.match(/^\/api\/users\/([a-zA-Z0-9-]{1,64})(\/reset-traffic)?$/);
+    if (userMatch && !userMatch[2] && method === "GET") {
+      const found = users.get(userMatch[1], baseUrl);
+      if (!found) throw new UserError(404, "user_not_found", "کاربر پیدا نشد.");
+      return sendJson(res, 200, { user: found });
+    }
+    if (userMatch && !userMatch[2] && method === "PUT") {
+      const body = await readJson(req);
+      const updated = users.update(userMatch[1], body, user, ip, baseUrl);
+      return sendJson(res, 200, { user: updated });
+    }
+    if (userMatch && !userMatch[2] && method === "DELETE") {
+      users.delete(userMatch[1], user, ip);
+      return sendJson(res, 200, { ok: true });
+    }
+    if (userMatch && userMatch[2] && method === "POST") {
+      await readJson(req);
+      const updated = users.resetTraffic(userMatch[1], user, ip, baseUrl);
+      let statsReset = false;
+      if (updated && updated.serverId && updated.email) {
+        statsReset = await xray.resetUserStats(updated.serverId, updated.email, user, ip);
+      }
+      return sendJson(res, 200, { user: updated, statsReset });
     }
 
     if (method === "POST" && route === "/api/inbounds") {
@@ -368,6 +431,7 @@ export function createApp(config) {
           err instanceof ServerError ||
           err instanceof SshError ||
           err instanceof XrayError ||
+          err instanceof UserError ||
           err instanceof HttpError
         ) {
           if ((err instanceof SshError || err instanceof XrayError) && !err.status) {
@@ -387,6 +451,24 @@ export function createApp(config) {
       res.statusCode = 405;
       res.setHeader("Allow", "GET, HEAD");
       return res.end("Method not allowed");
+    }
+
+    // Public subscription endpoint: token-authenticated, read-only, one active user.
+    const subMatch = req.method === "GET" ? pathname.match(/^\/sub\/([A-Za-z0-9_-]{16,128})$/) : null;
+    if (subMatch) {
+      const sub = users.subscription(subMatch[1]);
+      if (!sub) {
+        res.statusCode = 404;
+        res.setHeader("Content-Type", "text/plain; charset=utf-8");
+        res.setHeader("Cache-Control", "no-store");
+        return res.end("Not found");
+      }
+      res.statusCode = 200;
+      res.setHeader("Content-Type", "text/plain; charset=utf-8");
+      res.setHeader("Cache-Control", "no-store");
+      res.setHeader("Subscription-Userinfo", sub.userinfo);
+      res.setHeader("Content-Length", Buffer.byteLength(sub.body));
+      return res.end(sub.body);
     }
 
     if (pathname === "/") {
@@ -412,7 +494,10 @@ export function createApp(config) {
     config,
     setupToken,
     hasOwner: () => auth.hasOwner(),
-    services: { auth, servers, ssh, xray, audit, core },
-    close: () => db.close(),
+    services: { auth, servers, ssh, xray, audit, core, users, enforcer },
+    close: () => {
+      enforcer.stop();
+      db.close();
+    },
   };
 }

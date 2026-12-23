@@ -3,7 +3,25 @@
 
   const $ = (id) => document.getElementById(id);
   const t = (s) => (window.t ? window.t(s) : s);
-  const num = (n) => new Intl.NumberFormat((window.currentLang && window.currentLang() === "en") ? "en-US" : "fa-IR").format(Number(n) || 0);
+  const isEn = () => Boolean(window.currentLang && window.currentLang() === "en");
+  const L = (fa, en) => (isEn() ? en : fa);
+  const num = (n) => new Intl.NumberFormat(isEn() ? "en-US" : "fa-IR").format(Number(n) || 0);
+  const GB = 1024 * 1024 * 1024;
+  const fmtGb = (bytes) => {
+    const value = (Number(bytes) || 0) / GB;
+    try {
+      return new Intl.NumberFormat(isEn() ? "en-US" : "fa-IR", { maximumFractionDigits: 1 }).format(value);
+    } catch (e) {
+      return String(Math.round(value * 10) / 10);
+    }
+  };
+  const dateInputValue = (iso) => {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return "";
+    const pad = (n) => String(n).padStart(2, "0");
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  };
   const faTime = (iso) => {
     try {
       const locale = (window.currentLang && window.currentLang() === "en") ? "en-US" : "fa-IR";
@@ -32,6 +50,11 @@
     "inbound.create": "ساخت اتصال",
     "inbound.update": "ویرایش اتصال",
     "inbound.delete": "حذف اتصال",
+    "user.create": "ساخت کاربر",
+    "user.update": "ویرایش کاربر",
+    "user.delete": "حذف کاربر",
+    "user.reset_traffic": "ریست ترافیک",
+    "user.auto_disable": "غیرفعال‌سازی خودکار کاربر",
     "mode.set": "تغییر حالت کاری",
   };
 
@@ -44,8 +67,11 @@
   };
   const DEFAULT_SNI = "www.microsoft.com";
 
-  let state = { mode: "auto", servers: [], inbounds: [], logs: [], stats: {} };
+  let state = { mode: "auto", servers: [], inbounds: [], users: [], logs: [], stats: {}, userSearch: "", lastUserInbound: "" };
   let editingInboundId = null;
+  let editingUserId = null;
+  let qrUser = null;
+  let usersReq = 0;
   let toastTimer = null;
   let trafficSamples = [];
   let lastNet = null;
@@ -175,8 +201,8 @@
       const meta = make("div", "item-meta");
       const serverChip = make("span", "chip");
       serverChip.appendChild(make("span", "", "سرور"));
-      const serverVal = make("span", "mono", (inbound.serverName || "—") + (inbound.serverHost ? " · " + inbound.serverHost : ""));
-      serverVal.setAttribute("dir", "ltr");
+      const serverVal = make("span", "", (inbound.serverName || "—") + (inbound.serverHost ? " · " + inbound.serverHost : ""));
+      serverVal.setAttribute("dir", "auto");
       serverChip.appendChild(serverVal);
       meta.appendChild(serverChip);
       const portChip = make("span", "chip");
@@ -262,20 +288,298 @@
     } catch (e) { toast(e.message, "error"); }
   }
 
-  async function copyLink(link) {
+  async function copyText(value, okMessage) {
     try {
-      if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(link);
+      if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(value);
       else {
         const area = document.createElement("textarea");
-        area.value = link; area.setAttribute("readonly", "");
+        area.value = value; area.setAttribute("readonly", "");
         area.style.position = "fixed"; area.style.opacity = "0";
         document.body.appendChild(area); area.select();
         const ok = document.execCommand("copy");
         document.body.removeChild(area);
         if (!ok) throw new Error("copy failed");
       }
-      toast("لینک اتصال کپی شد. آن را محرمانه نگه دار.", "ok");
+      toast(okMessage || "کپی شد.", "ok");
     } catch (e) { toast("کپی لینک ممکن نشد. لینک را دستی انتخاب و کپی کن.", "error"); }
+  }
+
+  async function copyLink(link) {
+    await copyText(link, "لینک اتصال کپی شد. آن را محرمانه نگه دار.");
+  }
+
+  /* ---------- Users ---------- */
+  function findUser(id) {
+    return (state.users || []).find(function (u) { return u.id === id; }) || null;
+  }
+
+  function daysLeft(iso) {
+    if (!iso) return null;
+    return Math.ceil((Date.parse(iso) - Date.now()) / 86400000);
+  }
+
+  function userStatus(user) {
+    const expired = Boolean(user.expired) || (user.expiresAt ? Date.parse(user.expiresAt) <= Date.now() : false);
+    const overQuota = user.quotaBytes !== null && user.quotaBytes !== undefined && Number(user.usedBytes) >= Number(user.quotaBytes);
+    const enabled = Boolean(user.enabled);
+    const days = daysLeft(user.expiresAt);
+    const percent = user.quotaBytes ? Math.min(100, (Number(user.usedBytes) / Number(user.quotaBytes)) * 100) : 0;
+    let level = "ok";
+    if (!enabled || expired || overQuota) level = "danger";
+    else if ((days !== null && days <= 3) || (user.quotaBytes !== null && percent >= 85)) level = "warn";
+    return { expired, overQuota, enabled, days, percent, level, active: enabled && !expired && !overQuota };
+  }
+
+  function openModal(id) {
+    const el = $(id);
+    if (el) el.hidden = false;
+    document.body.classList.add("modal-open");
+  }
+
+  function closeModal(id) {
+    const el = $(id);
+    if (el) el.hidden = true;
+    if (!document.querySelector(".modal-backdrop:not([hidden])")) document.body.classList.remove("modal-open");
+  }
+
+  function buildUserCard(user) {
+    const st = userStatus(user);
+    const card = make("article", "user-card" + (st.active ? "" : " off"));
+    card.dataset.userId = user.id;
+
+    const head = make("header", "user-head");
+    const idBox = make("div", "user-id");
+    idBox.appendChild(make("span", "dot " + st.level));
+    const idText = make("div", "user-id-text");
+    const name = make("span", "user-name" + (/^[\x20-\x7e]+$/.test(user.name) ? "" : " fa"), user.name);
+    name.setAttribute("dir", "auto");
+    idText.appendChild(name);
+    const sub = make("span", "user-sub", String(user.protocol || "").toUpperCase() + " · " + user.inboundTag + " · " + (user.serverName || user.serverHost || "—"));
+    sub.setAttribute("dir", "auto");
+    idText.appendChild(sub);
+    idBox.appendChild(idText);
+    head.appendChild(idBox);
+
+    const toggle = make("button", "user-toggle" + (user.enabled ? " on" : ""));
+    toggle.type = "button";
+    toggle.setAttribute("role", "switch");
+    toggle.setAttribute("aria-checked", user.enabled ? "true" : "false");
+    toggle.setAttribute("aria-label", L("تغییر وضعیت کاربر ", "Toggle user ") + user.name);
+    toggle.appendChild(make("span", "toggle-knob"));
+    toggle.addEventListener("click", function () { toggleUser(user, toggle); });
+    head.appendChild(toggle);
+    card.appendChild(head);
+
+    const volume = make("div", "user-volume");
+    const volumeRow = make("div", "user-volume-row");
+    volumeRow.appendChild(make("span", "user-volume-label", t("حجم مصرفی")));
+    const valueClass = "user-volume-value" + (st.overQuota ? " danger" : user.quotaBytes !== null && st.percent >= 85 ? " warn" : "");
+    const valueWrap = make("span", valueClass);
+    if (user.quotaBytes !== null && user.quotaBytes !== undefined) {
+      valueWrap.appendChild(make("span", "mono", fmtGb(user.usedBytes) + " / " + fmtGb(user.quotaBytes) + " GB"));
+    } else {
+      valueWrap.appendChild(make("span", "mono", fmtGb(user.usedBytes) + " GB"));
+      valueWrap.appendChild(make("span", "user-volume-extra", " · " + L("نامحدود", "Unlimited")));
+    }
+    volumeRow.appendChild(valueWrap);
+    volume.appendChild(volumeRow);
+    const progress = make("div", "progress");
+    const bar = make("div", "progress-bar" + (st.overQuota ? " danger" : user.quotaBytes !== null && st.percent >= 85 ? " warn" : ""));
+    bar.style.width = (user.quotaBytes ? st.percent : 0) + "%";
+    progress.appendChild(bar);
+    volume.appendChild(progress);
+    card.appendChild(volume);
+
+    const foot = make("footer", "user-foot");
+    const expiry = make("div", "user-expiry" + (st.level !== "ok" ? " " + st.level : ""));
+    const clock = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    clock.setAttribute("class", "ic ic-sm");
+    clock.setAttribute("viewBox", "0 0 24 24");
+    clock.setAttribute("aria-hidden", "true");
+    clock.innerHTML = '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>';
+    expiry.appendChild(clock);
+    let expiryText;
+    if (st.expired) expiryText = t("منقضی شده");
+    else if (!user.enabled && (user.disabledReason === "quota" || st.overQuota)) expiryText = t("اتمام حجم");
+    else if (!user.enabled && user.disabledReason === "manual") expiryText = t("غیرفعال");
+    else if (!user.enabled) expiryText = t("غیرفعال");
+    else if (!user.expiresAt) expiryText = t("بدون انقضا");
+    else if (st.days !== null && st.days <= 1) expiryText = t("کمتر از ۱ روز مانده");
+    else expiryText = num(st.days) + " " + L("روز مانده", "days left");
+    expiry.appendChild(make("span", "", expiryText));
+    foot.appendChild(expiry);
+
+    const actions = make("div", "user-actions");
+    const qrBtn = make("button", "btn btn-ghost btn-sm", "QR");
+    qrBtn.type = "button";
+    qrBtn.addEventListener("click", function () { openQrModal(user); });
+    actions.appendChild(qrBtn);
+
+    const subBtn = make("button", "btn btn-soft btn-sm", t("لینک اشتراک"));
+    subBtn.type = "button";
+    subBtn.addEventListener("click", function () {
+      copyText(user.subscriptionUrl, "لینک اشتراک کپی شد. آن را محرمانه نگه دار.");
+    });
+    actions.appendChild(subBtn);
+
+    const linkBtn = make("button", "btn btn-ghost btn-sm", t("لینک اتصال"));
+    linkBtn.type = "button";
+    if (!user.link) linkBtn.disabled = true;
+    linkBtn.addEventListener("click", function () {
+      if (user.link) copyText(user.link, "لینک اتصال کپی شد. آن را محرمانه نگه دار.");
+    });
+    actions.appendChild(linkBtn);
+
+    const editBtn = make("button", "btn btn-ghost btn-sm", t("ویرایش"));
+    editBtn.type = "button";
+    editBtn.addEventListener("click", function () { openUserModal(user); });
+    actions.appendChild(editBtn);
+
+    const resetBtn = make("button", "btn btn-ghost btn-sm", t("ریست ترافیک"));
+    resetBtn.type = "button";
+    resetBtn.addEventListener("click", function () { resetUser(user, resetBtn); });
+    actions.appendChild(resetBtn);
+
+    const deleteBtn = make("button", "btn btn-danger btn-sm", t("حذف"));
+    deleteBtn.type = "button";
+    deleteBtn.addEventListener("click", function () { deleteUser(user); });
+    actions.appendChild(deleteBtn);
+    foot.appendChild(actions);
+    card.appendChild(foot);
+    return card;
+  }
+
+  function renderUsers() {
+    const list = $("usersList");
+    if (!list) return;
+    list.textContent = "";
+    const users = state.users || [];
+    const searching = Boolean((state.userSearch || "").trim());
+    const empty = $("usersEmpty");
+    if (empty) {
+      empty.hidden = users.length > 0;
+      empty.textContent = searching ? t("کاربری پیدا نشد.") : t("هنوز کاربری ساخته نشده است.");
+    }
+    if ($("usersCount")) {
+      $("usersCount").textContent = isEn()
+        ? num(users.length) + " " + (users.length === 1 ? "user" : "users")
+        : num(users.length) + " کاربر";
+    }
+    users.forEach(function (user) { list.appendChild(buildUserCard(user)); });
+  }
+
+  async function loadUsers() {
+    const seq = ++usersReq;
+    try {
+      const input = $("userSearch");
+      const search = input ? input.value.trim() : "";
+      state.userSearch = search;
+      const params = new URLSearchParams();
+      if (search) params.set("search", search);
+      const data = await api("/api/users" + (params.toString() ? "?" + params.toString() : ""));
+      if (seq !== usersReq) return;
+      state.users = data.users || [];
+      renderUsers();
+    } catch (e) {
+      if (seq === usersReq) toast(e.message, "error");
+    }
+  }
+
+  function populateUserInboundSelect(selectedId) {
+    const select = $("userInbound");
+    if (!select) return;
+    select.textContent = "";
+    const inbounds = state.inbounds || [];
+    inbounds.forEach(function (inbound) {
+      const option = document.createElement("option");
+      option.value = inbound.id;
+      option.textContent = (inbound.serverName || "") + " · " + inbound.tag + " · " + inbound.listenPort;
+      select.appendChild(option);
+    });
+    if (!inbounds.length) {
+      const option = document.createElement("option");
+      option.value = "";
+      option.textContent = t("هنوز اینباندی ساخته نشده است. اول از صفحه اینباندها یکی بساز.");
+      select.appendChild(option);
+    }
+    const wanted = selectedId || state.lastUserInbound || "";
+    if (inbounds.some(function (i) { return i.id === wanted; })) select.value = wanted;
+    else if (inbounds.length) select.value = inbounds[0].id;
+    select.disabled = Boolean(editingUserId) || inbounds.length === 0;
+    if ($("userSubmit")) $("userSubmit").disabled = inbounds.length === 0;
+  }
+
+  function openUserModal(user) {
+    editingUserId = user ? user.id : null;
+    if ($("userFormTitle")) $("userFormTitle").textContent = t(user ? "ویرایش کاربر" : "ساخت کاربر جدید");
+    if ($("userSubmit")) $("userSubmit").textContent = t(user ? "ذخیره تغییرات" : "ایجاد کاربر");
+    if ($("userName")) $("userName").value = user ? user.name : "";
+    if ($("userQuota")) $("userQuota").value = user && user.quotaBytes !== null && user.quotaBytes !== undefined
+      ? String(Math.round((user.quotaBytes / GB) * 100) / 100)
+      : "";
+    if ($("userExpiry")) $("userExpiry").value = user ? dateInputValue(user.expiresAt) : "";
+    if ($("userMessage")) $("userMessage").hidden = true;
+    populateUserInboundSelect(user ? user.inboundId : "");
+    openModal("userModal");
+    const nameInput = $("userName");
+    if (nameInput) setTimeout(function () { nameInput.focus(); }, 30);
+  }
+
+  function closeUserModal() {
+    editingUserId = null;
+    closeModal("userModal");
+  }
+
+  function openQrModal(user) {
+    if (!user || !user.subscriptionUrl) return;
+    qrUser = user;
+    if ($("qrModalUser")) $("qrModalUser").textContent = user.name;
+    if ($("qrModalUrl")) $("qrModalUrl").textContent = user.subscriptionUrl;
+    const box = $("qrBox");
+    if (box) {
+      try {
+        box.innerHTML = window.makeQrSvg ? window.makeQrSvg(user.subscriptionUrl) : "";
+      } catch (e) {
+        box.textContent = "";
+      }
+    }
+    openModal("qrModal");
+  }
+
+  async function toggleUser(user, btn) {
+    btn.disabled = true;
+    try {
+      const data = await api("/api/users/" + encodeURIComponent(user.id), { method: "PUT", body: { enabled: !user.enabled } });
+      toast(data.user && data.user.enabled ? "کاربر فعال شد." : "کاربر غیرفعال شد.", "ok");
+      await loadUsers();
+    } catch (e) {
+      toast(e.message, "error");
+      btn.disabled = false;
+    }
+  }
+
+  async function resetUser(user, btn) {
+    if (!window.confirm(t("ریست ترافیک «") + user.name + t("» انجام شود؟"))) return;
+    btn.disabled = true;
+    try {
+      const data = await api("/api/users/" + encodeURIComponent(user.id) + "/reset-traffic", { method: "POST", body: {} });
+      let message = t("ترافیک ریست شد.");
+      if (!data.statsReset) message += " " + t("شمارنده هسته در اولین اتصال صفر می‌شود.");
+      toast(message, "ok");
+      await loadUsers();
+    } catch (e) {
+      toast(e.message, "error");
+      btn.disabled = false;
+    }
+  }
+
+  async function deleteUser(user) {
+    if (!window.confirm(t("کاربر «") + user.name + t("» حذف شود؟"))) return;
+    try {
+      await api("/api/users/" + encodeURIComponent(user.id), { method: "DELETE" });
+      toast("کاربر حذف شد.", "ok");
+      await loadUsers();
+    } catch (e) { toast(e.message, "error"); }
   }
 
   /* ---------- Servers ---------- */
@@ -326,7 +630,7 @@
     const testChip = make("span", "chip");
     if (server.lastCheckedAt) {
       testChip.appendChild(make("span", "", "آخرین تست"));
-      const when = make("span", "mono", faTime(server.lastCheckedAt));
+      const when = make("span", "time-cell", faTime(server.lastCheckedAt));
       testChip.appendChild(when);
     } else {
       testChip.appendChild(make("span", "", "تست نشده"));
@@ -408,7 +712,7 @@
     const logs = state.logs || [];
     logs.forEach(function (log) {
       const tr = document.createElement("tr");
-      tr.appendChild(cell(faTime(log.createdAt), "mono muted", "زمان"));
+      tr.appendChild(cell(faTime(log.createdAt), "time-cell muted", "زمان"));
       const actor = cell(log.actor || "system", "mono", "کاربر");
       actor.setAttribute("dir", "ltr");
       tr.appendChild(actor);
@@ -435,6 +739,7 @@
     renderServers();
     renderInbounds();
     renderLogs();
+    await loadUsers();
   }
 
   async function loadMe() {
@@ -550,7 +855,12 @@
   if ($("menuBtn")) $("menuBtn").addEventListener("click", openDrawer);
   if ($("menuCloseBtn")) $("menuCloseBtn").addEventListener("click", closeDrawer);
   if ($("drawerBackdrop")) $("drawerBackdrop").addEventListener("click", closeDrawer);
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeDrawer(); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    closeDrawer();
+    if ($("qrModal") && !$("qrModal").hidden) closeModal("qrModal");
+    if ($("userModal") && !$("userModal").hidden) closeUserModal();
+  });
 
   function showPage(page) {
     document.querySelectorAll(".page").forEach(function (p) {
@@ -561,6 +871,7 @@
     });
     closeDrawer();
     if (page === "dashboard") { loadSystem(); drawTrafficChart(); }
+    if (page === "users") loadUsers();
     window.scrollTo(0, 0);
   }
 
@@ -768,6 +1079,85 @@
     });
   }
 
+  /* ---------- User modal / search / QR ---------- */
+  const addUserBtn = $("addUserBtn");
+  if (addUserBtn) addUserBtn.addEventListener("click", function () { openUserModal(null); });
+  const userCloseBtn = $("userCloseBtn");
+  if (userCloseBtn) userCloseBtn.addEventListener("click", closeUserModal);
+  const userCancel = $("userCancel");
+  if (userCancel) userCancel.addEventListener("click", closeUserModal);
+  const userModal = $("userModal");
+  if (userModal) userModal.addEventListener("click", function (e) { if (e.target === userModal) closeUserModal(); });
+
+  const qrModal = $("qrModal");
+  if (qrModal) qrModal.addEventListener("click", function (e) { if (e.target === qrModal) closeModal("qrModal"); });
+  const qrCloseBtn = $("qrCloseBtn");
+  if (qrCloseBtn) qrCloseBtn.addEventListener("click", function () { closeModal("qrModal"); });
+  const qrCopySub = $("qrCopySub");
+  if (qrCopySub) qrCopySub.addEventListener("click", function () {
+    if (qrUser && qrUser.subscriptionUrl) copyText(qrUser.subscriptionUrl, "لینک اشتراک کپی شد. آن را محرمانه نگه دار.");
+  });
+  const qrCopyLink = $("qrCopyLink");
+  if (qrCopyLink) qrCopyLink.addEventListener("click", function () {
+    if (qrUser && qrUser.link) copyText(qrUser.link, "لینک اتصال کپی شد. آن را محرمانه نگه دار.");
+  });
+
+  const userSearch = $("userSearch");
+  let searchTimer = null;
+  if (userSearch) {
+    userSearch.addEventListener("input", function () {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(loadUsers, 250);
+    });
+  }
+
+  const userForm = $("userForm");
+  if (userForm) {
+    userForm.addEventListener("submit", async function (event) {
+      event.preventDefault();
+      const msg = $("userMessage");
+      if (msg) msg.hidden = true;
+      const inboundId = $("userInbound").value;
+      const name = $("userName").value.trim();
+      const quotaRaw = $("userQuota").value.trim();
+      const expiryRaw = $("userExpiry").value;
+      function showError(text) {
+        if (msg) { msg.textContent = t(text); msg.className = "message error"; msg.hidden = false; }
+      }
+      if (!editingUserId && !inboundId) return showError("اول یک اینباند انتخاب کن.");
+      if (!name) return showError("نام کاربر را وارد کن.");
+      let quotaBytes = null;
+      if (quotaRaw !== "") {
+        const gb = Number(quotaRaw);
+        if (!Number.isFinite(gb) || gb <= 0) return showError("حجم باید عدد مثبت باشد.");
+        quotaBytes = Math.round(gb * GB);
+      }
+      let expiresAt = null;
+      if (expiryRaw) {
+        const date = new Date(expiryRaw + "T23:59:59");
+        if (isNaN(date.getTime())) return showError("تاریخ انقضا درست نیست.");
+        expiresAt = date.toISOString();
+      }
+      const btn = $("userSubmit");
+      if (btn) btn.disabled = true;
+      try {
+        if (editingUserId) {
+          await api("/api/users/" + encodeURIComponent(editingUserId), { method: "PUT", body: { name: name, quotaBytes: quotaBytes, expiresAt: expiresAt } });
+          toast("کاربر ویرایش شد.", "ok");
+        } else {
+          await api("/api/users", { method: "POST", body: { inboundId: inboundId, name: name, quotaBytes: quotaBytes, expiresAt: expiresAt } });
+          state.lastUserInbound = inboundId;
+          toast("کاربر ساخته شد.", "ok");
+        }
+        closeUserModal();
+        await loadUsers();
+      } catch (e) {
+        showError(e.message);
+        if (btn) btn.disabled = false;
+      }
+    });
+  }
+
   /* ---------- Init ---------- */
   window.addEventListener("terminal:theme", function () { drawTrafficChart(); });
   window.addEventListener("terminal:lang", function () {
@@ -776,6 +1166,7 @@
     renderServers();
     renderInbounds();
     renderLogs();
+    renderUsers();
     drawTrafficChart();
   });
   let resizeTimer = null;
