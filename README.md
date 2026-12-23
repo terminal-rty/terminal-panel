@@ -2,6 +2,25 @@
 
 Independent Node.js management panel. It does not modify or import the VPS Hunter site.
 
+## Stage B (done): VPN users, volume, expiry and subscriptions
+
+- New `vpn_users` table: several users can share one inbound. Each user has its own UUID, a stats email, optional volume limit (`quota_bytes`), used traffic (`used_bytes`), optional expiry (`expires_at`), enabled state, and a subscription token.
+- Existing inbounds are backfilled once with a default user that keeps their current UUID. New AUTO and PRO inbounds create that default user automatically.
+- Routes (all need login and the CSRF header):
+  - `GET /api/users`: list users, optional `search`, `inboundId`, `serverId`.
+  - `POST /api/users`: create a user. Body: `inboundId`, `name`, optional `quotaBytes`, optional `expiresAt`, optional `enabled`.
+  - `GET /api/users/:id`, `PUT /api/users/:id`, `DELETE /api/users/:id`.
+  - `POST /api/users/:id/reset-traffic`: clear used traffic, re-enable a quota-disabled user and reset the core counter.
+- `GET /sub/:token`: public subscription endpoint. Returns base64 of the user link with `Subscription-Userinfo` headers. It returns 404 when the user is disabled, expired or over quota.
+- Links and QR codes are generated from real inbound keys and the user UUID. `TERMINAL_PUBLIC_URL` sets the base URL of subscription links; otherwise the request host is used.
+- Real enforcement on Xray:
+  - Every apply writes only active users (enabled, not expired, under quota) into `settings.clients`. Disabled, expired and over-quota users are absent from the Xray config.
+  - When a server has a user with a volume limit, the applied config adds `stats`, `policy.levels.0.statsUserUplink/Downlink`, an `api` service (`StatsService`), and a loopback API inbound on `127.0.0.1:10085`.
+  - The enforcer runs every `TERMINAL_ENFORCE_INTERVAL_MS` (default 60 seconds). It polls `xray api statsquery -reset` through the fixed SSH script, stores real usage, disables expired/over-quota users, and pushes the new config to the server with the normal apply script.
+  - At the apply moment, expiry and quota are checked again, so an expired or over-quota user is removed even before the next enforcer tick.
+- Validation: user name, quota (positive bytes or empty), expiry date, enabled state, and state conflicts (`user_expired`, `user_quota_exhausted`). Audit covers create, update, delete, reset traffic and automatic disable with safe details only.
+- Limits: not tested on a real Xray host. Tests use the local SSH simulator and fake Xray host only. Offline servers cannot be updated until the next successful apply. The API inbound uses local port `10085` on the server.
+
 ## Stage 1 (done)
 
 - Owner setup with a one-time setup code.
@@ -91,8 +110,25 @@ SSH settings (all optional):
 - `TERMINAL_SSH_COMMAND_TIMEOUT_MS`: command timeout, default `10000`.
 - `TERMINAL_SSH_MAX_OUTPUT_BYTES`: maximum command output, default `65536`.
 - `TERMINAL_XRAY_INSTALL_TIMEOUT_MS`: timeout for the Xray install and apply scripts, default `180000`.
+- `TERMINAL_PUBLIC_URL`: public base URL for subscription links, for example `https://panel.example.com`. Empty means use the request host.
+- `TERMINAL_ENFORCE_INTERVAL_MS`: volume and expiry enforcement timer in milliseconds, default `60000`. Set `0` to disable the timer.
 
 Run `npm install` in `panel/` once before the first start. `ssh2` is the only runtime dependency.
+
+## Deploy on Railway, Render or Docker
+
+The repository has a root `Dockerfile` that runs the panel with Node 22 and stores data in `/data`.
+
+- **Railway / Render:** fork the repository, create a service from it, and let the host use the root `Dockerfile`. Set these environment variables:
+  - `TERMINAL_MASTER_KEY`: base64 of 32 random bytes (required in production).
+  - `TERMINAL_SETUP_TOKEN`: one-time code for the first owner setup. If empty, a random code is printed in the deploy logs.
+  - `TERMINAL_PUBLIC_URL`: the public panel URL, for example `https://panel.example.com`.
+  - `TERMINAL_SECURE_COOKIES=1`: set when the host serves the panel over HTTPS.
+  - Do not set `PORT` or `TERMINAL_HOST`; the host sets `PORT` and the image already listens on `0.0.0.0`.
+- **Persistent data:** attach a volume mounted at `/data`. Without a volume, the SQLite database, the owner account and saved servers are lost on every redeploy.
+- **Local Docker:** `docker build -t terminal-panel .` then `docker run -p 4100:4100 -v terminal-data:/data -e TERMINAL_MASTER_KEY=... -e TERMINAL_SETUP_TOKEN=... terminal-panel`.
+- The panel in the container can reach a public VPS over SSH. Private addresses stay blocked unless listed in `TERMINAL_SSH_ALLOWED_HOSTS`.
+- Health check: `GET /login.html` returns 200 when the panel is up.
 
 ## Test
 
@@ -120,13 +156,16 @@ panel/
 │   ├── xray.js            Xray install, AUTO setup and PRO config apply
 │   ├── scripts/           install/apply bash templates (fixed, validated values)
 │   ├── core.js            shared AUTO/PRO core (mode, stats, inbounds, PRO CRUD)
+│   ├── users.js           VPN users, links, subscriptions and client sync
+│   ├── enforcer.js        volume and expiry enforcement on the Xray core
 │   └── app.js             routes, static files, security headers
-├── public/                TERMINAL panel UI
+├── public/                TERMINAL panel UI (qr.js is the local QR encoder)
 ├── scripts/ssh-sim.js     manual local simulator (demo only)
 ├── test/panel.test.js     stage 1 tests
 ├── test/ssh.test.js       stage 2 SSH tests (local simulator)
 ├── test/xray.test.js      stage 3 Xray and AUTO tests (fake Xray host)
 ├── test/pro.test.js       stage 4 PRO inbound management tests (fake Xray host)
+├── test/users.test.js     stage B user, quota, expiry and subscription tests (fake Xray host)
 ├── test/helpers/ssh-sim.js  local SSH simulator for tests
 ├── test/helpers/xray-fake.js  fake Xray host for the simulator
 ├── .env.example           empty variable names for local use

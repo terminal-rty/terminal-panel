@@ -1,8 +1,8 @@
-# Secrets and local files — never upload these.
-.env
-.vercel
-node_modules
-.DS_Store
-
-# TERMINAL panel local data and keys
+node_modules/
+panel/node_modules/
 data/
+panel/data/
+.env
+panel/.env
+*.log
+.DS_Store
