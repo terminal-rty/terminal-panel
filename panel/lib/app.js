@@ -404,6 +404,11 @@ export function createApp(config) {
       return sendJson(res, 200, getSystemMetrics());
     }
 
+    if (method === "GET" && route === "/api/storage") {
+      requireUser(req);
+      return sendJson(res, 200, { storage: config.storage || {} });
+    }
+
     if (method === "GET" && route === "/api/audit") {
       return sendJson(res, 200, { logs: audit.list(url.searchParams.get("limit") || 50) });
     }
