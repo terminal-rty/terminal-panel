@@ -23,13 +23,14 @@ const SECURITY_HEADERS = {
   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
   "Cross-Origin-Opener-Policy": "same-origin",
   "Content-Security-Policy":
-    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
 };
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
   ".css": "text/css; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
+  ".woff2": "font/woff2",
   ".webp": "image/webp",
   ".png": "image/png",
   ".svg": "image/svg+xml",
@@ -52,7 +53,7 @@ function setSecurityHeaders(res) {
     "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
     "Cross-Origin-Opener-Policy": "same-origin",
     "Content-Security-Policy":
-      "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors " +
+      "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors " +
       (allowIframe ? "'self'" : "'none'") +
       "; base-uri 'none'; form-action 'self'",
   };
@@ -147,8 +148,43 @@ export function createApp(config) {
     ["/login.js", path.join(config.publicDir, "login.js")],
     ["/i18n.js", path.join(config.publicDir, "i18n.js")],
     ["/qr.js", path.join(config.publicDir, "qr.js")],
+    ["/fonts.css", path.join(config.publicDir, "fonts.css")],
     ["/assets/terminal-logo.webp", config.logoPath],
   ]);
+
+  // Local, self-hosted WOFF2 fonts (Vazirmatn, Space Grotesk, Space Mono — all SIL OFL).
+  try {
+    const fontsDir = path.join(config.publicDir, "fonts");
+    for (const name of fs.readdirSync(fontsDir)) {
+      if (/^[a-z0-9-]+\.woff2$/.test(name)) staticFiles.set("/fonts/" + name, path.join(fontsDir, name));
+    }
+  } catch { /* fonts folder is optional */ }
+
+  let appVersion = "0.0.0";
+  try {
+    appVersion = JSON.parse(fs.readFileSync(path.join(config.root, "package.json"), "utf8")).version || appVersion;
+  } catch { /* keep default */ }
+
+  function backupSummary() {
+    const backupDir = process.env.TERMINAL_BACKUP_DIR || path.join(config.dataDir, "backups");
+    let latest = null;
+    let count = 0;
+    try {
+      for (const name of fs.readdirSync(backupDir)) {
+        if (!name.endsWith(".db")) continue;
+        try {
+          const stat = fs.statSync(path.join(backupDir, name));
+          if (!stat.isFile()) continue;
+          count += 1;
+          if (!latest || stat.mtimeMs > latest.mtimeMs) {
+            latest = { fileName: name, createdAt: stat.mtime.toISOString(), sizeBytes: stat.size, mtimeMs: stat.mtimeMs };
+          }
+        } catch { /* skip unreadable file */ }
+      }
+    } catch { /* no backup folder yet */ }
+    if (latest) delete latest.mtimeMs;
+    return { count, latest };
+  }
 
   const setupAttempts = new Map();
 
@@ -407,6 +443,11 @@ export function createApp(config) {
     if (method === "GET" && route === "/api/storage") {
       requireUser(req);
       return sendJson(res, 200, { storage: config.storage || {} });
+    }
+
+    if (method === "GET" && route === "/api/meta") {
+      const unsafeDefaultAdmin = await auth.hasUnsafeDefaultAdmin();
+      return sendJson(res, 200, { version: appVersion, backup: backupSummary(), unsafeDefaultAdmin });
     }
 
     if (method === "GET" && route === "/api/audit") {
