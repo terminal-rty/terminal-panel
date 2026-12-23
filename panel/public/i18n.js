@@ -2,6 +2,7 @@
   "use strict";
 
   const STORAGE_KEY = "terminal.lang";
+  const THEME_KEY = "terminal.theme";
   const CODE_CHARS = "01ABCDEFabcdef{}[]<>/\\|=+-*#$%&@";
 
   const BASE_TEXT = new WeakMap();
@@ -9,6 +10,37 @@
 
   function currentLang() {
     return localStorage.getItem(STORAGE_KEY) || "fa";
+  }
+
+  function currentTheme() {
+    try { return localStorage.getItem(THEME_KEY) || "dark"; } catch (e) { return "dark"; }
+  }
+
+  function updateThemeControls() {
+    const dark = document.documentElement.classList.contains("dark");
+    const lang = currentLang();
+    document.querySelectorAll("[data-theme-label]").forEach(function (el) {
+      el.textContent = lang === "en"
+        ? (dark ? "Green & Black" : "Green & White")
+        : (dark ? "سبز و مشکی" : "سبز و سفید");
+    });
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", dark ? "#0E1511" : "#F4FBF4");
+  }
+
+  function updateLangControls() {
+    const lang = currentLang();
+    document.querySelectorAll("[data-lang-code]").forEach(function (el) {
+      el.textContent = lang === "en" ? "EN" : "FA";
+    });
+  }
+
+  function applyTheme(theme, persist) {
+    const dark = theme !== "light";
+    if (persist) { try { localStorage.setItem(THEME_KEY, dark ? "dark" : "light"); } catch (e) { /* ignore */ } }
+    document.documentElement.classList.toggle("dark", dark);
+    updateThemeControls();
+    try { window.dispatchEvent(new CustomEvent("terminal:theme", { detail: { theme: dark ? "dark" : "light" } })); } catch (e) { /* ignore */ }
   }
 
   const EN = {
@@ -234,6 +266,20 @@
     "آخرین تست": "Last test",
     "تست نشده": "Not tested",
     "کاربر": "User",
+
+    "منو": "Menu",
+    "باز کردن منو": "Open menu",
+    "بستن منو": "Close menu",
+    "بستن": "Close",
+    "تغییر زبان": "Change language",
+    "تغییر تم": "Toggle theme",
+    "سبز و مشکی": "Green & Black",
+    "سبز و سفید": "Green & White",
+    "خروج از حساب": "Sign out",
+    "حالت فعلی را انتخاب کن. تغییر حالت داده‌ای را پاک نمی‌کند.": "Choose the current mode. Changing mode does not delete data.",
+    "زبان پنل را انتخاب کن.": "Choose the panel language.",
+    "نام کاربری حساب مدیر.": "Admin account username.",
+    "رمز عبور حساب مدیر.": "Admin account password.",
   };
 
   const REVERSE = {};
@@ -326,6 +372,9 @@
       btn.classList.toggle("active", btn.dataset.lang === lang);
     });
     translateTree(document.documentElement);
+    updateLangControls();
+    updateThemeControls();
+    try { window.dispatchEvent(new CustomEvent("terminal:lang", { detail: { lang: lang } })); } catch (e) { /* ignore */ }
   }
 
   function initHackerCode() {
@@ -350,6 +399,16 @@
         setLang(btn.dataset.lang);
       });
     });
+    document.querySelectorAll("[data-lang-toggle]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        setLang(currentLang() === "fa" ? "en" : "fa");
+      });
+    });
+    document.querySelectorAll("[data-theme-toggle]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        applyTheme(document.documentElement.classList.contains("dark") ? "light" : "dark", true);
+      });
+    });
   }
 
   window.t = function (s) {
@@ -363,9 +422,12 @@
   window.currentLang = currentLang;
   window.setLang = setLang;
 
+  applyTheme(currentTheme(), false);
+
   document.addEventListener("DOMContentLoaded", function () {
     initHackerCode();
     initToggles();
+    applyTheme(currentTheme(), false);
     setLang(currentLang());
     const obs = new MutationObserver(function (mutations) {
       mutations.forEach(function (m) {
