@@ -1,0 +1,16 @@
+# Build context is the repository root; keep it small and free of secrets.
+.git
+.gitignore
+project.zip
+node_modules
+panel/node_modules
+panel/data
+panel/.env
+panel/test
+panel/scripts
+sites
+sites-dist
+netlify
+api
+lib
+*.md

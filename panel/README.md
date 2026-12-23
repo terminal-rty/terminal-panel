@@ -115,6 +115,21 @@ SSH settings (all optional):
 
 Run `npm install` in `panel/` once before the first start. `ssh2` is the only runtime dependency.
 
+## Deploy on Railway, Render or Docker
+
+The repository has a root `Dockerfile` that runs the panel with Node 22 and stores data in `/data`.
+
+- **Railway / Render:** fork the repository, create a service from it, and let the host use the root `Dockerfile`. Set these environment variables:
+  - `TERMINAL_MASTER_KEY`: base64 of 32 random bytes (required in production).
+  - `TERMINAL_SETUP_TOKEN`: one-time code for the first owner setup. If empty, a random code is printed in the deploy logs.
+  - `TERMINAL_PUBLIC_URL`: the public panel URL, for example `https://panel.example.com`.
+  - `TERMINAL_SECURE_COOKIES=1`: set when the host serves the panel over HTTPS.
+  - Do not set `PORT` or `TERMINAL_HOST`; the host sets `PORT` and the image already listens on `0.0.0.0`.
+- **Persistent data:** attach a volume mounted at `/data`. Without a volume, the SQLite database, the owner account and saved servers are lost on every redeploy.
+- **Local Docker:** `docker build -t terminal-panel .` then `docker run -p 4100:4100 -v terminal-data:/data -e TERMINAL_MASTER_KEY=... -e TERMINAL_SETUP_TOKEN=... terminal-panel`.
+- The panel in the container can reach a public VPS over SSH. Private addresses stay blocked unless listed in `TERMINAL_SSH_ALLOWED_HOSTS`.
+- Health check: `GET /login.html` returns 200 when the panel is up.
+
 ## Test
 
 ```bash
