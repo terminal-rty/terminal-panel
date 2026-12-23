@@ -1,3 +1,22 @@
+# Phase 2 — UI/UX and product polish — 2026-12-23 (local branch dev/phase2-ui-ux)
+
+- New design system in `panel/public/panel.css`: centralized tokens (colors, spacing, radius, typography, shadows, motion, breakpoints), dark (green/black), light (green/white) and system themes with persisted preference and no wrong-theme flash.
+- Reworked application shell: sticky topbar, collapsible desktop sidebar (persisted), accessible off-canvas mobile drawer with focus trap and Escape handling, active page indicator, breadcrumbs, account menu, skip link and consistent focus-visible styles.
+- Dashboard now shows only real API data: server status, host gauges, network traffic chart, user statistics, storage diagnostics (`/api/storage`), backup status and app version (`/api/meta`), recent activity and admin warnings (storage problems, unsafe legacy default admin). Unavailable data shows an explicit unavailable state.
+- Removed the fake protocol selector in the inbound form; the backend only creates VLESS + REALITY. A read-only badge now shows the real protocol and an explicit hint explains that manual apply is PRO-only.
+- Replaced `window.confirm` with an accessible in-app confirm dialog for deleting inbounds/users and resetting user traffic.
+- New toast notification region with success/error/warning/info styles, dismiss control, automatic dismissal and screen-reader roles.
+- Forms: required markers, field hints, password visibility toggles, autocomplete attributes, aria-invalid states, translated validation messages, duplicate-submit guards and loading button states.
+- Loading skeletons, empty states and error states with retry controls for dashboard cards, servers, inbounds, users and logs.
+- Full Persian/English dictionary update in `panel/public/i18n.js`; RTL/LTR handling for layout, icons, modals, toasts and mixed technical values.
+- Self-hosted fonts (Vazirmatn, Space Grotesk, Space Mono — SIL OFL) in `panel/public/fonts`; Google Fonts links removed and CSP tightened to `font-src 'self'`.
+- Added `GET /api/meta` (version, backup summary, unsafe legacy admin flag).
+- Added Playwright UI tests (`panel/test/ui.test.js`), rewritten responsive test covering 320-1920px, both languages and themes, an isolated fixture (`panel/test/helpers/ui-fixture.js`) and a screenshot script (`panel/scripts/screenshots.mjs`) with 14 real preview screenshots in `panel/preview/phase2/`.
+- CI workflow now checks public scripts and installs Playwright Chromium before running tests.
+- Documentation updated: TASKS.md (Phase 2 tasks and interaction review), ROADMAP.md, HANDOFF.md, DEVELOPMENT.md, CHANGELOG.md, panel/README.md.
+
+---
+
 # Phase 1 — Foundation, preservation and reliability — 2026-12-23
 
 - Preserved current work on a dedicated local branch.

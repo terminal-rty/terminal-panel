@@ -9,6 +9,8 @@
 - `lib/`, `api/`, `sites/`: بک‌اند VPS Hunter.
 - `scripts/`: بیلد و تست.
 - `panel/lib/`, `panel/public/`, `panel/test/`: بک‌اند و فرانت TERMINAL.
+- `panel/public/fonts/`: فونت‌های محلی (Vazirmatn، Space Grotesk، Space Mono — SIL OFL).
+- `panel/preview/phase2/`: اسکرین‌شات‌های واقعی فاز ۲ (داده ساختگی محلی).
 
 ## اجرا و تست
 
@@ -24,43 +26,59 @@ TERMINAL:
 ```
 cd panel && npm install
 cd panel && node server.js   # localhost:4100
-cd panel && node --test test/*.test.js
+cd panel && npm test
 ```
 
 ## کارهای انجام‌شده
 
 - VPS Hunter: جستجو، کش، rate limit، FA/EN، تم ترمینال.
 - TERMINAL Stage 1-4: setup، login، SSH، Xray AUTO، PRO inbound.
-- TERMINAL UI: سایدبار ساده، پسورد/نام‌کاربری، داشبورد، gaugeها، FA/EN، موبایل.
-- باگ‌های UI پنل: overlap منوی موبایل، ترجمه‌های EN، مرکز gauge، تراز AUTO (commit 30f1e18).
+- TERMINAL Stage B: کاربران VPN، حجم، انقضا، لینک اشتراک و enforcement.
 
-## کارهای مانده (مرحله B تا D)
+## فاز ۱ — پایه و امنیت (DONE، شاخه محلی `dev/phase1-foundation`)
 
-- مرحله B-D پنل TERMINAL (UI و قابلیت‌های بعدی) هنوز انجام نشده.
-- تست روی VPS واقعی (Xray install/apply) انجام نشده.
-- بررسی بیشتر موبایل و مرورگرهای مختلف.
+- حذف admin/admin پیش‌فرض؛ راه‌اندازی اولیه با کد setup و رمز دلخواه مالک.
+- تشخیص ذخیره‌سازی در `/api/storage`؛ محافظت از master key.
+- بکاپ محلی با `panel/scripts/backup.mjs` و ماژول `panel/lib/backup.js`.
+- تست‌های storage و backup (در `npm test`).
+- CI: `.github/workflows/terminal-panel-ci.yml`.
 
-## باگ‌ها و تست‌نشده
+## فاز ۲ — UI/UX (DONE محلی، شاخه `dev/phase2-ui-ux`، push نشده)
 
-- تست UI فقط با Playwright (mock)؛ تست دستی روی VPS واقعی نشده.
-- برخی رشته‌های EN ممکن است جا مانده باشند.
-- .wrangler state محلی (غیر production).
+- دیزاین‌سیستم در `panel/public/panel.css` با توکن‌های رنگ، فاصله، گردی، تایپوگرافی، سایه، انیمیشن و بریک‌پوینت. تم تیره (سبز/مشکی)، روشن (سبز/سفید) و پیش‌فرض سیستم؛ ذخیره در `localStorage` و بدون فلش تم اشتباه.
+- چیدمان: تاپ‌بار، سایدبار جمع‌شونده در دسکتاپ (ذخیره وضعیت)، دراور موبایل با focus trap و Escape، breadcrumb، نشانگر صفحه فعال، منوی حساب، دکمه خروج، skip link.
+- داشبورد فقط با داده واقعی: وضعیت سرورها، منابع میزبان، نمودار ترافیک، آمار کاربران، وضعیت ذخیره‌سازی، بکاپ و نسخه (`/api/meta`)، فعالیت‌های اخیر و هشدارها (از جمله هشدار admin/admin قدیمی). اگر داده نبود، حالت «در دسترس نیست» نمایش داده می‌شود.
+- فرم‌ها: برچسب، نشانگر فیلد الزامی، نمایش/پنهان کردن رمز، autocomplete، `aria-invalid`، جلوگیری از ارسال تکراری، حالت بارگذاری.
+- حذف select پروتکل جعلی (بک‌اند فقط VLESS + REALITY می‌سازد) و حذف `window.confirm` به نفع دیالوگ تأیید داخلی.
+- Toast، اسکلتون بارگذاری، حالت خالی و حالت خطا با دکمه تلاش دوباره.
+- ترجمه کامل `fa`/`en` در `panel/public/i18n.js`؛ جهت‌دهی RTL/LTR و مقادیر فنی LTR.
+- فونت‌ها محلی شدند؛ لینک Google Fonts حذف و CSP سخت‌تر شد (`font-src 'self'`).
+- `GET /api/meta` اضافه شد: نسخه، خلاصه بکاپ، پرچم admin ناامن. قراردادهای قبلی API تغییر نکردند.
+- تست‌ها: `test/ui.test.js` (۱۲ تست Playwright)، `test/responsive.test.js` (۱۰ عرض × دو زبان × دو تم × صفحات)، `test/helpers/ui-fixture.js` (فیکسچر محلی ایزوله)، `scripts/screenshots.mjs` (۱۴ اسکرین‌شات واقعی).
+- مستندات: TASKS.md (T-010 تا T-022 و جمع‌بندی بررسی تعامل‌ها)، ROADMAP، CHANGELOG، DEVELOPMENT، panel/README.
 
-## تغییرات فاز ۱ (محلی، commit نشده به public)
+## نتایج تأییدشده در این محیط
 
-- شاخه محلی: dev/phase1-foundation.
-- بدون admin/admin پیش‌فرض؛ راه‌اندازی اولیه با کد setup.
-- تشخیص ذخیره‌سازی در /api/storage.
-- بکاپ محلی: panel/scripts/backup.mjs.
-- CI: .github/workflows/terminal-panel-ci.yml.
+- `npm test` با Chromium در دسترس: همه تست‌ها پاس (جزئیات در گزارش نهایی).
+- بدون Chromium (مثل محیط بدون کتابخانه‌های سیستمی): تست‌های UI و responsive به‌صورت خودکار skip می‌شوند.
+- کنتراست توکن‌های اصلی با محاسبه نسبت کنتراست بررسی شد (متن اصلی ≥ 16:1، متن کم‌رنگ ≥ 6:1، اکسنت روی سطح روشن ≈ 5:1، دکمه اصلی روی اکسنت ≈ 5:1).
+- اسکرین‌شات‌ها با Chromium واقعی و فیکسچر محلی ساخته شدند و بازبینی چشمی شدند.
+
+## تأییدنشده / مانده
+
+- تست روی VPS واقعی (Xray install/apply) انجام نشده (T-021).
+- GitHub Actions و Docker build در این محیط اجرا نشد (Docker موجود نیست؛ push نشده).
+- صفحه لاگ‌ها فقط ۵۰ رویداد آخر را نشان می‌دهد؛ صفحه‌بندی نیاز به API دارد (T-020).
+- مدیریت بکاپ (ساخت/بازگردانی از داخل پنل) هنوز API ندارد؛ فعلاً فقط نمایش وضعیت (T-022).
+- push به GitHub، deploy و ساخت نسخه عمومی انجام نشده و منتظر تأیید مالک است.
 
 ## قوانین من (باید رعایت شود)
 
 1. سایت VPS Hunter دست نخورد (root files، API، Worker، cache، rate limit).
-2. تم سبز/مشکی glassmorphism حفظ شود.
+2. تم سبز/مشکی هویت اصلی است؛ تم روشن و سیستم اضافه شده‌اند.
 3. دو زبان FA و EN پشتیبانی شود.
-4. نمای موبایل کار کند.
+4. نمای موبایل اولویت دارد (320 تا 1920).
 5. قبل از تغییر بزرگ، تأیید بگیر.
 6. کلید API و .env هرگز commit/push/zip نشود.
-7. بدون تغییر backend قرارداد API.
-"
+7. بدون تغییر backend قرارداد API؛ فقط endpointهای read-only اضافه شوند.
+8. داده جعلی یا وضعیت موفق ساختگی نمایش نده.
