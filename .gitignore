@@ -59,6 +59,9 @@ temp/
 backups/
 project.zip
 
+# Generated source archives and manifests.
+exports/
+
 # Cloudflare Wrangler local state (contains SQLite and cached data).
 .wrangler/
 
