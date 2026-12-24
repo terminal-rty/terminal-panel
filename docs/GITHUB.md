@@ -29,3 +29,9 @@ These are suggestions. Nothing was created on GitHub; the owner must approve cha
 
 See `docs/RELEASE.md`. Templates are in `.github/ISSUE_TEMPLATE/` and
 `.github/pull_request_template.md`. Never publish private workspace docs (`.project/`).
+
+## CI and versioning
+
+- CI workflow: `.github/workflows/terminal-panel-ci.yml` (status UNVERIFIED until it runs on GitHub).
+  Owner trigger steps: `docs/CI.md`.
+- Independent product versions: `docs/VERSIONING.md` (TERMINAL Panel `0.1.0`, Free VPS Hunter `1.4.0`).

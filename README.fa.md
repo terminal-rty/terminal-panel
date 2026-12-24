@@ -42,9 +42,13 @@ cd panel && npm test
 
 ## مستندات
 
-- [نصب](docs/INSTALLATION.md) · [داکر](docs/DOCKER.md) · [تنظیمات](docs/CONFIGURATION.md) · [عیب‌یابی](docs/TROUBLESHOOTING.md)
+- [نصب](docs/INSTALLATION.md) · [داکر](docs/DOCKER.md) · [CI](docs/CI.md) · [تنظیمات](docs/CONFIGURATION.md) · [عیب‌یابی](docs/TROUBLESHOOTING.md)
 - [بکاپ](docs/BACKUP.md) · [بازگردانی](docs/RESTORE.md) · [بازیابی](docs/RECOVERY.md) · [ارتقا](docs/UPGRADE.md) · [برگشت](docs/ROLLBACK.md)
-- [میزبانی](docs/HOSTING.md) · [جزئیات پنل](panel/README.md)
+- [میزبانی](docs/HOSTING.md) · [میزبانی ابری (فارسی)](docs/CLOUD-HOSTING.fa.md) · [نسخه‌ها](docs/VERSIONING.md) · [ماتریس پذیرش](docs/ACCEPTANCE-MATRIX.md) · [جزئیات پنل](panel/README.md)
+
+## نسخه و نصب
+
+نسخه TERMINAL Panel برابر `0.1.0` است (`VERSION` و `panel/package.json`). Free VPS Hunter در ریشه پروژه محصول جداست و نسخه مستقل `1.4.0` دارد. این پروژه نصب‌کننده خودکار یا نصب یک‌دستوری ندارد؛ روش‌های پشتیبانی‌شده در `docs/INSTALLATION.md` آمده است.
 
 ## محدودیت‌ها
 

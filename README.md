@@ -45,9 +45,15 @@ Browser tests skip automatically when Playwright Chromium is not installed.
 
 ## Docs
 
-- [Installation](docs/INSTALLATION.md) · [Docker](docs/DOCKER.md) · [Configuration](docs/CONFIGURATION.md) · [Troubleshooting](docs/TROUBLESHOOTING.md)
+- [Installation](docs/INSTALLATION.md) · [Docker](docs/DOCKER.md) · [CI](docs/CI.md) · [Configuration](docs/CONFIGURATION.md) · [Troubleshooting](docs/TROUBLESHOOTING.md)
 - [Backup](docs/BACKUP.md) · [Restore](docs/RESTORE.md) · [Recovery](docs/RECOVERY.md) · [Upgrade](docs/UPGRADE.md) · [Rollback](docs/ROLLBACK.md)
-- [Hosting compatibility](docs/HOSTING.md) · [Panel details](panel/README.md)
+- [Hosting compatibility](docs/HOSTING.md) · [Cloud hosting (Persian)](docs/CLOUD-HOSTING.fa.md) · [Versioning](docs/VERSIONING.md) · [Acceptance matrix](docs/ACCEPTANCE-MATRIX.md) · [Panel details](panel/README.md)
+
+## Version
+
+TERMINAL Panel version: `0.1.0` (`VERSION`, `panel/package.json`). Free VPS Hunter in the workspace
+root is a separate product with its own version (`1.4.0`). There is no automated installer and no
+one-command install; `docs/INSTALLATION.md` lists the supported methods.
 
 ## Limits
 

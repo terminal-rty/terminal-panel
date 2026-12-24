@@ -16,8 +16,9 @@ VERSION
 .gitignore  .dockerignore
 README.md  README.fa.md  CONTRIBUTING.md  CODE_OF_CONDUCT.md  SECURITY.md
 SUPPORT.md  CHANGELOG.md  LICENSE (owner choice)
-docs/                       INSTALLATION, DOCKER, CONFIGURATION, TROUBLESHOOTING,
-                            UPGRADE, ROLLBACK, BACKUP, RESTORE, RECOVERY, HOSTING
+docs/                       INSTALLATION, DOCKER, CI, CONFIGURATION, TROUBLESHOOTING,
+                            UPGRADE, ROLLBACK, BACKUP, RESTORE, RECOVERY, HOSTING,
+                            CLOUD-HOSTING.fa, VERSIONING
 .github/ISSUE_TEMPLATE/bug_report.yml
 .github/ISSUE_TEMPLATE/feature_request.yml
 .github/pull_request_template.md
@@ -40,8 +41,9 @@ Exclude from the public tree: `.project/`, `project.zip`, archives, `.wrangler/`
   see `panel/public/fonts/README.md`).
 
 Release-candidate status (2026-12-24): `VERSION` = `panel/package.json` = `0.1.0`; database schema unchanged
-(1-3). Panel tests: 51/51 pass with Chromium. Docker build still unverified. The owner must approve the
-public push; nothing was pushed in this session.
+(1-3). Panel tests: 51/51 pass with Chromium; isolated package verified from the source archive. Free VPS
+Hunter has its own version `1.4.0` (`docs/VERSIONING.md`). Docker build and CI are still unverified
+(`docs/CI.md`). The owner must approve the public push and choose a LICENSE; nothing was pushed in this session.
 
 Do not include `.project/`, `scripts/sync-private-backup.sh`, `.wrangler/`, `downloads/`, zip archives or
 the tutorial video in the public repo unless the owner explicitly wants them.
