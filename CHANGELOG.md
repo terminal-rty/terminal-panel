@@ -72,7 +72,11 @@
 
 # Changelog
 
-- 1.4.0: Stronger search on preview: persistent D1 storage, growing offer list, credit guard (~900/month cap), quality scoring, batched queries (8 per refresh), unverified/lastChecked badges, load-more pagination, expanded starter list, listicle filtering.
+TERMINAL Panel (0.1.0) and Free VPS Hunter (1.4.0) are independent products with independent versions. See `docs/VERSIONING.md`.
+
+## 1.4.0 (preview)
+
+- Stronger search on preview: persistent D1 storage, growing offer list, credit guard (~900/month cap), quality scoring, batched queries (8 per refresh), unverified/lastChecked badges, load-more pagination, expanded starter list, listicle filtering.
 
 ## 1.3.1 — 2026-12-21
 
