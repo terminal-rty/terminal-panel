@@ -1,12 +1,35 @@
-# TERMINAL update — test report
+# Test report
 
-Tests performed locally with Node 24, Chromium and mocked Tavily/API responses:
+Environment: Node v24.22.1, Linux sandbox, 2026-12-24. Panel dependencies: `cd panel && npm ci --ignore-scripts`.
+Docker: not available. Playwright Chromium: not installed.
 
-- `node --check app.js` — passed.
-- `npm run build:sites` — passed.
-- `node scripts/test-sites-worker.mjs` — all checks passed, including missing key, mocked live results, bad key, cache, limits, fallbacks and static asset list.
-- `npm run load-test` — all checks passed: 100 concurrent users, request coalescing, cache, rate limiting and slow upstream fallback.
-- `node scripts/test-terminal-providers.cjs` — passed: unknown provider, Persian, deduplication, credit/trial distinction, unverified starter status, review-list rejection.
-- `node scripts/test-terminal-ui.cjs` — passed using mocked results: starter count, duplicates, two results, 55 results, pagination, filters, two languages, independent details, zero results, server failure, cancel and actual 15-second client timeout. Desktop and 390px mobile pages were rendered and inspected.
+## TERMINAL Panel — `cd panel && npm test`
 
-Not tested: live Tavily with real credentials, live provider offers, existing hosted site, production deployment and individual provider verification. Search snippets can be outdated or point to a third-party page. The extraction does not reliably find the underlying official provider from comparison articles, and search does not guarantee complete internet coverage. Offer conditions and the historical starter list require manual validation against official provider sites. No production deployment was made.
+- Tests: 35 total, **33 passed, 0 failed, 2 skipped** (47.5 s).
+- Skipped (not passed):
+  - `ui: login, setup, dashboard, navigation, mobile drawer, themes, languages, forms and states` — Chromium unavailable.
+  - `responsive: no horizontal scroll at target widths, both themes and languages` — Chromium unavailable.
+- Included this session: `audit-backup.test.js` — audit pagination/filters and backup API guards (2 tests, both pass).
+- Covered by passing tests: first-run setup, login/session/logout, rate limits, storage diagnostics, missing master key, backup create/validate/restore into a temp folder, SSH policy with the local simulator, AUTO/PRO Xray flows with the fake Xray host, VPN users/quota/expiry/subscriptions.
+
+## VPS Hunter — `node scripts/test-sites-worker.mjs`
+
+- ALL PASSED (Worker search, cache, rate limit, fallback, bad key, header handling).
+
+## Syntax checks
+
+- `node --check` passed for `panel/server.js`, `panel/lib/*.js`, `panel/public/*.js` (checked in this session for changed files; full set checked before).
+
+## Not run / unverified
+
+- Real Docker image build (`docker build -t terminal-panel .`) and container health check.
+- GitHub Actions workflow (no push).
+- Real VPS Xray install/apply (T-021, no VPS).
+- Browser UI/responsive tests and new Logs/Settings UI interactions (no Chromium).
+- VPS Hunter browser tests (`scripts/test-terminal-ui.cjs`) — need a browser environment.
+- Provider hosting compatibility in `docs/HOSTING.md` is DOCUMENTED, not VERIFIED.
+
+## Earlier baseline (2026-12-21, VPS Hunter)
+
+- `node scripts/test-terminal-providers.cjs` and `node scripts/test-terminal-ui.cjs` passed in the earlier environment (mocked Tavily results).
+- Live Tavily with real credentials, live provider offers and production deployment were not tested.

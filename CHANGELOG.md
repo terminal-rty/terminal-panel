@@ -1,3 +1,18 @@
+# Phase 4 — Application completion, packaging and recovery docs — 2026-12-24 (local, unreleased)
+
+- Logs page: pagination with bounded page size (25/50/100, max 100), category filter, date range filter, pager info, empty state for filters. `GET /api/audit` stays backward compatible (`logs` array) and adds `total`, `page`, `pageSize`, `totalPages`, `hasMore`. Filters: `category`, `from`, `to`. No schema change.
+- Backup management: new `GET /api/backups`, `POST /api/backups` and `POST /api/backups/:name/validate` (login + CSRF). Strict backup filenames, no overwrite of an existing backup, no public download. Settings page shows backups, creates a backup after confirmation and validates integrity with real results.
+- Local restore script `panel/scripts/restore.mjs`: panel stopped, integrity check first, recovery copy of the current database before replace. Web restore is intentionally not offered.
+- `TERMINAL_BACKUP_DIR` is now part of the loaded config and `panel/.env.example`.
+- Graceful shutdown: the server forces exit after 10 seconds if a connection blocks shutdown.
+- Packaging: `compose.yaml` (named volume, health check, init, localhost port), non-root `USER node` in the `Dockerfile`, new docs in `docs/` (installation, Docker, configuration, troubleshooting, backup, restore, recovery, upgrade, rollback, hosting, VPS Hunter, release).
+- Project memory in `.project/` (master plan, state, decisions, task queue, known issues, test status, release checklist, next action). `AGENTS.md` now requires reading it first.
+- Added `panel/test/audit-backup.test.js` (audit pagination/filters and backup API guards). Backend tests: 15 passed in the changed test set.
+- Database schema: unchanged (versions 1-3). No migration added.
+- Not verified here: Docker build, GitHub Actions, Playwright UI/responsive tests (no Chromium/Docker in the environment), real VPS.
+
+---
+
 # Phase 2 — UI/UX and product polish — 2026-12-23 (local branch dev/phase2-ui-ux)
 
 - New design system in `panel/public/panel.css`: centralized tokens (colors, spacing, radius, typography, shadows, motion, breakpoints), dark (green/black), light (green/white) and system themes with persisted preference and no wrong-theme flash.

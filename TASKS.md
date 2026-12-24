@@ -140,25 +140,44 @@ Statuses: TODO, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, DONE, UNVERIFIED
 - Verification: `node --test test/ui.test.js` 12/12 pass; `node --test test/responsive.test.js` passes; `node scripts/screenshots.mjs` writes 14 PNG files in panel/preview/phase2/. GitHub Actions run not executed yet.
 
 ## T-020 Logs pagination beyond the latest 50 events
-- Priority: Low
-- Status: TODO (backend requirement)
+- Priority: P1
+- Status: DONE (local; browser UI test not run here)
 - Dependencies: none
-- Acceptance: add API pagination (offset/limit or cursor) to GET /api/audit, then add pager controls on the Logs page.
-- Verification: backend tests + ui test for page navigation.
-- Note: the current UI states clearly that only the latest 50 events are shown. No fake pagination was added.
+- Acceptance: add API pagination and filters to GET /api/audit, then add pager, category, date and page-size controls on the Logs page.
+- Verification: `panel/test/audit-backup.test.js` (pagination, categories, date range, legacy list) passes; `ui.test.js` not run here (no Chromium).
+- Details: `GET /api/audit` accepts `limit` (1-100, default 25), `page`, `category` (auth, server, xray, inbound, user, backup, setting), `from` and `to` (ISO time). Response keeps `logs` and adds `total`, `page`, `pageSize`, `totalPages`, `hasMore`. Logs page has category/date/page-size filters, pager, empty and error states. No credentials are logged.
 
 ## T-021 Real VPS verification of server actions
-- Priority: Medium
+- Priority: P2
 - Status: BLOCKED (no real VPS in this environment)
 - Dependencies: owner approval and a test server
 - Acceptance: manual check of connection test, AUTO setup and config apply from the redesigned UI against a real Xray host.
 - Verification: manual checklist. Do not change VPN/networking behavior in UI phases.
 
-## T-022 Backup management UI (create/restore from panel)
-- Priority: Low
-- Status: TODO (future phase)
-- Dependencies: backup API design
-- Acceptance: only if the owner approves a backend API for backup creation/restore. The dashboard currently shows read-only backup status from /api/meta.
+## T-022 Backup management UI (create/validate from panel)
+- Priority: P1
+- Status: DONE (local; browser UI test not run here)
+- Dependencies: T-005
+- Acceptance: list backups, create a consistent backup with confirmation, validate integrity, protect access, prevent overwriting, show restore guidance.
+- Verification: `panel/test/audit-backup.test.js` backup API test passes.
+- Details: `GET /api/backups`, `POST /api/backups`, `POST /api/backups/:name/validate` (login + CSRF). Strict backup filenames, no overwrite, no public download. Restore is a documented local administrative action: `panel/scripts/restore.mjs` (panel stopped, integrity check first, recovery copy of the current database).
+
+## T-023 Docker build verification
+- Priority: P2
+- Status: BLOCKED (Docker is not available in this environment)
+- Acceptance: `docker build -t terminal-panel .` succeeds and `/login.html` returns 200.
+
+## T-024 PWA support
+- Priority: P3
+- Status: TODO (deferred; see `.project/DECISIONS.md` D-005)
+
+## T-025 Finish private backup upload
+- Priority: P0
+- Status: BLOCKED (owner action: upload the 18 missing files or authorize a push)
+
+## T-026 Public release preparation
+- Priority: P2
+- Status: READY_FOR_REVIEW (docs only; no push)
 
 ## Phase 2 interaction review summary
 

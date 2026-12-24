@@ -22,17 +22,20 @@
 - Playwright UI tests, responsive tests and local preview screenshots.
 - Remaining: logs pagination (T-020), backup management UI (T-022), real VPS verification (T-021).
 
-## PHASE 3 — Application packaging
+## PHASE 3 — Application completion (Phase 4 of the directive) — DONE local 2026-12-24
 
-- Docker Compose, documented installation.
-- Cloud platform compatibility review.
-- Persistent storage and release management.
+- Logs pagination, category and date filters (T-020).
+- Backup list/create/validate in the panel, local restore script (T-022).
+- Project memory in `.project/`.
 
-## PHASE 4 — Public documentation
+## PHASE 4 — Packaging, hosting and recovery — DOCS DONE, BUILD UNVERIFIED
 
-- Screenshots, licensing, versioned releases, contributor documentation.
+- `compose.yaml`, non-root Dockerfile, installation/Docker/config/troubleshooting docs.
+- Hosting compatibility table (`docs/HOSTING.md`), release/upgrade/rollback/backup/restore/recovery docs.
+- Docker build and GitHub Actions not run in this environment (no Docker).
 
-## PHASE 5 — Project management integrations
+## PHASE 5 — Public release and separate VPS Hunter repo — WAITING FOR OWNER
 
-- GitHub Issues workflow, automated quality checks.
-- Supported external project-management integrations.
+- Create public release files (README.fa, CONTRIBUTING, templates, LICENSE) and push with owner approval.
+- Create the separate `vps-hunter` repository with owner approval.
+- Optional PWA support (deferred).

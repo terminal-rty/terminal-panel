@@ -2,6 +2,17 @@
 
 These rules apply to every future development session on this project.
 
+## Before you work
+
+- Read `.project/MASTER-PLAN.md`, `.project/PROJECT-STATE.md`, `.project/NEXT-ACTION.md`,
+  `.project/TASK-QUEUE.md`, `.project/KNOWN-ISSUES.md`, `.project/DECISIONS.md`,
+  `.project/TEST-STATUS.md` and `.project/RELEASE-CHECKLIST.md` first.
+- Resume from the last verified checkpoint in `.project/PROJECT-STATE.md`; do not repeat
+  completed audits or plans.
+- After a meaningful milestone, update `PROJECT-STATE.md`, `TASK-QUEUE.md`, `TEST-STATUS.md`,
+  `KNOWN-ISSUES.md` and `NEXT-ACTION.md`. Mark a task DONE only with evidence.
+- Release and packaging docs live in `docs/`; package guidance in `compose.yaml` and `Dockerfile`.
+
 ## Project identity
 
 - Two products share this repository:

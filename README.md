@@ -1,0 +1,61 @@
+# TERMINAL Panel
+
+Independent web panel for managing VPS servers and VPN access. Built with Node.js, SQLite
+and plain JavaScript, HTML and CSS. No framework.
+
+[فارسی](README.fa.md)
+
+## Features
+
+- Mobile-first design: green/black dark theme, green/white light theme and system default.
+- Persian RTL and English LTR with local fonts (Vazirmatn, Space Grotesk, Space Mono).
+- Secure first-run setup with a one-time code and an owner-chosen password. No default admin account.
+- Server registry with SSH connection tests, AUTO Xray setup and PRO VLESS + REALITY inbounds.
+- VPN users with volume, expiry, subscription links and QR codes; limits enforced on the Xray core.
+- Activity log with pagination, category filter and date range.
+- Backup management: create consistent SQLite backups, validate integrity, documented local restore.
+- Server secrets and Xray configs encrypted at rest with AES-256-GCM.
+
+## Run
+
+```
+cd panel
+npm ci
+node server.js
+```
+
+Open `http://127.0.0.1:4100/login.html`, read the setup code in the start logs and create the owner account.
+
+With Docker:
+
+```
+docker compose up -d --build
+docker compose logs -f terminal-panel
+```
+
+Data (database, master key, backups) lives in `/data`. Mount a persistent volume at `/data`.
+
+## Test
+
+```
+cd panel && npm test
+```
+
+Browser tests skip automatically when Playwright Chromium is not installed.
+
+## Docs
+
+- [Installation](docs/INSTALLATION.md) · [Docker](docs/DOCKER.md) · [Configuration](docs/CONFIGURATION.md) · [Troubleshooting](docs/TROUBLESHOOTING.md)
+- [Backup](docs/BACKUP.md) · [Restore](docs/RESTORE.md) · [Recovery](docs/RECOVERY.md) · [Upgrade](docs/UPGRADE.md) · [Rollback](docs/ROLLBACK.md)
+- [Hosting compatibility](docs/HOSTING.md) · [Panel details](panel/README.md)
+
+## Limits
+
+- Xray install and apply are tested with a local simulator only, not on a real VPS.
+- The Docker image build was not executed in the authoring environment. Run `docker build` before real use.
+- The web UI does not restore backups. Use `panel/scripts/restore.mjs` with the panel stopped.
+- VPS Hunter is a separate product and is not part of this panel release.
+
+## License
+
+License choice is pending the owner. Local fonts are under SIL OFL 1.1; see `panel/public/fonts/README.md`.
