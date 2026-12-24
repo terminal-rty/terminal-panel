@@ -82,6 +82,17 @@ cd panel && npm test
 - `VERSION` و `panel/package.json` = `0.1.0`؛ اسکیمای دیتابیس تغییری نکرد (۱ تا ۳)؛ CHANGELOG ورودی کاندید انتشار دارد.
 - برای اجرای تست مرورگر در سندباکس بدون کتابخانه سیستمی، Chromium نصب شد و کتابخانه‌ها/فونت‌ها به `/tmp` استخراج شد (در مخزن نیست).
 
+## فاز ۶ — آمادگی نهایی، آرشیو سورس، CI و راهنمای مالک (۲۰۲۶-۱۲-۲۴، محلی)
+
+- آرشیوهای source-only ساخته و بررسی شدند: `exports/terminal-panel-source.zip` (۱۰۱ فایل) و `exports/vps-hunter-source.zip` (۳۲ فایل) با `MANIFEST.sha256` داخل، `.manifest.txt` و `SHA256SUMS.txt`. اسکریپت `scripts/build-source-archives.sh` آن‌ها را می‌سازد و در برابر secret/کلید/دیتابیس/آرشیو محافظت می‌کند. `exports/` در gitignore است و commit نمی‌شود. آپلود به مخزن خصوصی هنوز انجام نشده و بکاپ خارجی کامل نیست.
+- نسخه‌ها: Free VPS Hunter در `package.json` و `package-lock.json` ریشه به `1.4.0` هم‌راستا شد (قبلاً ۱٫۳٫۱ و ۱٫۱٫۰ بود؛ changelog از قبل ۱٫۴٫۰ داشت). TERMINAL Panel روی `0.1.0` است. نسخه‌ها مستقل‌اند: `docs/VERSIONING.md`.
+- بسته مستقل: `scripts/verify-standalone.sh` آرشیو پنل را در پوشه موقت باز کرد، `npm ci` از lockfile، ۵۱ تست از ۵۱ پاس (UI و responsive با Chromium)، دارایی‌های ثابت ۲۰۰، setup با ۲۰۱، خروج تمیز با SIGTERM، دسترسی پوشه داده 700 و `master.key` 600 و ماندگاری مالک بعد از ری‌استارت.
+- CI: ورک‌فلو حالا مرحله‌های بک‌اند، مرورگر Chromium، responsive و job داکر (ساخت، کاربر غیرroot، compose، سلامت `/login.html`، ساخت مالک تستی، ری‌استارت و ماندگاری، پاک‌سازی) دارد؛ `workflow_dispatch` فعال است. Docker/CI هنوز UNVERIFIED است (`docs/CI.md`).
+- نصب: مخزن هیچ نصب‌کننده خودکار یا نصب یک‌دستوری ندارد؛ `docs/INSTALLATION.md` کامل شد.
+- میزبانی ابری: هویت Lucity تأیید شد (`lucity.cloud`)؛ `docs/HOSTING.md` و راهنمای فارسی `docs/CLOUD-HOSTING.fa.md` به‌روز شد. هیچ حساب/خرید/deploy انجام نشد.
+- مستندات جدید: `docs/ACCEPTANCE-MATRIX.md`، `docs/ANDROID-OWNER-GUIDE.fa.md`، `docs/CI.md`، `docs/VERSIONING.md`.
+- commitهای محلی این مرحله: `59d8445`، `579ebf4`، `488a7af` و commit به‌روزرسانی حافظه.
+
 ## تأییدنشده / مانده
 
 - تست روی VPS واقعی (Xray install/apply) انجام نشده (T-021).

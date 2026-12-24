@@ -1,46 +1,66 @@
-# PROJECT-STATE — verified checkpoint (2026-12-24, release candidate)
+# PROJECT-STATE — verified checkpoint (2026-12-24, final readiness pass)
 
 ## Repository
 
 - Local workspace: `/workspace/chats/1edde70beabcfc50cc03ed13`
 - Branch: `feature/phase4-completion` (from `dev/phase2-ui-ux` @ `fed4e97`).
-- Earlier commits: `9f0b1c4` (panel logs/backup/packaging), `12f6cab` (docs/public release files),
-  `d84d0c3` (phase 4 checkpoint). This session adds QA, browser tests, VPS Hunter accessibility,
-  PWA review, backup sync script and release-candidate docs (commit hash after commit).
+- Commit history (local only): `9f0b1c4` (panel logs/backup/packaging), `12f6cab` (docs/public release
+  files), `d84d0c3` (phase 4 checkpoint), `788662f` (panel tests), `324789d` (VPS Hunter gate a11y),
+  `214b297` (RC docs, PWA review, backup sync helper), `59d8445` (VPS Hunter version 1.4.0 alignment),
+  `579ebf4` (CI workflow + source archive scripts), `488a7af` (installation/CI/cloud/acceptance/Android docs).
+  Memory update commit follows on top.
 - No push, no deploy, no merge. Public repo and private backup repo untouched on GitHub.
 
-## Products
+## Products and independent versions
 
-| Product | Location | State |
-| --- | --- | --- |
-| TERMINAL Panel | `panel/` | Stages 1-4 + B, Phase 1-2, T-020/T-022/T-027 done; release candidate 0.1.0 |
-| VPS Hunter | root (`app.js`, `styles.css`, `api/`, `lib/`, `sites/`) | Working; Telegram gate accessibility improved this session |
+| Product | Location | Version | State |
+| --- | --- | --- | --- |
+| TERMINAL Panel | `panel/` | `0.1.0` (`VERSION`, `panel/package*.json`) | Release candidate; standalone package verified |
+| Free VPS Hunter | root (`app.js`, `styles.css`, `api/`, `lib/`, `sites/`) | `1.4.0` (root `package*.json`, `CHANGELOG.md`) | Working; gate a11y fix source-side only; `sites-dist/` not rebuilt |
 
-## Verified this session
+Version rules and old inconsistency (root package 1.3.1, lock 1.1.0, changelog 1.4.0) are recorded
+in `docs/VERSIONING.md`.
 
-- `cd panel && npm test` with real Chromium: 51 tests, 51 passed, 0 failed, 0 skipped.
-  - `ui.test.js` 14 subtests (new: Logs pager/filters, backup card/About, English Logs/Settings).
-  - `responsive.test.js` passed at 320-1920px, fa/en, dark/light.
-  - `persistence-upgrade.test.js` 3 tests (restart persistence, rollback/recovery copy, hosting env detection).
-- `node scripts/test-sites-worker.mjs` -> ALL PASSED.
-- `node scripts/test-terminal-ui.cjs` with real Chromium -> 12 checks pass (incl. new gate focus/inert test).
-- `bash scripts/sync-private-backup.sh` dry run -> staged 135 source files, secret/sensitive scan passed; no push.
-- Hosting env detection covered by unit test; live hosting still not verified.
-- Docker: not installed -> image build/compose UNVERIFIED.
-- Browser regression environment: Playwright Chromium 161 + local libs in `/tmp/syslibs` (ephemeral, not in repo).
+## Verified this pass
 
-## Release candidate state
+- `bash scripts/build-source-archives.sh`:
+  - `exports/terminal-panel-source.zip` — 101 files, about 621K.
+  - `exports/vps-hunter-source.zip` — 32 files, about 540K.
+  - Archive SHA-256 values: `exports/SHA256SUMS.txt` (read it after each rebuild; hashes are not embedded here to avoid a circular hash).
+  - Each has `MANIFEST.sha256` inside, a `.manifest.txt` with metadata/checksums next to it, and
+    `exports/SHA256SUMS.txt`. `unzip -t` OK; all checksums verified; required files present; no
+    secrets/databases/keys/logs/archives/dependencies; `exports/` is git-ignored.
+- `bash scripts/verify-standalone.sh`: PASSED. Extracted panel archive to temp dir, `npm ci` from
+  lockfile (10 packages), syntax checks, 51/51 tests pass (incl. Chromium UI 14/14, responsive),
+  isolated startup, static assets 200, setup HTTP 201, SIGTERM exit 0, data dir 700, master.key 600,
+  owner persisted after restart.
+- `node scripts/test-sites-worker.mjs`: ALL PASSED.
+- Version consistency script: CONSISTENT (VPS Hunter 1.4.0; TERMINAL Panel 0.1.0).
+- `node --check app.js scripts/test-terminal-ui.cjs`: passed.
+- Docker/CI: `docker` unavailable; workflow YAML reviewed statically; remains UNVERIFIED.
+- Earlier verified (unchanged code): panel 51/51 with Chromium (`214b297`); VPS Hunter browser UI
+  12/12 with mocked search API; persistence/rollback/hosting-env tests.
 
-- `VERSION` = `0.1.0`; `panel/package.json` version `0.1.0`; schema unchanged (1-3).
-- CHANGELOG has a 0.1.0 release-candidate entry.
-- Remaining before public release: owner chooses LICENSE, approves public push and clean release tree.
-- Remaining for private backup: upload 18 large/binary files and latest changes, or run
-  `PUSH=1 bash scripts/sync-private-backup.sh` with GitHub credentials.
+## Deliverables this pass
 
-## Known limits
+- Scripts: `scripts/build-source-archives.sh`, `scripts/verify-standalone.sh`.
+- CI: `.github/workflows/terminal-panel-ci.yml` (backend, Chromium, responsive, Docker build, non-root,
+  compose health, setup, restart + persistence, cleanup; `workflow_dispatch`).
+- Docs: `docs/INSTALLATION.md` (expanded, explicitly no installer/one-command install), `docs/CI.md`
+  (owner trigger steps), `docs/CLOUD-HOSTING.fa.md` (Persian; Railway/Render/Lucity verified sources),
+  `docs/ACCEPTANCE-MATRIX.md` (all requirements, honest statuses), `docs/ANDROID-OWNER-GUIDE.fa.md`,
+  `docs/VERSIONING.md`; updated `docs/HOSTING.md`, `docs/VPS-HUNTER.md`, `docs/GITHUB.md`,
+  `docs/RELEASE.md`, `README.md`, `README.fa.md`, `CHANGELOG.md`, `HANDOFF.md`, `TASKS.md`, `ROADMAP.md`.
+- `.project/*` updated. Source archives exist only in `exports/` (local workspace, not committed).
 
-- T-021 (real VPS verification) BLOCKED: no real VPS.
-- T-023 (Docker build) BLOCKED: no Docker here.
-- T-025 (private backup completion) BLOCKED: GitHub tool payload limit for large/binary files.
-- T-024 PWA: reviewed in `docs/PWA-REVIEW.md`; not implemented (D-005).
-- Live provider hosting in `docs/HOSTING.md`: DOCUMENTED/UNKNOWN, never VERIFIED.
+## Known limits / blockers
+
+- T-021 real VPS: BLOCKED (no real VPS).
+- T-023 Docker build/compose: BLOCKED (no Docker here); CI not run.
+- T-025 private backup remote: BLOCKED (owner must upload archives or push with credentials and verify);
+  local source-only archives are ready.
+- LICENSE not chosen; public push not approved; separate `vps-hunter` repo not created.
+- Live cloud hosting (Railway/Render/Lucity): DOCUMENTED/PARTIALLY_SUPPORTED, not VERIFIED; no accounts,
+  purchases or deployments.
+- No automated installer or one-command installer exists by design; docs only.
+- PWA deferred (`docs/PWA-REVIEW.md`); VPS Hunter `sites-dist/` not rebuilt.

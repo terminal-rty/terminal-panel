@@ -46,3 +46,12 @@
 - Choose LICENSE; approve public push of the clean release tree.
 - Complete private backup upload (T-025) or push with credentials via the sync script.
 - Create the separate `vps-hunter` repository with owner approval; run `npm run build:sites` before any deploy.
+
+## PHASE 7 — Final engineering and release readiness — LOCAL WORK DONE 2026-12-24
+
+- Source-only archives with SHA-256 manifests built and verified in `exports/` (not committed); external backup still needs owner upload/push.
+- Versions aligned without downgrade: VPS Hunter 1.4.0, TERMINAL Panel 0.1.0 (`docs/VERSIONING.md`).
+- Standalone package verified in a temp folder (`scripts/verify-standalone.sh`): install, 51/51 tests, startup, setup, graceful shutdown, permissions, restart persistence.
+- CI workflow prepared for backend/Chromium/responsive/Docker build/health/restart/persistence; remains UNVERIFIED until it runs (`docs/CI.md`).
+- Installation docs completed; no automated installer exists. Cloud hosting docs completed for Railway/Render/Lucity (Persian guide), no live deploy. Acceptance matrix and Android owner guide added.
+- Remaining: Docker/CI run, real VPS (T-021), live hosting, external backup upload, LICENSE, public push, separate VPS Hunter repo.

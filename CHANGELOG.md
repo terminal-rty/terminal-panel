@@ -1,3 +1,15 @@
+# 0.1.0 release candidate — source archives, CI readiness, version alignment and owner guides — 2026-12-24 (local, unreleased)
+
+- Source-only archives built and verified in `exports/` (git-ignored, not committed): `terminal-panel-source.zip` (101 files) and `vps-hunter-source.zip` (32 files); archive SHA-256 values are in `exports/SHA256SUMS.txt`, each with `MANIFEST.sha256` inside, a `.manifest.txt` next to it and `SHA256SUMS.txt`. `scripts/build-source-archives.sh` rebuilds and verifies them and refuses secrets, databases, keys, logs, archives and dependencies. The external private backup repo is still incomplete until the owner uploads or pushes and verifies it.
+- Version consistency: Free VPS Hunter root `package.json` and `package-lock.json` are now `1.4.0` (were `1.3.1` / `1.1.0`; the changelog already had `1.4.0`), without downgrading or removing old entries. TERMINAL Panel `VERSION`, `panel/package.json` and `panel/package-lock.json` stay `0.1.0`. Independent versions are documented in `docs/VERSIONING.md`; the old `1.4.0` changelog bullet is now a `## 1.4.0 (preview)` section.
+- Reproducible standalone package verified: `scripts/verify-standalone.sh` extracts `terminal-panel-source.zip` to a temp folder, runs `npm ci`, 51/51 tests pass (incl. Chromium UI and responsive), checks static assets, first-run setup, SIGTERM graceful exit (0), data dir mode 700, `master.key` mode 600 and owner persistence after restart.
+- CI workflow: added explicit backend, Chromium browser and responsive test steps and a Docker job (non-root check, isolated compose startup with test-only setup code, `/login.html` health, test owner creation, restart persistence check, cleanup); added `workflow_dispatch`. Status stays UNVERIFIED (Docker not installed here; workflow not run on GitHub). Owner steps: `docs/CI.md`.
+- Installation experience: reviewed; the repository has **no automated installer script and no one-command installer**, only documentation, Dockerfile, compose and manual commands. `docs/INSTALLATION.md` expanded with environments, prerequisites, configuration, first-run, storage, permissions, restart/shutdown, backup, update, recovery and troubleshooting.
+- Cloud compatibility: Lucity identity verified (`lucity.cloud`, EU provider); `docs/HOSTING.md` updated with official Railway/Render/Lucity docs and limits; new Persian beginner guide `docs/CLOUD-HOSTING.fa.md`. No accounts, purchases or deployments were made; live hosting remains unverified.
+- New docs: `docs/ACCEPTANCE-MATRIX.md` (every requirement with an honest status), `docs/ANDROID-OWNER-GUIDE.fa.md`; updated `docs/GITHUB.md`, `docs/RELEASE.md`, `docs/VPS-HUNTER.md`, `README.md`, `README.fa.md`, `HANDOFF.md`, `TASKS.md`, `ROADMAP.md`, `.project/*`.
+
+---
+
 # 0.1.0 release candidate — QA, browser regression and recovery verification — 2026-12-24 (local, unreleased)
 
 - Full browser regression suite now runs with Chromium: `panel/test/ui.test.js` 14/14 pass and `panel/test/responsive.test.js` passes (320-1920px, fa/en, dark/light). Full `cd panel && npm test`: 51 passed, 0 failed, 0 skipped.

@@ -61,6 +61,35 @@ The connected GitHub integration cannot upload large/binary payloads (fonts, log
 with `PUSH=1` it commits and pushes from a machine that has GitHub credentials. The script was only
 dry-run here (135 files). The backup repo was not modified in this session.
 
+## D-012 Independent product versions; VPS Hunter is 1.4.0
+
+Requested version check found root `package.json` 1.3.1, root `package-lock.json` 1.1.0 and a changelog
+1.4.0 entry. The changelog 1.4.0 features exist, so 1.4.0 is the latest documented VPS Hunter version.
+Root package and lock are aligned to 1.4.0 without removing 1.0.0-1.3.1 history; the 1.4.0 bullet is now
+a `## 1.4.0 (preview)` section. TERMINAL Panel keeps `VERSION` / `panel/package*.json` = 0.1.0. Rules in
+`docs/VERSIONING.md`. VPS Hunter was not downgraded.
+
+## D-013 No automated installer is claimed
+
+The repository has no installer script or one-command install. Only documentation, Dockerfile, compose and
+manual commands exist. `docs/INSTALLATION.md` states this first; no privileged remote installer, firewall or
+network change, remote download or placeholder install link was added.
+
+## D-014 Lucity identity verified; live hosting still unverified
+
+Lucity was identified as `lucity.cloud` (EU provider, repo `github.com/zeitlos/lucity`) with official docs
+for Node.js/Docker, `PORT` and volumes. It is now DOCUMENTED in `docs/HOSTING.md`; Render stays
+PARTIALLY_SUPPORTED (paid disk only for persistent storage) and Railway DOCUMENTED with current free-plan/
+volume facts. No account, purchase or deploy was made; live hosting is not VERIFIED.
+
+## D-015 Source archives live in git-ignored `exports/`
+
+`scripts/build-source-archives.sh` builds verified source-only zips with per-file SHA-256 manifests and
+refuses secrets, databases, keys, logs, archives and node_modules. `exports/` is in `.gitignore` so archives
+are never committed; the external private backup remains incomplete until the owner uploads/pushes and
+verifies. The VPS Hunter archive includes `free-vps-hunter-tutorial.mp4` because `scripts/build-sites.js`
+requires it; `sites/site-id.txt` and `sites-dist/` are excluded.
+
 ## D-011 VPS Hunter changes stay source-side; no deploy
 
 The Telegram gate accessibility fix and chip `aria-pressed` defaults are in `app.js`/`index.html`.

@@ -19,6 +19,9 @@ These rules apply to every future development session on this project.
   - Free VPS Hunter (root): HTML/CSS/JS search site plus Cloudflare Worker/Netlify backend.
   - TERMINAL panel (`panel/`): independent Node.js VPS/VPN management panel, port 4100.
 - Keep the two products separate. Do not mix their code, configs or deployment.
+- Versions are independent: TERMINAL Panel uses `VERSION` / `panel/package*.json` (`0.1.0`);
+  Free VPS Hunter uses root `package*.json` (`1.4.0`). See `docs/VERSIONING.md`. Never downgrade one
+  product to match the other.
 
 ## Permanent rules
 
@@ -43,7 +46,8 @@ These rules apply to every future development session on this project.
 
 ## Security rules
 
-- Never commit `.env`, `panel/.env`, `panel/data/`, keys, databases, logs, archives, `project.zip`.
+- Never commit `.env`, `panel/.env`, `panel/data/`, keys, databases, logs, archives, `project.zip`,
+  or `exports/` (source archives live there, ignored by git; rebuild with `scripts/build-source-archives.sh`).
 - Never print secret values in logs, tests or chat.
 - Never create default admin accounts with known passwords (no admin/admin).
 - First-run setup requires a setup code and an owner-chosen password.
@@ -63,7 +67,9 @@ These rules apply to every future development session on this project.
 - Run `cd panel && npm test` before finishing panel changes.
 - Run `node scripts/test-sites-worker.mjs` for VPS Hunter Worker changes.
 - Report passed/failed/skipped counts honestly.
-- Do not claim GitHub Actions or Docker builds passed unless executed.
+- Do not claim GitHub Actions or Docker builds passed unless executed; CI status is UNVERIFIED
+  until it runs on GitHub (`docs/CI.md`).
+- Verify the standalone package after packaging changes: `bash scripts/verify-standalone.sh`.
 
 ## Documentation
 

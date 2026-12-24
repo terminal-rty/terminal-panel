@@ -1,44 +1,45 @@
-# TEST-STATUS (2026-12-24, release candidate)
+# TEST-STATUS (2026-12-24, final readiness pass)
 
-Environment: Node v24.22.1, Linux sandbox. Panel dependencies installed with `npm ci --ignore-scripts`.
-Chromium: Playwright Chromium 161 headless shell, run with `LD_LIBRARY_PATH=/tmp/syslibs...` and
-`FONTCONFIG_FILE=/tmp/fonts.conf` (system libs/fonts extracted locally; not part of the repo).
-Docker: not available.
+Environment: Node v24.22.1, Linux sandbox. Panel dependencies installed from lockfile. Chromium:
+Playwright Chromium 161 headless shell with local libraries in `/tmp/syslibs` (`LD_LIBRARY_PATH`)
+and `/tmp/fonts.conf` (not part of the repo). Docker: **not available**.
 
-## Commands run and results
+## Commands run in this pass
 
 | Command | Result |
 | --- | --- |
-| `cd panel && npm test` (full suite, with Chromium) | 51 tests: 51 passed, 0 failed, 0 skipped |
-| `panel/test/ui.test.js` | 14/14 subtests passed |
-| `panel/test/responsive.test.js` | passed (320-1920px, fa/en, dark/light) |
-| `panel/test/persistence-upgrade.test.js` | 3/3 passed (restart persistence, rollback + recovery copy, hosting env detection) |
-| `panel/test/audit-backup.test.js` | 2/2 passed |
+| `bash scripts/build-source-archives.sh` | PASSED: panel zip 101 files (621K), vps zip 32 files (540K); `unzip -t` OK; `sha256sum -c MANIFEST.sha256` OK; required files present; forbidden/secret scan clean |
+| `bash scripts/verify-standalone.sh` | PASSED: extracted archive to temp dir; `npm ci` 10 packages; 51 tests: **51 passed, 0 failed, 0 skipped**; static assets 200; setup HTTP 201; SIGTERM exit 0; data dir 700; master.key 600; owner persisted after restart |
 | `node scripts/test-sites-worker.mjs` | ALL PASSED |
-| `node scripts/test-terminal-ui.cjs` (real Chromium, mocked search API) | 12/12 checks passed |
+| Version consistency (`package.json`, `package-lock.json`, `VERSION`, `panel/package*.json`) | CONSISTENT: VPS Hunter 1.4.0; TERMINAL Panel 0.1.0 |
 | `node --check app.js scripts/test-terminal-ui.cjs` | passed |
-| `node --check panel/server.js panel/lib/app.js panel/lib/audit.js panel/lib/backup.js panel/scripts/restore.mjs panel/public/panel.js panel/public/i18n.js` | passed |
-| `bash -n scripts/sync-private-backup.sh` + dry run | passed; 135 files staged, secret scan passed |
+| Static Docker/CI review | Dockerfile COPY sources exist; `docker` unavailable; YAML parser unavailable in sandbox -> static review only; **UNVERIFIED** |
 
-No skipped tests in the final full run.
+Inside the isolated package `npm test` included:
+- `ui.test.js` 14/14 subtests passed with Chromium.
+- `responsive.test.js` passed at 320-1920px, fa/en, dark/light.
+- `persistence-upgrade.test.js` 3/3 (restart persistence, rollback/recovery copy, hosting env detection).
+- `audit-backup.test.js` 2/2; all backend suites passed.
+
+## Earlier verified results (code unchanged since)
+
+- Commit `214b297`: panel 51/51; VPS Hunter browser UI `scripts/test-terminal-ui.cjs` 12/12 with
+  mocked search API; Worker tests ALL PASSED; `bash scripts/sync-private-backup.sh` dry run staged
+  135 files and passed the secret scan.
 
 ## Not run / unverified
 
-- Real Docker build (`docker build -t terminal-panel .`), container start, compose health check.
-- GitHub Actions workflow (no push).
-- Real VPS Xray install/apply (T-021).
-- Live provider hosting checks (`docs/HOSTING.md` statuses are DOCUMENTED/UNKNOWN, not VERIFIED).
-- Private backup push (no GitHub credentials in shell; integration tool cannot upload large/binary files).
-- VPS Hunter live Tavily search and live provider offers.
+- Docker build (`docker build -t terminal-panel .`), compose startup, health/restart/persistence job.
+- GitHub Actions workflow (no push; `docs/CI.md` has owner steps).
+- Real VPS Xray install/apply and SSH (T-021).
+- Live provider hosting (Railway/Render/Lucity); only env detection unit-tested.
+- Private backup repository upload/push (T-025); local archives exist but external copy not verified.
+- VPS Hunter live Tavily search and provider offers; `sites-dist/` not rebuilt after gate fix.
 
-## How to reproduce the browser tests without system packages
+## How to reproduce browser tests without system packages
 
 ```
 cd panel && npx playwright install chromium
-# On a minimal Linux sandbox without libglib/libnss/fonts, extract the needed packages locally
-# (libs into a directory on LD_LIBRARY_PATH, a fontconfig pointing to a fonts directory):
 LD_LIBRARY_PATH=/path/to/syslibs FONTCONFIG_FILE=/path/to/fonts.conf npm test
 ```
-
-On a normal desktop or in the GitHub Actions workflow (`npx playwright install --with-deps chromium`),
-the browser tests run without this workaround.
+On a normal desktop or in GitHub Actions (`npx playwright install --with-deps chromium`) no workaround is needed.

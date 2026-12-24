@@ -196,6 +196,46 @@ Statuses: TODO, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, DONE, UNVERIFIED
 - Status: DONE (helper; upload itself remains BLOCKED under T-025)
 - Details: `scripts/sync-private-backup.sh` dry run staged 135 source files and refused no files; `PUSH=1` commits and pushes to the private backup repo. No push made.
 
+## T-031 Source-only archives (final readiness pass)
+- Priority: P0
+- Status: DONE locally (external backup T-025 remains BLOCKED)
+- Details: `scripts/build-source-archives.sh` builds `exports/terminal-panel-source.zip` (101 files) and `exports/vps-hunter-source.zip` (32 files) with `MANIFEST.sha256`, `.manifest.txt` and `SHA256SUMS.txt`. Integrity (`unzip -t`, per-file SHA-256) verified; no secrets/DBs/keys/logs/archives/node_modules; `exports/` ignored by git.
+
+## T-032 Version consistency
+- Priority: P1
+- Status: DONE
+- Details: Free VPS Hunter root package and lock aligned to `1.4.0` (no downgrade, history kept); TERMINAL Panel `VERSION`/panel package/lock `0.1.0`; rules in `docs/VERSIONING.md`.
+
+## T-033 Standalone package verification
+- Priority: P1
+- Status: DONE
+- Details: `scripts/verify-standalone.sh`: extracted archive, `npm ci`, 51/51 tests pass, static assets, setup, SIGTERM exit 0, permissions 700/600, restart persistence.
+
+## T-034 Docker and CI readiness
+- Priority: P2
+- Status: IMPLEMENTED_UNVERIFIED (Docker unavailable, workflow not run)
+- Details: workflow covers backend, Chromium browser, responsive and Docker build/startup/health/restart/persistence with isolated test data; owner trigger steps in `docs/CI.md`.
+
+## T-035 Installation experience review
+- Priority: P2
+- Status: DONE (docs); automated installer NOT_IMPLEMENTED
+- Details: no installer or one-command install exists; `docs/INSTALLATION.md` expanded.
+
+## T-036 Cloud dashboard compatibility review
+- Priority: P2
+- Status: DONE (docs); live hosting UNVERIFIED
+- Details: Railway, Render and Lucity official docs verified; `docs/HOSTING.md` and Persian `docs/CLOUD-HOSTING.fa.md` updated. No accounts/purchases/deployments.
+
+## T-037 Final acceptance matrix
+- Priority: P1
+- Status: DONE
+- Details: `docs/ACCEPTANCE-MATRIX.md`, all requirements with honest statuses; project not production-ready while critical verification is incomplete.
+
+## T-038 Android owner guide
+- Priority: P2
+- Status: DONE
+- Details: `docs/ANDROID-OWNER-GUIDE.fa.md` covering preservation, archives, GitHub, Actions, releases, persistence, backups, license, Freebuff continuation and context recovery.
+
 ## Phase 2 interaction review summary
 
 - WORKING: navigation (6 pages, hash restore, breadcrumb, aria-current), mobile drawer (open, focus, Escape, backdrop, nav close), desktop sidebar collapse (persisted), account menu (open, Escape, settings, logout), theme cycle dark/light/system + persistence, language toggle fa/en + persistence, login form, setup form, password visibility toggles, mode switch (AUTO/PRO), server form, inbound form + edit/cancel + apply, user search, user create/edit/toggle/reset/delete, QR modal, clipboard copy controls, settings username/password forms, logs refresh, refresh buttons, dashboard retry states, toasts.

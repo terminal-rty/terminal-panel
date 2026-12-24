@@ -39,16 +39,16 @@ All future sessions must read `.project/` before they change code.
 
 1. Foundation and security — DONE (`dev/phase1-foundation`).
 2. UI/UX completion — DONE (`dev/phase2-ui-ux`, HEAD fed4e97).
-3. Source preservation (private backup) — PARTIAL: 78/96 files verified in the private repo; 18 large/binary files plus latest changes need owner upload or an authorized push (`scripts/sync-private-backup.sh` dry-run ready).
+3. Source preservation (private backup) — PARTIAL: local verified source-only archives built (`exports/terminal-panel-source.zip` 101 files, `exports/vps-hunter-source.zip` 32 files, manifests, `SHA256SUMS.txt`); remote private repo still at the old snapshot and needs owner upload/push with credentials, then independent verification.
 4. Complete existing application — DONE local: audit pagination/filtering (T-020), backup management (T-022), About details (T-027).
 5. Application packaging — docs and compose added; Docker build NOT verified (no Docker here).
 6. Cloud compatibility — documented table; env detection covered by tests; no deployment or live host test.
 7. Updates and recovery — documentation, VERSION 0.1.0, restart persistence and rollback/recovery tested.
-8. VPS Hunter review — structure, docs and Telegram gate accessibility improvement; no public repo created; no deploy.
-9. Testing and reliability — DONE local: full panel suite 51/51 pass with real Chromium, 0 skipped; VPS Hunter Worker and browser UI tests pass.
-10. GitHub preparation — README/release docs, templates and release-candidate files ready; LICENSE and push await owner approval.
+8. VPS Hunter review — structure, docs, Telegram gate accessibility improvement; VPS Hunter version aligned to 1.4.0 independently of TERMINAL 0.1.0 (`docs/VERSIONING.md`); no public repo created; no deploy.
+9. Testing and reliability — DONE local: panel 51/51 with Chromium in the isolated standalone package; VPS Hunter Worker and browser UI tests pass; persistence/rollback/hosting-env tests pass.
+10. GitHub preparation — README/release docs, templates, CI workflow (backend/Chromium/responsive/Docker/persistence), `docs/CI.md`, `docs/ACCEPTANCE-MATRIX.md`, `docs/ANDROID-OWNER-GUIDE.fa.md` ready; CI and Docker UNVERIFIED until run; LICENSE and push await owner approval.
 11. PWA feasibility — reviewed in `docs/PWA-REVIEW.md`; deferred (D-005/D-009), not implemented.
-12. Release candidate — 0.1.0 ready locally; blocked only by Docker verification (T-023), real-VPS (T-021) and owner approvals (LICENSE, push, backup push).
+12. Release candidate — 0.1.0 ready locally; installation docs complete (no automated installer exists); cloud hosting documented (Railway/Render/Lucity, live unverified); blocked for production by Docker/CI verification (T-023/T-034), real-VPS (T-021), external backup upload (T-025) and owner approvals (LICENSE, push, separate repo).
 
 ## Safety limits
 

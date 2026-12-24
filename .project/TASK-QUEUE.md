@@ -37,11 +37,11 @@ Priority: P0 data loss, P1 essential, P2 install/usability, P3 improvements, P4 
 ## T-023 — Docker image build verification
 
 - Priority: P2
-- Status: BLOCKED (Docker is not available in this environment)
+- Status: BLOCKED (Docker is not available in this environment; static review done, CI job prepared)
 - Dependencies: Docker host or CI runner
 - Acceptance: `docker build -t terminal-panel .` succeeds and `GET /login.html` returns 200 in the container.
-- Remaining work: run the build on a machine with Docker or in GitHub Actions after owner push.
-- Verification: build log + health check.
+- Remaining work: run the build on a machine with Docker or trigger the GitHub Actions workflow after owner push (`docs/CI.md`); verify health, restart and persistence.
+- Verification: build log + health check + CI `docker` job. Static review (2026-12-24): COPY sources exist, non-root user, `/data` volume, port and health path match.
 
 ## T-024 — PWA support
 
@@ -53,11 +53,12 @@ Priority: P0 data loss, P1 essential, P2 install/usability, P3 improvements, P4 
 ## T-025 — Upload remaining backup files (Phase 3)
 
 - Priority: P0 (source preservation)
-- Status: BLOCKED (owner action)
+- Status: BLOCKED (owner action; local source-only archives built and verified)
 - Dependencies: owner GitHub session
-- Description: 18 files are missing from `terminal-workspace-backup` (large text + fonts + logo).
-- Remaining work: owner uploads them or authorizes a push; then re-verify blob SHAs.
-- Verification: blob SHA comparison against local `git hash-object`.
+- Description: remote `terminal-workspace-backup` still lacks large/binary files and latest changes.
+- Completed 2026-12-24: `exports/terminal-panel-source.zip` (101 files) and `exports/vps-hunter-source.zip` (32 files) with `MANIFEST.sha256`, `.manifest.txt` and `SHA256SUMS.txt`; internally verified. External upload NOT done.
+- Remaining work: owner uploads the archives/files via GitHub web or runs `PUSH=1 bash scripts/sync-private-backup.sh` with GitHub credentials; then verify blob SHAs / archive checksums independently.
+- Verification: remote SHA-256 comparison against local files/archives.
 
 ## T-028 — Browser regression, QA and release candidate (this session)
 
@@ -85,13 +86,66 @@ Priority: P0 data loss, P1 essential, P2 install/usability, P3 improvements, P4 
 ## T-026 — Public release preparation (Phase 10)
 
 - Priority: P2
-- Status: READY_FOR_REVIEW (docs only; no push)
+- Status: READY_FOR_REVIEW (docs only; no push; LICENSE not chosen)
+- Added 2026-12-24: `docs/CI.md`, `docs/VERSIONING.md`, `docs/ACCEPTANCE-MATRIX.md`, expanded `docs/INSTALLATION.md`, updated hosting/versioning docs. Public push still NOT approved; no LICENSE.
 - Completed work: `README.md`, `README.fa.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `SUPPORT.md`,
   `KNOWN-ISSUES.md`, `RELEASE-CHECKLIST.md`, `.github/ISSUE_TEMPLATE/*.yml`, `.github/pull_request_template.md`,
   `docs/GITHUB.md` (labels/milestones), `docs/RELEASE.md`.
 - Remaining work: choose a LICENSE; review the public repo layout; owner approval to push and to mirror the clean
   standalone panel structure. `docs/PWA-REVIEW.md` and `scripts/sync-private-backup.sh` added this session.
 - Verification: files exist; `VERSION` = `panel/package.json` = 0.1.0; no push made; public repo untouched.
+
+## T-031 — Source-only archives (final readiness pass)
+
+- Priority: P0
+- Status: DONE locally (external backup remains T-025 / BLOCKED)
+- Completed: `scripts/build-source-archives.sh` produces `exports/terminal-panel-source.zip` (101 files, about 621K) and `exports/vps-hunter-source.zip` (32 files, about 540K) with manifests and `exports/SHA256SUMS.txt`; `unzip -t` and SHA-256 verification passed; no secrets/DBs/keys/logs/archives/node_modules; `exports/` git-ignored.
+- Verification: script output + `exports/SHA256SUMS.txt`.
+
+## T-032 — Version consistency
+
+- Priority: P1
+- Status: DONE
+- Completed: Free VPS Hunter root `package.json` and `package-lock.json` set to `1.4.0` (were 1.3.1 / 1.1.0; changelog already 1.4.0). TERMINAL Panel `VERSION`, `panel/package.json`, `panel/package-lock.json` = `0.1.0`. Old changelog entries kept; 1.4.0 bullet formatted as `## 1.4.0 (preview)`. Rules in `docs/VERSIONING.md`.
+- Verification: node consistency check -> CONSISTENT.
+
+## T-033 — Reproducible standalone package verification
+
+- Priority: P1
+- Status: DONE
+- Completed: `scripts/verify-standalone.sh` extracts the panel archive to a temp folder, `npm ci` from lockfile, syntax checks, 51/51 tests pass (Chromium UI and responsive included), static assets 200, setup HTTP 201, SIGTERM exit 0, data dir 700, master.key 600, owner persists after restart.
+- Verification: `STANDALONE VERIFY PASSED` (see `.project/TEST-STATUS.md`).
+
+## T-034 — Docker and CI readiness
+
+- Priority: P2
+- Status: IMPLEMENTED_UNVERIFIED (Docker unavailable; workflow not run)
+- Completed: workflow now has explicit backend, Chromium browser and responsive steps and a Docker job (build, non-root check, compose start with test-only setup code, `/login.html` health, test owner setup, restart + persistence check, cleanup); `workflow_dispatch` added. Static review of Dockerfile/compose done. Owner trigger steps in `docs/CI.md`.
+- Remaining: run on Docker/GitHub Actions and record real results.
+
+## T-035 — Installation experience review
+
+- Priority: P2
+- Status: DONE (documentation); automated installer NOT_IMPLEMENTED
+- Completed: confirmed repository has no installer script or one-command install; expanded `docs/INSTALLATION.md` with supported environments, prerequisites, configuration, first-run, storage, permissions, restart, backup, update, recovery and troubleshooting.
+
+## T-036 — Cloud dashboard compatibility review
+
+- Priority: P2
+- Status: DONE (docs); live hosting UNVERIFIED
+- Completed: verified official docs for Railway, Render and Lucity (`lucity.cloud` identity confirmed); updated `docs/HOSTING.md`; added Persian beginner guide `docs/CLOUD-HOSTING.fa.md` separating dashboard hosting, persistent storage, separate VPS infrastructure, limits, free tiers and costs. No accounts, purchases or deployments.
+
+## T-037 — Final acceptance matrix
+
+- Priority: P1
+- Status: DONE
+- Completed: `docs/ACCEPTANCE-MATRIX.md` lists every original requirement with implementation status, test status, limitation and owner action. Overall: local release candidate, not production-ready while Docker/CI, real VPS, live hosting and external backup are unverified.
+
+## T-038 — Android owner guide
+
+- Priority: P2
+- Status: DONE
+- Completed: `docs/ANDROID-OWNER-GUIDE.fa.md` (source preservation, archives, GitHub repos/branches/PRs, Actions, releases, persistence, backups, license choices, Freebuff continuation, context recovery; owner-approval actions marked).
 
 ## T-027 — Settings About details (Phase 4C)
 

@@ -4,6 +4,19 @@ Environment: Node v24.22.1, Linux sandbox, 2026-12-24. Panel dependencies: `cd p
 Chromium: Playwright Chromium 161 (headless shell) with local system libraries extracted to `/tmp/syslibs`
 (`LD_LIBRARY_PATH`) and a local fontconfig in `/tmp/fonts.conf`. Docker: not available.
 
+## Final readiness pass (2026-12-24, local commits `59d8445`, `579ebf4`, `488a7af`)
+
+| Check | Result |
+| --- | --- |
+| `bash scripts/build-source-archives.sh` | `terminal-panel-source.zip` 101 files (621K), `vps-hunter-source.zip` 32 files (540K); `unzip -t` OK; every file verified against `MANIFEST.sha256`; required files present; forbidden files/secret scan clean. |
+| `bash scripts/verify-standalone.sh` | PASSED. Extracted panel archive to a temp folder, `npm ci` from lockfile (10 packages), syntax checks, `npm test`: **51 tests, 51 passed, 0 failed, 0 skipped** (incl. Chromium UI 14/14 and responsive at 320-1920px), isolated startup on port 4199, `/login.html`, logo, font, CSS and JS served 200, first-run setup HTTP 201, SIGTERM exit 0, data dir mode 700, `master.key` mode 600, owner persisted after restart (`needsSetup:false`). |
+| `node scripts/test-sites-worker.mjs` | ALL PASSED. |
+| Version consistency check | CONSISTENT: root package/lock `1.4.0`; `VERSION`, panel package/lock `0.1.0`. |
+| `node --check app.js scripts/test-terminal-ui.cjs` and panel files | passed. |
+| Static Docker/CI review | `docker` command unavailable. Dockerfile COPY sources exist and match the archive layout; workflow YAML reviewed statically (no YAML parser in sandbox); **Docker build and GitHub Actions remain UNVERIFIED**. |
+
+Not run in this pass: Docker build/compose, GitHub Actions, live cloud hosting, real VPS, VPS Hunter browser UI (unchanged since 12/12 pass in commit `214b297`), live Tavily search.
+
 ## TERMINAL Panel — `cd panel && npm test`
 
 - Tests: 51 total, **51 passed, 0 failed, 0 skipped**.

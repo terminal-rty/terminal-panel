@@ -3,9 +3,11 @@
 The full project-memory list is in `.project/KNOWN-ISSUES.md`. This file is the short public view.
 
 - Real VPS behavior (SSH, Xray install and apply) is tested only with a local simulator.
-- Docker image build and GitHub Actions were not executed in the authoring environment (no Docker).
+- Docker image build and GitHub Actions were not executed in the authoring environment (no Docker); the CI workflow is prepared but UNVERIFIED until it runs (`docs/CI.md`).
+- There is no automated installer or one-command installer; installation uses documentation, Dockerfile, Compose or manual Node commands (`docs/INSTALLATION.md`).
+- The external private backup repository is still incomplete; verified source-only archives exist locally in `exports/` and need owner upload/push and independent verification.
 - Browser UI and responsive tests pass with Chromium; on a machine without Playwright Chromium they skip automatically.
 - Restore over a live database is not available in the web UI by design. Use `panel/scripts/restore.mjs` with the panel stopped.
 - PWA install support is not implemented (reviewed and deferred; see `docs/PWA-REVIEW.md`).
-- Hosting compatibility in `docs/HOSTING.md` is documented, not verified on a live provider.
+- Hosting compatibility in `docs/HOSTING.md` and `docs/CLOUD-HOSTING.fa.md` is documented from official provider docs (Railway, Render, Lucity), not verified on a live provider.
 - VPS Hunter offer data is not independently verified; snippets can be stale. VPS Hunter is a separate product and is not included in the TERMINAL Panel release tree.
