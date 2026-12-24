@@ -1,0 +1,52 @@
+# TERMINAL Panel — local / single-host compose file.
+# Usage:
+#   cp .env.example .env        # optional; never commit .env
+#   docker compose up -d --build
+#   docker compose logs -f terminal-panel   # first-run setup code appears here
+# Data (database, master key, backups) lives in the named volume "terminal-data" at /data.
+#   docker compose stop         # stop without deleting data
+#   docker compose down         # remove container; the volume is kept
+#   docker compose down -v      # WARNING: deletes the data volume (database + master key)
+services:
+  terminal-panel:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: terminal-panel:local
+    container_name: terminal-panel
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 20s
+    ports:
+      # Bind to localhost by default. Change to "4100:4100" only when a reverse proxy is in front.
+      - "127.0.0.1:4100:4100"
+    environment:
+      NODE_ENV: production
+      TERMINAL_HOST: 0.0.0.0
+      TERMINAL_DATA_DIR: /data
+      TERMINAL_BACKUP_DIR: /data/backups
+      # Empty values keep the safe defaults. Set real values in your shell or an untracked .env.
+      TERMINAL_MASTER_KEY: "${TERMINAL_MASTER_KEY:-}"
+      TERMINAL_SETUP_TOKEN: "${TERMINAL_SETUP_TOKEN:-}"
+      TERMINAL_PUBLIC_URL: "${TERMINAL_PUBLIC_URL:-}"
+      TERMINAL_SECURE_COOKIES: "${TERMINAL_SECURE_COOKIES:-}"
+      TERMINAL_SSH_ALLOWED_HOSTS: "${TERMINAL_SSH_ALLOWED_HOSTS:-}"
+      TERMINAL_ENFORCE_INTERVAL_MS: "${TERMINAL_ENFORCE_INTERVAL_MS:-60000}"
+    volumes:
+      - terminal-data:/data
+    healthcheck:
+      # The image has no curl/wget. A tiny Node check uses the built-in fetch.
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:4100/login.html').then(r=>process.exit(r.status===200?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+volumes:
+  terminal-data:

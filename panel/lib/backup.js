@@ -8,7 +8,13 @@ const require = createRequire(import.meta.url);
 export function createBackup(db, backupDir, metadata = {}) {
   fs.mkdirSync(backupDir, { recursive: true, mode: 0o700 });
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-  const fileName = `terminal-backup-${stamp}.db`;
+  // Never overwrite an existing backup file.
+  let fileName = `terminal-backup-${stamp}.db`;
+  let counter = 1;
+  while (fs.existsSync(path.join(backupDir, fileName))) {
+    fileName = `terminal-backup-${stamp}-${counter}.db`;
+    counter += 1;
+  }
   const backupPath = path.join(backupDir, fileName);
   const metaPath = backupPath + ".json";
 

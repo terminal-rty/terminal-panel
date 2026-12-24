@@ -90,6 +90,8 @@
     "user.reset_traffic": "ریست ترافیک",
     "user.auto_disable": "غیرفعال‌سازی خودکار کاربر",
     "mode.set": "تغییر حالت کاری",
+    "backup.create": "ساخت بکاپ",
+    "backup.validate": "بررسی سلامت بکاپ",
   };
 
   const MODE_LABELS = { auto: "AUTO", pro: "PRO" };
@@ -117,6 +119,12 @@
     users: [],
     usersAll: [],
     audit: [],
+    auditPage: 1,
+    auditPageSize: 25,
+    auditFilter: { category: "", from: "", to: "" },
+    auditInfo: { total: 0, page: 1, pageSize: 25, totalPages: 1, hasMore: false },
+    backups: [],
+    backupsLoaded: false,
     userSearch: "",
     lastUserInbound: "",
     storage: null,
@@ -484,7 +492,7 @@
     if (page === "dashboard") { loadSystem(); drawTrafficChart(); }
     if (page === "users") loadUsers();
     if (page === "logs") loadAudit();
-    if (page === "settings") renderSettingsMeta();
+    if (page === "settings") { renderSettingsMeta(); loadBackups(); }
     if (o.focus !== false) {
       const main = $("mainContent");
       if (main) main.focus({ preventScroll: true });
@@ -592,9 +600,30 @@
     state.loading.audit = true;
     renderAuditState();
     try {
-      const data = await api("/api/audit?limit=50");
+      const q = new URLSearchParams();
+      q.set("limit", String(state.auditPageSize));
+      q.set("page", String(state.auditPage));
+      const f = state.auditFilter || {};
+      if (f.category) q.set("category", f.category);
+      if (f.from) {
+        const d = new Date(f.from + "T00:00:00");
+        if (!Number.isNaN(d.getTime())) q.set("from", d.toISOString());
+      }
+      if (f.to) {
+        const d = new Date(f.to + "T23:59:59.999");
+        if (!Number.isNaN(d.getTime())) q.set("to", d.toISOString());
+      }
+      const data = await api("/api/audit?" + q.toString());
       if (seq !== auditReq) return;
       state.audit = data.logs || [];
+      state.auditInfo = {
+        total: data.total || 0,
+        page: data.page || 1,
+        pageSize: data.pageSize || state.auditPageSize,
+        totalPages: data.totalPages || 1,
+        hasMore: !!data.hasMore,
+      };
+      state.auditPage = state.auditInfo.page;
       delete state.errors.audit;
     } catch (e) {
       if (seq !== auditReq) return;
@@ -1566,10 +1595,30 @@
       setState(wrap, emptyBlock("هنوز رویدادی ثبت نشده است."));
     }
   }
+  function auditFilterActive() {
+    const f = state.auditFilter || {};
+    return !!(f.category || f.from || f.to);
+  }
   function renderAudit() {
     renderLogTable($("auditBody"), true, state.audit || []);
+    const pager = $("auditPager");
+    const info = $("auditPageInfo");
+    const prev = $("auditPrevBtn");
+    const next = $("auditNextBtn");
+    const meta = state.auditInfo || {};
+    const total = meta.total || 0;
+    const page = meta.page || 1;
+    const pages = meta.totalPages || 1;
+    if (pager && info) {
+      pager.hidden = total === 0;
+      info.textContent = currentLang() === "en"
+        ? "Page " + page + " of " + pages + " · " + total + " events"
+        : "صفحه " + page + " از " + pages + " · " + total + " رویداد";
+      if (prev) prev.disabled = state.loading.audit || page <= 1;
+      if (next) next.disabled = state.loading.audit || !meta.hasMore;
+    }
     const note = $("auditLimitNote");
-    if (note) note.hidden = (state.audit || []).length < 50;
+    if (note) note.hidden = total <= state.auditPageSize || pages <= 1;
   }
   function renderAuditState() {
     const wrap = $("auditState");
@@ -1588,7 +1637,113 @@
     setState(wrap, null);
     if (!(state.audit || []).length) {
       if (body) body.textContent = "";
-      setState(wrap, emptyBlock("هنوز رویدادی ثبت نشده است."));
+      setState(wrap, emptyBlock(auditFilterActive() ? "رویدادی با این فیلترها پیدا نشد." : "هنوز رویدادی ثبت نشده است."));
+      const pager = $("auditPager");
+      if (pager) pager.hidden = true;
+    }
+  }
+
+  /* ---------- Backup management ---------- */
+  async function loadBackups() {
+    try {
+      const data = await api("/api/backups");
+      state.backups = data.backups || [];
+      state.backupsLoaded = true;
+      delete state.errors.backups;
+    } catch (e) {
+      state.errors.backups = e.raw || e.message;
+    }
+    renderBackups();
+  }
+  function renderBackups() {
+    const list = $("backupsList");
+    const wrap = $("backupsState");
+    if (!list || !wrap) return;
+    list.textContent = "";
+    if (!state.backupsLoaded && !state.errors.backups) {
+      setState(wrap, null);
+      list.appendChild(make("div", "skeleton skeleton-line"));
+      list.appendChild(make("div", "skeleton skeleton-line short"));
+      return;
+    }
+    if (state.errors.backups) {
+      setState(wrap, stateBlock("بارگذاری بکاپ‌ها ممکن نشد.", { kind: "error", title: "بارگذاری بکاپ‌ها ممکن نشد.", onRetry: loadBackups }));
+      return;
+    }
+    setState(wrap, null);
+    const backups = state.backups || [];
+    if (!backups.length) {
+      list.appendChild(make("p", "form-note", t("هنوز بکاپی ساخته نشده است.")));
+      return;
+    }
+    const rows = make("div", "backup-list");
+    backups.forEach(function (b) {
+      const row = make("div", "backup-row");
+      const main = make("div", "backup-row-main");
+      const file = make("span", "backup-row-file", b.fileName || "—");
+      file.setAttribute("dir", "ltr");
+      main.appendChild(file);
+      const meta = make("div", "backup-row-meta");
+      meta.appendChild(make("span", "", faTime(b.createdAt)));
+      meta.appendChild(make("span", "", fmtBytes(b.sizeBytes || 0)));
+      if (b.appVersion) meta.appendChild(make("span", "mono", "v" + b.appVersion));
+      if (b.schemaVersion !== null && b.schemaVersion !== undefined) meta.appendChild(make("span", "mono", "schema " + b.schemaVersion));
+      main.appendChild(meta);
+      row.appendChild(main);
+      const status = make("span", "badge neutral", t("بررسی نشده"));
+      status.dataset.backupStatus = b.fileName || "";
+      row.appendChild(status);
+      const btn = make("button", "btn btn-ghost btn-sm", t("بررسی سلامت"));
+      btn.type = "button";
+      btn.dataset.validateBackup = b.fileName || "";
+      btn.addEventListener("click", function () { validateBackupFile(b.fileName, btn, status); });
+      row.appendChild(btn);
+      rows.appendChild(row);
+    });
+    list.appendChild(rows);
+  }
+  async function validateBackupFile(fileName, btn, statusEl) {
+    if (!fileName || btn.disabled) return;
+    setBusy(btn, true, "در حال بررسی…");
+    try {
+      const data = await api("/api/backups/" + encodeURIComponent(fileName) + "/validate", { method: "POST", body: {} });
+      if (statusEl) {
+        statusEl.textContent = t(data.ok ? "سالم" : "خراب");
+        statusEl.className = "badge " + (data.ok ? "ok" : "danger");
+      }
+      toast(data.ok ? "بکاپ سالم است." : "بکاپ سالم نیست.", data.ok ? "ok" : "error");
+    } catch (e) {
+      toast(errText(e), "error");
+    } finally {
+      setBusy(btn, false);
+    }
+  }
+  async function createBackupNow(btn) {
+    const ok = await confirmDialog({
+      title: "ساخت بکاپ",
+      message: "از پایگاه داده فعلی یک بکاپ کامل ساخته شود؟",
+      confirmLabel: "ساخت بکاپ",
+      danger: false,
+    });
+    if (!ok) return;
+    if (btn) {
+      setBusy(btn, true, "در حال ساخت…");
+      btn.disabled = true;
+    }
+    try {
+      const data = await api("/api/backups", { method: "POST", body: {} });
+      toast("بکاپ ساخته شد.", "ok");
+      if (data.backup && data.backup.fileName) {
+        state.backups = [data.backup].concat((state.backups || []).filter(function (b) { return b.fileName !== data.backup.fileName; }));
+        state.backupsLoaded = true;
+        renderBackups();
+      }
+      loadMeta();
+      loadAudit();
+    } catch (e) {
+      toast(errText(e), "error");
+    } finally {
+      if (btn) setBusy(btn, false);
     }
   }
 
@@ -1627,6 +1782,9 @@
     }
     if (!state.meta) { skeletonLines(body, 2); return; }
     const dl = make("dl", "facts");
+    const nameWrap = factValue("TERMINAL Panel", true);
+    nameWrap.setAttribute("dir", "ltr");
+    dl.appendChild(factRow("نام برنامه", nameWrap));
     const versionWrap = make("span", "fact-value-wrap");
     versionWrap.appendChild(make("span", "mono", "v" + (state.meta.version || "—")));
     dl.appendChild(factRow("نسخه برنامه", versionWrap));
@@ -1634,6 +1792,18 @@
       const info = STORAGE_STATUS[state.storage.status] || { label: "—", cls: "neutral" };
       dl.appendChild(factRow("وضعیت ذخیره‌سازی", badge(info.label, info.cls)));
     }
+    let tz = "";
+    try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) { tz = ""; }
+    if (tz) {
+      const tzWrap = factValue(tz, true);
+      tzWrap.setAttribute("dir", "ltr");
+      dl.appendChild(factRow("منطقه زمانی دستگاه", tzWrap));
+    }
+    let sample = "";
+    try {
+      sample = new Intl.DateTimeFormat(currentLang() === "en" ? "en-US" : "fa-IR", { dateStyle: "medium", timeStyle: "short" }).format(new Date());
+    } catch (e) { sample = ""; }
+    if (sample) dl.appendChild(factRow("قالب تاریخ و ساعت", factValue(sample, false)));
     body.appendChild(dl);
   }
 
@@ -1892,6 +2062,36 @@
       setBusy(refreshLogsBtn, false);
       toast("به‌روزرسانی شد.", state.errors.audit ? "error" : "ok");
     });
+    const auditApplyBtn = $("auditApplyBtn");
+    if (auditApplyBtn) auditApplyBtn.addEventListener("click", function () {
+      state.auditFilter = {
+        category: $("auditCategory") ? $("auditCategory").value : "",
+        from: $("auditFrom") ? $("auditFrom").value : "",
+        to: $("auditTo") ? $("auditTo").value : "",
+      };
+      state.auditPageSize = $("auditPageSize") ? parseInt($("auditPageSize").value, 10) || 25 : 25;
+      state.auditPage = 1;
+      loadAudit();
+    });
+    const auditClearBtn = $("auditClearBtn");
+    if (auditClearBtn) auditClearBtn.addEventListener("click", function () {
+      if ($("auditCategory")) $("auditCategory").value = "";
+      if ($("auditFrom")) $("auditFrom").value = "";
+      if ($("auditTo")) $("auditTo").value = "";
+      state.auditFilter = { category: "", from: "", to: "" };
+      state.auditPage = 1;
+      loadAudit();
+    });
+    const auditPrevBtn = $("auditPrevBtn");
+    if (auditPrevBtn) auditPrevBtn.addEventListener("click", function () {
+      if (state.auditPage > 1) { state.auditPage -= 1; loadAudit(); }
+    });
+    const auditNextBtn = $("auditNextBtn");
+    if (auditNextBtn) auditNextBtn.addEventListener("click", function () {
+      if (state.auditInfo && state.auditInfo.hasMore) { state.auditPage += 1; loadAudit(); }
+    });
+    const createBackupBtn = $("createBackupBtn");
+    if (createBackupBtn) createBackupBtn.addEventListener("click", function () { createBackupNow(createBackupBtn); });
     const refreshSystemBtn = $("refreshSystemBtn");
     if (refreshSystemBtn) refreshSystemBtn.addEventListener("click", function () { loadSystem(); });
 
@@ -2153,6 +2353,7 @@
       renderUserStats();
       renderWarnings();
       renderSettingsMeta();
+      renderBackups();
       renderSystem();
       drawTrafficChart();
       const st = $("sidebarToggle");

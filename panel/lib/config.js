@@ -147,6 +147,7 @@ export function loadConfig(overrides = {}) {
     logoPath: path.resolve(ROOT, "..", "terminal-logo.webp"),
     dataDir,
     dbPath,
+    backupDir: overrides.backupDir || env.TERMINAL_BACKUP_DIR || path.join(dataDir, "backups"),
     masterKey,
     isProd,
     secureCookies,

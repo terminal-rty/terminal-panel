@@ -11,6 +11,7 @@ import { TerminalCore } from "./core.js";
 import { UserService, UserError } from "./users.js";
 import { Enforcer } from "./enforcer.js";
 import { getSystemMetrics } from "./system.js";
+import { createBackup, validateBackup } from "./backup.js";
 import { randomToken } from "./crypto.js";
 
 const SESSION_COOKIE = "terminal_session";
@@ -165,25 +166,45 @@ export function createApp(config) {
     appVersion = JSON.parse(fs.readFileSync(path.join(config.root, "package.json"), "utf8")).version || appVersion;
   } catch { /* keep default */ }
 
-  function backupSummary() {
-    const backupDir = process.env.TERMINAL_BACKUP_DIR || path.join(config.dataDir, "backups");
-    let latest = null;
-    let count = 0;
+  function backupDir() {
+    return config.backupDir || path.join(config.dataDir, "backups");
+  }
+
+  const BACKUP_NAME_RE = /^terminal-backup-[0-9A-Za-z-]+\.db$/;
+
+  function backupInfo(name) {
+    const full = path.join(backupDir(), name);
+    let stat;
+    try { stat = fs.statSync(full); } catch { return null; }
+    if (!stat.isFile()) return null;
+    let metadata = null;
+    try { metadata = JSON.parse(fs.readFileSync(full + ".json", "utf8")); } catch { /* metadata optional */ }
+    return {
+      fileName: name,
+      createdAt: (metadata && metadata.createdAt) || stat.mtime.toISOString(),
+      sizeBytes: stat.size,
+      appVersion: metadata && metadata.appVersion ? metadata.appVersion : null,
+      schemaVersion: metadata && metadata.schemaVersion !== undefined ? metadata.schemaVersion : null,
+    };
+  }
+
+  function listBackups() {
+    let names = [];
     try {
-      for (const name of fs.readdirSync(backupDir)) {
-        if (!name.endsWith(".db")) continue;
-        try {
-          const stat = fs.statSync(path.join(backupDir, name));
-          if (!stat.isFile()) continue;
-          count += 1;
-          if (!latest || stat.mtimeMs > latest.mtimeMs) {
-            latest = { fileName: name, createdAt: stat.mtime.toISOString(), sizeBytes: stat.size, mtimeMs: stat.mtimeMs };
-          }
-        } catch { /* skip unreadable file */ }
-      }
+      names = fs
+        .readdirSync(backupDir())
+        .filter((n) => BACKUP_NAME_RE.test(n))
+        .map((n) => backupInfo(n))
+        .filter(Boolean);
     } catch { /* no backup folder yet */ }
-    if (latest) delete latest.mtimeMs;
-    return { count, latest };
+    names.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)) || b.fileName.localeCompare(a.fileName));
+    return names;
+  }
+
+  function backupSummary() {
+    const backups = listBackups();
+    const latest = backups[0] || null;
+    return { count: backups.length, latest };
   }
 
   const setupAttempts = new Map();
@@ -451,7 +472,64 @@ export function createApp(config) {
     }
 
     if (method === "GET" && route === "/api/audit") {
-      return sendJson(res, 200, { logs: audit.list(url.searchParams.get("limit") || 50) });
+      return sendJson(
+        res,
+        200,
+        audit.query({
+          limit: url.searchParams.get("limit") || url.searchParams.get("pageSize") || 25,
+          page: url.searchParams.get("page") || 1,
+          category: url.searchParams.get("category") || "",
+          from: url.searchParams.get("from") || "",
+          to: url.searchParams.get("to") || "",
+        })
+      );
+    }
+
+    if (method === "GET" && route === "/api/backups") {
+      return sendJson(res, 200, { backups: listBackups(), backupDir: backupDir() });
+    }
+
+    if (method === "POST" && route === "/api/backups") {
+      await readJson(req);
+      let created;
+      try {
+        created = createBackup(db, backupDir(), { appVersion });
+      } catch (err) {
+        throw new HttpError(500, "backup_failed", "ساخت بکاپ انجام نشد.");
+      }
+      audit.log({
+        actor: user,
+        action: "backup.create",
+        targetType: "backup",
+        targetId: path.basename(created.path),
+        ip,
+        details: { schemaVersion: created.metadata.schemaVersion },
+      });
+      return sendJson(res, 201, { backup: backupInfo(path.basename(created.path)) });
+    }
+
+    const backupMatch = method === "POST" ? route.match(/^\/api\/backups\/([0-9A-Za-z.-]{1,120})\/validate$/) : null;
+    if (backupMatch) {
+      await readJson(req);
+      const name = backupMatch[1];
+      if (!BACKUP_NAME_RE.test(name)) throw new HttpError(400, "invalid_backup_name", "نام بکاپ درست نیست.");
+      const full = path.join(backupDir(), name);
+      if (!fs.existsSync(full)) throw new HttpError(404, "backup_not_found", "بکاپ پیدا نشد.");
+      let result;
+      try {
+        result = validateBackup(full);
+      } catch {
+        result = { ok: false, schemaVersion: 0 };
+      }
+      audit.log({
+        actor: user,
+        action: "backup.validate",
+        targetType: "backup",
+        targetId: name,
+        ip,
+        details: { ok: !!result.ok, schemaVersion: result.schemaVersion },
+      });
+      return sendJson(res, 200, { fileName: name, ok: !!result.ok, schemaVersion: result.schemaVersion });
     }
 
     throw new HttpError(404, "not_found", "مسیر پیدا نشد.");

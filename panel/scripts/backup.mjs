@@ -7,7 +7,7 @@ import { createBackup } from "../lib/backup.js";
 
 const config = loadConfig();
 const db = openDb(config.dbPath);
-const backupDir = process.env.TERMINAL_BACKUP_DIR || path.join(config.dataDir, "backups");
+const backupDir = config.backupDir;
 const { path: backupPath, metadata } = createBackup(db, backupDir, { appVersion: "0.1.0" });
 db.close();
 console.log("Backup created:", backupPath);

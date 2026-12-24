@@ -562,6 +562,19 @@
             </div>
           </section>
 
+          <section class="card" id="settingsBackups">
+            <div class="card-head">
+              <div>
+                <h2 class="section-title">مدیریت بکاپ</h2>
+                <p class="section-sub">ساخت بکاپ جدید، بررسی سلامت بکاپ‌ها و راهنمای بازگردانی.</p>
+              </div>
+              <button class="btn btn-primary btn-sm" id="createBackupBtn" type="button">ساخت بکاپ</button>
+            </div>
+            <div id="backupsList" aria-live="polite"></div>
+            <div id="backupsState" class="state-wrap" hidden></div>
+            <p class="form-note" id="restoreNote">بکاپ‌ها در data/backups ذخیره می‌شوند و از طریق پنل قابل دانلود عمومی نیستند. برای بازگردانی، پنل را متوقف کن و اسکریپت panel/scripts/restore.mjs را اجرا کن. راهنما: docs/RESTORE.md</p>
+          </section>
+
           <section class="card" id="settingsAbout">
             <div class="card-head">
               <div>
@@ -668,13 +681,53 @@
           <button class="btn btn-ghost btn-sm" id="refreshLogsBtn" type="button">به‌روزرسانی</button>
         </div>
         <section class="card">
+          <div class="logs-toolbar" role="search" aria-label="فیلتر لاگ‌ها">
+            <label class="field filter-field">
+              <span class="field-label">دسته‌بندی</span>
+              <select id="auditCategory">
+                <option value="">همه دسته‌ها</option>
+                <option value="auth">احراز هویت</option>
+                <option value="server">سرورها</option>
+                <option value="xray">Xray</option>
+                <option value="inbound">اینباندها</option>
+                <option value="user">کاربران</option>
+                <option value="backup">بکاپ</option>
+                <option value="setting">تنظیمات</option>
+              </select>
+            </label>
+            <label class="field filter-field">
+              <span class="field-label">از تاریخ</span>
+              <input type="date" id="auditFrom">
+            </label>
+            <label class="field filter-field">
+              <span class="field-label">تا تاریخ</span>
+              <input type="date" id="auditTo">
+            </label>
+            <label class="field filter-field">
+              <span class="field-label">تعداد در صفحه</span>
+              <select id="auditPageSize">
+                <option value="25">25</option>
+                <option value="50">50</option>
+                <option value="100">100</option>
+              </select>
+            </label>
+            <div class="logs-filter-actions">
+              <button class="btn btn-primary btn-sm" id="auditApplyBtn" type="button">اعمال فیلتر</button>
+              <button class="btn btn-ghost btn-sm" id="auditClearBtn" type="button">پاک کردن فیلتر</button>
+            </div>
+          </div>
           <div class="table-wrap">
             <table class="table table-logs">
               <thead><tr><th>زمان</th><th>کاربر</th><th>عملیات</th><th>هدف</th><th>IP</th></tr></thead>
               <tbody id="auditBody"></tbody>
             </table>
           </div>
-          <p class="form-note" id="auditLimitNote" hidden>۵۰ رویداد آخر نمایش داده می‌شود.</p>
+          <div class="pager" id="auditPager" hidden>
+            <button class="btn btn-ghost btn-sm" id="auditPrevBtn" type="button">صفحه قبل</button>
+            <span class="pager-info" id="auditPageInfo"></span>
+            <button class="btn btn-ghost btn-sm" id="auditNextBtn" type="button">صفحه بعد</button>
+          </div>
+          <p class="form-note" id="auditLimitNote" hidden></p>
           <div id="auditState" class="state-wrap" hidden></div>
         </section>
       </div>

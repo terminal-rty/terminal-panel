@@ -20,8 +20,18 @@ app.server.listen(config.port, config.host, async () => {
   }
 });
 
+let shuttingDown = false;
 function shutdown() {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  // Force exit if an open connection keeps the server from closing.
+  const force = setTimeout(function () {
+    try { app.close(); } catch {}
+    process.exit(1);
+  }, 10000);
+  force.unref();
   app.server.close(() => {
+    clearTimeout(force);
     app.close();
     process.exit(0);
   });

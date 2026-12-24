@@ -489,6 +489,45 @@
     "درباره پنل": "About panel",
     "نسخه نصب‌شده و وضعیت ذخیره‌سازی.": "Installed version and storage status.",
     "حالت باید auto یا pro باشد.": "Mode must be auto or pro.",
+
+    /* Logs pagination and filters */
+    "فیلتر لاگ‌ها": "Log filters",
+    "دسته‌بندی": "Category",
+    "همه دسته‌ها": "All categories",
+    "احراز هویت": "Authentication",
+    "بکاپ": "Backup",
+    "از تاریخ": "From date",
+    "تا تاریخ": "To date",
+    "تعداد در صفحه": "Rows per page",
+    "اعمال فیلتر": "Apply filter",
+    "پاک کردن فیلتر": "Clear filter",
+    "صفحه قبل": "Previous page",
+    "صفحه بعد": "Next page",
+    "رویدادی با این فیلترها پیدا نشد.": "No events match these filters.",
+
+    /* Backup management */
+    "مدیریت بکاپ": "Backup management",
+    "ساخت بکاپ جدید، بررسی سلامت بکاپ‌ها و راهنمای بازگردانی.": "Create a new backup, check backup health and read restore guidance.",
+    "ساخت بکاپ": "Create backup",
+    "بررسی سلامت بکاپ": "Validate backup",
+    "بکاپ‌ها در data/backups ذخیره می‌شوند و از طریق پنل قابل دانلود عمومی نیستند. برای بازگردانی، پنل را متوقف کن و اسکریپت panel/scripts/restore.mjs را اجرا کن. راهنما: docs/RESTORE.md": "Backups are stored in data/backups and are not publicly downloadable through the panel. To restore, stop the panel and run panel/scripts/restore.mjs. Guide: docs/RESTORE.md",
+    "بارگذاری بکاپ‌ها ممکن نشد.": "Could not load backups.",
+    "هنوز بکاپی ساخته نشده است.": "No backups yet.",
+    "بررسی نشده": "Not checked",
+    "بررسی سلامت": "Validate",
+    "در حال بررسی…": "Checking…",
+    "سالم": "Healthy",
+    "خراب": "Corrupt",
+    "بکاپ سالم است.": "The backup is healthy.",
+    "بکاپ سالم نیست.": "The backup is not healthy.",
+    "از پایگاه داده فعلی یک بکاپ کامل ساخته شود؟": "Create a full backup of the current database?",
+    "در حال ساخت…": "Creating…",
+    "بکاپ ساخته شد.": "Backup created.",
+
+    /* About */
+    "نام برنامه": "Application name",
+    "منطقه زمانی دستگاه": "Device time zone",
+    "قالب تاریخ و ساعت": "Date and time format",
   };
 
   const REVERSE = {};
