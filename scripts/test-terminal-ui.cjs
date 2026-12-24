@@ -1,11 +1,19 @@
 /* Optional UI regression suite; requires Playwright and Chromium installed separately. */
 'use strict';
-const { chromium } = require('playwright');
+let chromium;
+try { ({ chromium } = require('playwright')); } catch { ({ chromium } = require('../panel/node_modules/playwright')); }
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const base = process.env.TEST_BASE_URL || 'http://127.0.0.1:3099';
+const shotDir = process.env.SCREENSHOT_DIR || path.join(os.tmpdir(), 'vps-hunter-ui');
+fs.mkdirSync(shotDir, { recursive: true });
 const make = (i) => ({name:`Provider ${i}`,domain:`p${i}.example`,url:`https://p${i}.example/free`,summary:'Free VPS trial',summaryEn:'Free VPS trial',source:'web',creditCard:i===1?'none':'unknown',flags:{noCreditCard:i===1,freeForever:false,trialOnly:true,underOneDollar:true},badges:[{label:'Free Trial',tone:'blue'}]});
 (async()=>{
- const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH || '/usr/local/bin/chromium',args:['--no-sandbox']});
+ const launchOpts={headless:true,args:['--no-sandbox']};
+ if(process.env.CHROMIUM_PATH) launchOpts.executablePath=process.env.CHROMIUM_PATH;
+ const browser=await chromium.launch(launchOpts);
  let mode='small';
  const ctx=await browser.newContext({viewport:{width:1440,height:900},reducedMotion:'reduce'});
  await ctx.addInitScript(()=>{localStorage.setItem('fvph_tg_joined','1');localStorage.setItem('fvph_lang','fa')});
@@ -46,9 +54,23 @@ const make = (i) => ({name:`Provider ${i}`,domain:`p${i}.example`,url:`https://p
  console.log('PASS loading does not invent counts and cancellation');
  mode='timeout';await p.locator('#searchBtn').click();await p.waitForFunction(()=>!document.querySelector('#searchBtn').disabled,{timeout:20000});assert.equal(await digits('#bounceLabel'),55);assert.equal(await p.locator('#alertBox').isVisible(),true);console.log('PASS 15-second timeout retains actual fallback count');
  await p.locator('#langToggle').click();await p.waitForTimeout(250);assert.equal(await p.locator('html').getAttribute('dir'),'rtl');
- await p.screenshot({path:'/data/terminal-desktop.png',fullPage:true});
- await p.setViewportSize({width:390,height:844}); await p.screenshot({path:'/data/terminal-mobile.png',fullPage:true});
+ await p.screenshot({path:path.join(shotDir,'terminal-desktop.png'),fullPage:true});
+ await p.setViewportSize({width:390,height:844}); await p.screenshot({path:path.join(shotDir,'terminal-mobile.png'),fullPage:true});
  const overflow=await p.evaluate(()=>document.documentElement.scrollWidth > innerWidth);assert.equal(overflow,false);
  assert.deepEqual(errors,[]);console.log('PASS Persian RTL, desktop/mobile screenshots, no horizontal overflow or runtime errors');
+ // Telegram gate: focus moves into the dialog, the page behind is inert, confirm restores focus.
+ const gctx=await browser.newContext({viewport:{width:390,height:844}});
+ const gp=await gctx.newPage();
+ await gp.goto(base,{waitUntil:'domcontentloaded'});
+ await gp.waitForSelector('#tgGate:not([hidden])');
+ assert.equal(await gp.evaluate(()=>document.querySelector('.shell').inert===true),true);
+ assert.equal(await gp.evaluate(()=>document.querySelector('.shell').getAttribute('aria-hidden')),'true');
+ assert.equal(await gp.evaluate(()=>document.getElementById('tgGate').contains(document.activeElement)),true);
+ await gp.locator('#tgGateConfirm').click();
+ await gp.waitForSelector('#tgGate',{state:'hidden'});
+ assert.equal(await gp.evaluate(()=>document.querySelector('.shell').getAttribute('aria-hidden')),null);
+ assert.equal(await gp.evaluate(()=>document.activeElement && document.activeElement.id),'searchBtn');
+ await gctx.close();
+ console.log('PASS Telegram gate focus, inert background and focus restore');
  await browser.close();
-})().catch(e=>{console.error(e);process.exitCode=1});
+})().catch(e=>{console.error(e);process.exitCode=1;setTimeout(()=>process.exit(1),2000)});

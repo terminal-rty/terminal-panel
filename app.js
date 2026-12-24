@@ -1050,21 +1050,44 @@
     try { return localStorage.getItem(TG_KEY) === "1"; } catch (e) { return false; }
   }
 
+  function setPageInert(inert) {
+    // Keep the page behind the gate out of keyboard and screen-reader reach.
+    var shell = document.querySelector(".shell");
+    if (!shell) return;
+    if (inert) {
+      shell.setAttribute("aria-hidden", "true");
+      try { shell.inert = true; } catch (e) { /* older browsers */ }
+    } else {
+      shell.removeAttribute("aria-hidden");
+      try { shell.inert = false; } catch (e) { /* older browsers */ }
+    }
+  }
+
   function showTgGate() {
     if (!el.tgGate) return;
     el.tgGate.hidden = false;
     document.body.classList.add("tg-gate-open");
+    setPageInert(true);
+    // Move focus into the dialog so keyboard users start inside it.
+    var first = el.tgGate.querySelector(".tg-gate-lang") || el.tgGate.querySelector("a, button");
+    if (first && typeof first.focus === "function") {
+      try { first.focus({ preventScroll: true }); } catch (e) { first.focus(); }
+    }
   }
 
   function hideTgGate() {
     if (!el.tgGate) return;
     el.tgGate.hidden = true;
     document.body.classList.remove("tg-gate-open");
+    setPageInert(false);
   }
 
   function tgConfirm() {
     try { localStorage.setItem(TG_KEY, "1"); } catch (e) { /* ignore */ }
     hideTgGate();
+    if (el.searchBtn && typeof el.searchBtn.focus === "function") {
+      try { el.searchBtn.focus({ preventScroll: true }); } catch (e) { el.searchBtn.focus(); }
+    }
   }
 
   /* ---------- Events ---------- */
