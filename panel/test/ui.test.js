@@ -18,7 +18,7 @@ test("ui: login, setup, dashboard, navigation, mobile drawer, themes, languages,
   const browser = await launch();
   t.after(() => browser.close());
 
-  const fixture = await startFixture({ seed: true, backup: true });
+  const fixture = await startFixture({ seed: true, backup: true, auditBulk: 30 });
   t.after(() => fixture.cleanup());
   const base = fixture.base;
   const cookie = await loginCookie(base);
@@ -236,9 +236,20 @@ test("ui: login, setup, dashboard, navigation, mobile drawer, themes, languages,
     // Navigation and forms are translated too.
     await page.click('.nav-item[data-page="settings"]');
     await page.waitForSelector("#page-settings:not([hidden])");
+    await page.waitForSelector("#backupsList .backup-row");
+    await page.waitForSelector("#settingsMeta dl.facts");
     assert.equal((await page.locator('#page-settings [data-theme-option="dark"]').innerText()).trim(), "Dark");
     const settingsPersian = (await page.evaluate(() => document.body.innerText)).split("\n").filter((line) => PERSIAN_RE.test(line));
     assert.deepEqual(settingsPersian, [], "Untranslated Persian text on settings:\n" + settingsPersian.join("\n"));
+    // Logs page toolbar, pager and rows are translated too.
+    await page.click('.nav-item[data-page="logs"]');
+    await page.waitForSelector("#page-logs:not([hidden])");
+    await page.waitForSelector("#auditBody tr");
+    await page.waitForSelector("#auditPager:not([hidden])");
+    const logsPersian = (await page.evaluate(() => document.body.innerText)).split("\n").filter((line) => PERSIAN_RE.test(line));
+    assert.deepEqual(logsPersian, [], "Untranslated Persian text on logs:\n" + logsPersian.join("\n"));
+    await page.click('.nav-item[data-page="settings"]');
+    await page.waitForSelector("#page-settings:not([hidden])");
     // Persisted language survives reload; switch back to Persian.
     await page.reload();
     await page.waitForSelector("#page-settings:not([hidden])");
@@ -384,6 +395,86 @@ test("ui: login, setup, dashboard, navigation, mobile drawer, themes, languages,
     await page.click("#usersState button");
     await page.waitForSelector("#usersList .user-card");
     assert.equal(await page.locator("#usersState").isHidden(), true);
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  await t.test("logs: pagination, category filter, empty filter state and reset", async () => {
+    const { context, page, errors } = await newPage();
+    await page.goto(base + "/#/logs");
+    await page.waitForSelector("#auditBody tr");
+    await page.waitForSelector("#auditPager:not([hidden])");
+    const firstPageInfo = await page.textContent("#auditPageInfo");
+    assert.match(firstPageInfo, /صفحه 1 از /);
+    assert.equal((await page.locator("#auditBody tr").count()) <= 25, true);
+    assert.equal(await page.locator("#auditPrevBtn").isDisabled(), true);
+    assert.equal(await page.locator("#auditNextBtn").isDisabled(), false);
+
+    await page.click("#auditNextBtn");
+    await page.waitForFunction(() => /صفحه 2 از /.test(document.getElementById("auditPageInfo").textContent));
+    assert.equal(await page.locator("#auditPrevBtn").isDisabled(), false);
+    await page.click("#auditPrevBtn");
+    await page.waitForFunction(() => /صفحه 1 از /.test(document.getElementById("auditPageInfo").textContent));
+
+    // Category filter with no matching rows shows the distinct empty state, not the general empty state.
+    await page.selectOption("#auditCategory", "backup");
+    await page.click("#auditApplyBtn");
+    await page.waitForSelector("#auditState .empty-state");
+    assert.match(await page.textContent("#auditState"), /رویدادی با این فیلترها پیدا نشد/);
+    assert.equal(await page.locator("#auditPager").isHidden(), true);
+
+    // Clearing filters restores the table and pager.
+    await page.click("#auditClearBtn");
+    await page.waitForSelector("#auditBody tr");
+    await page.waitForSelector("#auditPager:not([hidden])");
+    assert.match(await page.textContent("#auditPageInfo"), /صفحه 1 از /);
+
+    // Date filter for a future day returns no events.
+    await page.fill("#auditFrom", "2099-01-01");
+    await page.click("#auditApplyBtn");
+    await page.waitForSelector("#auditState .empty-state");
+    await page.click("#auditClearBtn");
+    await page.waitForSelector("#auditBody tr");
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  await t.test("backup management: list, validate, create with confirmation; About shows real details", async () => {
+    const { context, page, errors } = await newPage();
+    await page.goto(base + "/#/settings");
+    await page.waitForSelector("#page-settings:not([hidden])");
+    await page.waitForSelector("#backupsList .backup-row");
+    const rowsBefore = await page.locator("#backupsList .backup-row").count();
+    assert.equal(rowsBefore >= 1, true);
+
+    // Validate the first backup: real integrity result shown on the row.
+    const firstRow = page.locator("#backupsList .backup-row").first();
+    const fileName = await firstRow.locator(".backup-row-file").innerText();
+    assert.match(fileName, /^terminal-backup-[0-9A-Za-z-]+\.db$/);
+    await firstRow.locator("button").click();
+    await page.waitForFunction((name) => {
+      const el = document.querySelector(`[data-backup-status="${name}"]`);
+      return el && el.textContent.trim() === "سالم";
+    }, fileName);
+
+    // Create a new backup after the in-app confirmation.
+    await page.click("#createBackupBtn");
+    await page.waitForSelector("#confirmModal:not([hidden])");
+    await page.click("#confirmOk");
+    await page.waitForFunction((n) => document.querySelectorAll("#backupsList .backup-row").length === n + 1, rowsBefore);
+    const newestFile = await page.locator("#backupsList .backup-row .backup-row-file").first().innerText();
+    assert.match(newestFile, /^terminal-backup-[0-9A-Za-z-]+\.db$/);
+    assert.notEqual(newestFile, fileName);
+    await page.waitForSelector(".toast-success");
+
+    // About card: real app name, version and device time zone (not hard-coded values).
+    await page.waitForSelector("#settingsMeta dl.facts");
+    const about = await page.textContent("#settingsMeta");
+    assert.match(about, /TERMINAL Panel/);
+    assert.match(about, /v0\.1\.0/);
+    const expectedTz = await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone || "");
+    if (expectedTz) assert.match(about, new RegExp(expectedTz.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+    assert.match(about, /نام برنامه/);
     assert.deepEqual(errors, []);
     await context.close();
   });

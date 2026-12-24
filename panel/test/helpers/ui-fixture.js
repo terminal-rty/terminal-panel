@@ -83,6 +83,17 @@ export async function startFixture(options = {}) {
     }
   }
 
+  if (options.auditBulk) {
+    // Fictional audit rows spread over past days so the Logs page has more than one page.
+    const insertAudit = app.db.prepare(
+      "INSERT INTO audit_logs (created_at, actor_user_id, actor_username, action, target_type, target_id, ip, details_json) VALUES (?, ?, ?, ?, ?, ?, ?, NULL)"
+    );
+    for (let i = 0; i < options.auditBulk; i += 1) {
+      const createdAt = new Date(Date.now() - i * 86400000 - 60000).toISOString();
+      insertAudit.run(createdAt, actor.id, OWNER.username, i % 2 ? "user.update" : "server.test", "user", "bulk-" + i, "198.51.100.7");
+    }
+  }
+
   return { base, app, dataDir, firstInboundId, cleanup };
 }
 
