@@ -6,6 +6,11 @@ not tested here), PARTIALLY_SUPPORTED, UNSUPPORTED, UNKNOWN.
 Nothing in this table was deployed or tested on a live provider in this session.
 Pricing and limits change; check the provider's current page before you decide.
 
+What was tested locally (unit test, 2026-12-24): `PORT` is used as the listen port;
+`RAILWAY_PUBLIC_DOMAIN` and `RENDER_EXTERNAL_URL` set the public HTTPS URL (so secure cookies turn on);
+`TERMINAL_SECURE_COOKIES=0` overrides that. Persistent storage across restart with the file master key
+is verified by the panel test suite. The providers themselves were not contacted.
+
 ## TERMINAL Panel (Node.js + SQLite, needs persistent disk)
 
 The panel needs a writable persistent directory for `terminal.db`, `master.key` and backups.

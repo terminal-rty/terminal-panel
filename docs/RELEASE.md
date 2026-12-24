@@ -28,15 +28,23 @@ terminal-logo.webp          (the panel serves /assets/terminal-logo.webp)
 Exclude from the public tree: `.project/`, `project.zip`, archives, `.wrangler/`, `panel/data/`,
 `panel/preview/` if you do not want preview screenshots, VPS Hunter files, and any real config.
 
-## Files to create before the first public push (not created here)
+## Files ready before the first public push (created locally, not pushed)
 
-- `README.fa.md` Persian overview, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `SUPPORT.md`.
+- `README.fa.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `SUPPORT.md`, `KNOWN-ISSUES.md`,
+  `RELEASE-CHECKLIST.md`, `docs/PWA-REVIEW.md`, `docs/HOSTING.md`, `docs/RELEASE.md`.
 - `.github/ISSUE_TEMPLATE/*.yml` and `.github/pull_request_template.md`.
-- Review the font licenses (`panel/public/fonts/README.md`, SIL OFL 1.1) and add a `LICENSE` file
-  of the owner's choice.
+- Add `docs/INSTALLATION.md`, `docs/DOCKER.md`, `docs/CONFIGURATION.md`, `docs/TROUBLESHOOTING.md`,
+  `docs/BACKUP.md`, `docs/RESTORE.md`, `docs/UPGRADE.md`, `docs/ROLLBACK.md`, `docs/RECOVERY.md`
+  to the release tree (they are in the workspace `docs/` folder).
+- Still open: add a `LICENSE` file of the owner's choice (font licenses are SIL OFL 1.1,
+  see `panel/public/fonts/README.md`).
 
-These text files were left out here because the public layout was not reviewed against the
-remote repository, and the owner must approve the public release.
+Release-candidate status (2026-12-24): `VERSION` = `panel/package.json` = `0.1.0`; database schema unchanged
+(1-3). Panel tests: 51/51 pass with Chromium. Docker build still unverified. The owner must approve the
+public push; nothing was pushed in this session.
+
+Do not include `.project/`, `scripts/sync-private-backup.sh`, `.wrangler/`, `downloads/`, zip archives or
+the tutorial video in the public repo unless the owner explicitly wants them.
 
 ## Branch names and Git rules
 

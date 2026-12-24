@@ -1,3 +1,17 @@
+# 0.1.0 release candidate — QA, browser regression and recovery verification — 2026-12-24 (local, unreleased)
+
+- Full browser regression suite now runs with Chromium: `panel/test/ui.test.js` 14/14 pass and `panel/test/responsive.test.js` passes (320-1920px, fa/en, dark/light). Full `cd panel && npm test`: 51 passed, 0 failed, 0 skipped.
+- New UI coverage: Logs pagination, page navigation, category/date filters, empty filter state and reset; backup list, integrity validation, create with confirmation; About card real fields; English mode on Logs and Settings cards (no Persian text remains).
+- Added `panel/test/persistence-upgrade.test.js`: restart persistence with the file master key (setup, server, backup, login), rollback/restore with recovery copy and post-backup data removed, hosting env detection (`PORT`, `RAILWAY_PUBLIC_DOMAIN`, `RENDER_EXTERNAL_URL`, `TERMINAL_SECURE_COOKIES`).
+- VPS Hunter: Telegram gate moves focus into the dialog, marks the page behind `inert`/`aria-hidden` and returns focus to the search button on confirm; filter chips have initial `aria-pressed` states. `scripts/test-terminal-ui.cjs` now accepts `CHROMIUM_PATH`/`SCREENSHOT_DIR`, falls back to the panel Playwright install, and passes 12 checks with Chromium; Worker tests: ALL PASSED.
+- Added `docs/PWA-REVIEW.md` (PWA feasibility review; not implemented, decision D-005).
+- Added `scripts/sync-private-backup.sh`: dry-run source-only staging with a hard secret/sensitive-file scan; `PUSH=1` commits and pushes to the private backup repository. Dry run staged 135 files. No push was made here.
+- Release candidate files: `VERSION` and `panel/package.json` are both `0.1.0`; schema unchanged (versions 1-3).
+- Not verified: Docker build/compose (no Docker in this environment), live provider hosting, real VPS (T-021).
+- Requires owner approval: LICENSE selection, public repo push, separate `vps-hunter` repo, private backup push (or upload of the large/binary files).
+
+---
+
 # Phase 4 — Application completion, packaging and recovery docs — 2026-12-24 (local, unreleased)
 
 - Logs page: pagination with bounded page size (25/50/100, max 100), category filter, date range filter, pager info, empty state for filters. `GET /api/audit` stays backward compatible (`logs` array) and adds `total`, `page`, `pageSize`, `totalPages`, `hasMore`. Filters: `category`, `from`, `to`. No schema change.

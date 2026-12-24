@@ -134,14 +134,14 @@ Statuses: TODO, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, DONE, UNVERIFIED
 
 ## T-019 Playwright UI tests, responsive tests and screenshots
 - Priority: High
-- Status: READY_FOR_REVIEW (runs locally with Chromium system libraries installed; skipped automatically when Chromium cannot start)
+- Status: DONE (ran with Playwright Chromium 161 on 2026-12-24: ui.test.js 14/14, responsive.test.js pass; GitHub Actions still not run)
 - Dependencies: T-010 to T-017
 - Acceptance: automated tests for login, setup, dashboard, navigation, mobile drawer, theme, language, RTL/LTR, validation, modals, empty/error states, responsive layout; isolated local fixture; screenshots with fictional data.
-- Verification: `node --test test/ui.test.js` 12/12 pass; `node --test test/responsive.test.js` passes; `node scripts/screenshots.mjs` writes 14 PNG files in panel/preview/phase2/. GitHub Actions run not executed yet.
+- Verification: `node --test test/ui.test.js` 14/14 pass (new Logs/Backup/About subtests); `node --test test/responsive.test.js` passes at 320-1920px; screenshots script unchanged (14 PNGs already in panel/preview/phase2/). GitHub Actions run not executed yet.
 
 ## T-020 Logs pagination beyond the latest 50 events
 - Priority: P1
-- Status: DONE (local; browser UI test not run here)
+- Status: DONE (local; browser UI test passes in ui.test.js)
 - Dependencies: none
 - Acceptance: add API pagination and filters to GET /api/audit, then add pager, category, date and page-size controls on the Logs page.
 - Verification: `panel/test/audit-backup.test.js` (pagination, categories, date range, legacy list) passes; `ui.test.js` not run here (no Chromium).
@@ -156,7 +156,7 @@ Statuses: TODO, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, DONE, UNVERIFIED
 
 ## T-022 Backup management UI (create/validate from panel)
 - Priority: P1
-- Status: DONE (local; browser UI test not run here)
+- Status: DONE (local; browser UI test passes in ui.test.js)
 - Dependencies: T-005
 - Acceptance: list backups, create a consistent backup with confirmation, validate integrity, protect access, prevent overwriting, show restore guidance.
 - Verification: `panel/test/audit-backup.test.js` backup API test passes.
@@ -169,15 +169,32 @@ Statuses: TODO, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, DONE, UNVERIFIED
 
 ## T-024 PWA support
 - Priority: P3
-- Status: TODO (deferred; see `.project/DECISIONS.md` D-005)
+- Status: BLOCKED (feasibility reviewed in `docs/PWA-REVIEW.md`; not implemented, D-005/D-009)
 
 ## T-025 Finish private backup upload
 - Priority: P0
-- Status: BLOCKED (owner action: upload the 18 missing files or authorize a push)
+- Status: BLOCKED (owner action: upload the 18 missing files and latest changes, or run `PUSH=1 bash scripts/sync-private-backup.sh` with GitHub credentials; dry run staged 135 source files and passed the secret scan)
 
 ## T-026 Public release preparation
 - Priority: P2
-- Status: READY_FOR_REVIEW (docs only; no push)
+- Status: READY_FOR_REVIEW (release candidate 0.1.0 docs ready; no push; LICENSE not chosen)
+
+## T-028 Browser regression, QA and release candidate
+- Priority: P1
+- Status: DONE (local)
+- Details: full panel suite 51/51 pass with Chromium; new `persistence-upgrade.test.js` (restart persistence, rollback with recovery copy, hosting env detection); VPS Hunter browser UI 12/12; `VERSION` = `panel/package.json` = 0.1.0; schema unchanged.
+- Verification: `TEST-REPORT.md`, `.project/TEST-STATUS.md`.
+
+## T-029 VPS Hunter website improvements
+- Priority: P3
+- Status: DONE (source only; `sites-dist/` not rebuilt here)
+- Details: Telegram gate focus/inert/restore; chips initial `aria-pressed`; `scripts/test-terminal-ui.cjs` accepts `CHROMIUM_PATH`/`SCREENSHOT_DIR`, falls back to panel Playwright, closes browser on error, adds gate accessibility test.
+- Verification: `node scripts/test-sites-worker.mjs` ALL PASSED; `node scripts/test-terminal-ui.cjs` 12/12 pass.
+
+## T-030 Private backup sync helper
+- Priority: P0
+- Status: DONE (helper; upload itself remains BLOCKED under T-025)
+- Details: `scripts/sync-private-backup.sh` dry run staged 135 source files and refused no files; `PUSH=1` commits and pushes to the private backup repo. No push made.
 
 ## Phase 2 interaction review summary
 

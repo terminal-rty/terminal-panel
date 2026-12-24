@@ -34,8 +34,15 @@
 - Hosting compatibility table (`docs/HOSTING.md`), release/upgrade/rollback/backup/restore/recovery docs.
 - Docker build and GitHub Actions not run in this environment (no Docker).
 
-## PHASE 5 — Public release and separate VPS Hunter repo — WAITING FOR OWNER
+## PHASE 5 — QA, VPS Hunter polish and release candidate — DONE local 2026-12-24
 
-- Create public release files (README.fa, CONTRIBUTING, templates, LICENSE) and push with owner approval.
-- Create the separate `vps-hunter` repository with owner approval.
-- Optional PWA support (deferred).
+- Browser regression with Chromium: panel 51/51 tests pass (0 skipped); new persistence/rollback/hosting-env tests.
+- VPS Hunter: Telegram gate focus/inert/focus restore and chip `aria-pressed`; browser UI suite 12/12 pass.
+- `docs/PWA-REVIEW.md` (deferred), `scripts/sync-private-backup.sh` (dry run ready).
+- Release candidate 0.1.0 prepared; schema unchanged (1-3).
+
+## PHASE 6 — Public release and separate VPS Hunter repo — WAITING FOR OWNER
+
+- Choose LICENSE; approve public push of the clean release tree.
+- Complete private backup upload (T-025) or push with credentials via the sync script.
+- Create the separate `vps-hunter` repository with owner approval; run `npm run build:sites` before any deploy.

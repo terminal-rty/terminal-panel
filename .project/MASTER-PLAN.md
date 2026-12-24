@@ -39,14 +39,16 @@ All future sessions must read `.project/` before they change code.
 
 1. Foundation and security — DONE (`dev/phase1-foundation`).
 2. UI/UX completion — DONE (`dev/phase2-ui-ux`, HEAD fed4e97).
-3. Source preservation (private backup) — PARTIAL: 78/96 files verified in the private repo; 18 large/binary files need owner upload or authorized push.
-4. Complete existing application — IN PROGRESS: audit pagination/filtering (T-020) and backup management (T-022) are implemented locally.
+3. Source preservation (private backup) — PARTIAL: 78/96 files verified in the private repo; 18 large/binary files plus latest changes need owner upload or an authorized push (`scripts/sync-private-backup.sh` dry-run ready).
+4. Complete existing application — DONE local: audit pagination/filtering (T-020), backup management (T-022), About details (T-027).
 5. Application packaging — docs and compose added; Docker build NOT verified (no Docker here).
-6. Cloud compatibility — documented table; no deployment made.
-7. Updates and recovery — documentation and VERSION added.
-8. VPS Hunter review — structure and docs only; no public repo created.
-9. Testing and reliability — expanded backend tests; browser tests skip without Chromium.
-10. GitHub preparation — documentation and templates only; no push without owner request.
+6. Cloud compatibility — documented table; env detection covered by tests; no deployment or live host test.
+7. Updates and recovery — documentation, VERSION 0.1.0, restart persistence and rollback/recovery tested.
+8. VPS Hunter review — structure, docs and Telegram gate accessibility improvement; no public repo created; no deploy.
+9. Testing and reliability — DONE local: full panel suite 51/51 pass with real Chromium, 0 skipped; VPS Hunter Worker and browser UI tests pass.
+10. GitHub preparation — README/release docs, templates and release-candidate files ready; LICENSE and push await owner approval.
+11. PWA feasibility — reviewed in `docs/PWA-REVIEW.md`; deferred (D-005/D-009), not implemented.
+12. Release candidate — 0.1.0 ready locally; blocked only by Docker verification (T-023), real-VPS (T-021) and owner approvals (LICENSE, push, backup push).
 
 ## Safety limits
 

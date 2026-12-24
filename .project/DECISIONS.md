@@ -40,3 +40,28 @@ independent `vps-hunter` repo. Creating that repo needs owner approval.
 
 Provider compatibility is documented in `docs/HOSTING.md` with honest statuses.
 Nothing was deployed. Docker build is UNVERIFIED (Docker is not available).
+
+## D-008 Browser QA runs with locally extracted Chromium libraries
+
+Playwright Chromium 161 was installed; the sandbox lacks system libraries and fonts, so the required
+Ubuntu 24.04 `.deb` packages and fonts were extracted to `/tmp/syslibs` and loaded through
+`LD_LIBRARY_PATH` and `FONTCONFIG_FILE`. Nothing from `/tmp` is committed. On normal hosts and CI
+(`npx playwright install --with-deps chromium`) the workaround is not needed. Browser tests now run
+for real here (51/51 panel tests pass).
+
+## D-009 PWA stays deferred after feasibility review
+
+`docs/PWA-REVIEW.md` documents the risk (caching authenticated pages/API data, version drift) and a
+safe design if implemented later. No manifest or service worker was added.
+
+## D-010 Private backup helper and upload limit
+
+The connected GitHub integration cannot upload large/binary payloads (fonts, logo, long JS/HTML/CSS).
+`scripts/sync-private-backup.sh` stages tracked source-only files with a sensitive-file/secret scan;
+with `PUSH=1` it commits and pushes from a machine that has GitHub credentials. The script was only
+dry-run here (135 files). The backup repo was not modified in this session.
+
+## D-011 VPS Hunter changes stay source-side; no deploy
+
+The Telegram gate accessibility fix and chip `aria-pressed` defaults are in `app.js`/`index.html`.
+`sites-dist/` must be rebuilt with `npm run build:sites` before any future deploy. No deploy was made.
