@@ -90,7 +90,8 @@ jobs:
 
       - name: Check the image runs as a non-root user
         run: |
-          uid="$(docker run --rm --entrypoint id terminal-panel:ci -u)"
+          # Run through the entrypoint so the actual startup privilege drop is tested.
+          uid="$(docker run --rm terminal-panel:ci id -u)"
           echo "runtime uid: $uid"
           test "$uid" != "0"
 
