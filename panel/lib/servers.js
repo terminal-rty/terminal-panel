@@ -37,6 +37,27 @@ function validatePort(raw) {
   return port;
 }
 
+function validateTransport(raw) {
+  const transport = String(raw === undefined || raw === null || raw === "" ? "ssh" : raw).trim().toLowerCase();
+  if (transport !== "ssh" && transport !== "local") {
+    throw new ServerError(400, "invalid_transport", "نوع اتصال باید ssh یا local باشد.");
+  }
+  return transport;
+}
+
+/** Public hostname used for local-node links when the owner leaves it empty. */
+function localPublicHost(config) {
+  try {
+    if (config && config.publicUrl) {
+      const url = new URL(config.publicUrl);
+      if (url.hostname) return url.hostname.toLowerCase();
+    }
+  } catch {
+    /* fall through */
+  }
+  return "127.0.0.1";
+}
+
 /** Shared server registry. Both AUTO and PRO modes use this same service and data. */
 export class ServerService {
   constructor(db, config, audit) {
@@ -52,7 +73,7 @@ export class ServerService {
   list() {
     const rows = this.db
       .prepare(
-        `SELECT s.id, s.name, s.host, s.ssh_port, s.ssh_user, s.auth_type, s.status,
+        `SELECT s.id, s.name, s.host, s.ssh_port, s.ssh_user, s.auth_type, s.status, s.transport,
                 s.created_at, s.updated_at, s.last_checked_at, s.last_error_code,
                 c.kind AS credential_kind, k.algorithm AS host_key_algorithm, k.fingerprint AS host_key_fingerprint
          FROM servers s
@@ -61,37 +82,43 @@ export class ServerService {
          ORDER BY s.created_at DESC`
       )
       .all();
-    return rows.map((r) => ({
-      id: r.id,
-      name: r.name,
-      host: r.host,
-      sshPort: r.ssh_port,
-      sshUser: r.ssh_user,
-      authType: r.auth_type,
-      status: r.status,
-      hasCredential: Boolean(r.credential_kind),
-      hostKeyFingerprint: r.host_key_fingerprint || null,
-      hostKeyAlgorithm: r.host_key_algorithm || null,
-      lastCheckedAt: r.last_checked_at || null,
-      lastErrorCode: r.last_error_code || null,
-      createdAt: r.created_at,
-      updatedAt: r.updated_at,
-    }));
+    return rows.map((r) => {
+      const transport = r.transport === "local" ? "local" : "ssh";
+      return {
+        id: r.id,
+        name: r.name,
+        host: r.host,
+        transport,
+        sshPort: transport === "local" ? null : r.ssh_port,
+        sshUser: transport === "local" ? null : r.ssh_user,
+        authType: transport === "local" ? null : r.auth_type,
+        status: r.status,
+        hasCredential: Boolean(r.credential_kind),
+        hostKeyFingerprint: r.host_key_fingerprint || null,
+        hostKeyAlgorithm: r.host_key_algorithm || null,
+        lastCheckedAt: r.last_checked_at || null,
+        lastErrorCode: r.last_error_code || null,
+        createdAt: r.created_at,
+        updatedAt: r.updated_at,
+      };
+    });
   }
 
   /** Internal lookup. Throws 404 when the server does not exist. */
   get(serverId) {
     const row = this.db
-      .prepare("SELECT id, name, host, ssh_port, ssh_user, auth_type, status FROM servers WHERE id = ?")
+      .prepare("SELECT id, name, host, ssh_port, ssh_user, auth_type, status, transport FROM servers WHERE id = ?")
       .get(String(serverId || ""));
     if (!row) throw new ServerError(404, "not_found", "سرور پیدا نشد.");
+    const transport = row.transport === "local" ? "local" : "ssh";
     return {
       id: row.id,
       name: row.name,
       host: row.host,
-      sshPort: row.ssh_port,
-      sshUser: row.ssh_user,
-      authType: row.auth_type,
+      transport,
+      sshPort: transport === "local" ? null : row.ssh_port,
+      sshUser: transport === "local" ? null : row.ssh_user,
+      authType: transport === "local" ? null : row.auth_type,
       status: row.status,
     };
   }
@@ -127,20 +154,60 @@ export class ServerService {
   }
 
   create(input, actor, ip) {
-    const name = String((input && input.name) || "").trim();
+    const data = input && typeof input === "object" ? input : {};
+    const name = String(data.name || "").trim();
     if (!name || name.length > NAME_MAX) {
       throw new ServerError(400, "invalid_name", "نام سرور لازم است و حداکثر ۸۰ نویسه است.");
     }
-    const host = validateHost(input && input.host);
-    const sshPort = validatePort(input && input.sshPort);
-    const sshUser = String((input && input.sshUser) || "root").trim();
+    const transport = validateTransport(data.transport);
+    const id = crypto.randomUUID();
+    const now = new Date().toISOString();
+
+    if (transport === "local") {
+      // Local node: no SSH host/port/user/credential is required. The optional host is
+      // the public address clients use in share links (Railway/Lucity domain or TCP proxy host).
+      const hostInput = String(data.host || "").trim();
+      const host = hostInput ? validateHost(hostInput) : localPublicHost(this.config);
+      transaction(this.db, () => {
+        this.db
+          .prepare(
+            "INSERT INTO servers (id, name, host, ssh_port, ssh_user, auth_type, status, transport, created_by, created_at, updated_at) VALUES (?, ?, ?, 22, 'local', 'password', 'pending', 'local', ?, ?, ?)"
+          )
+          .run(id, name, host, actor ? actor.id : null, now, now);
+      });
+      this.audit.log({
+        actor,
+        action: "server.create",
+        targetType: "server",
+        targetId: id,
+        ip,
+        details: { name, host, transport: "local" },
+      });
+      return {
+        id,
+        name,
+        host,
+        transport: "local",
+        sshPort: null,
+        sshUser: null,
+        authType: null,
+        status: "pending",
+        hasCredential: false,
+        createdAt: now,
+        updatedAt: now,
+      };
+    }
+
+    const host = validateHost(data.host);
+    const sshPort = validatePort(data.sshPort);
+    const sshUser = String(data.sshUser || "root").trim();
     if (!SSH_USER_RE.test(sshUser)) throw new ServerError(400, "invalid_user", "نام کاربری SSH درست نیست.");
 
-    const authType = String((input && input.authType) || "password").toLowerCase();
+    const authType = String(data.authType || "password").toLowerCase();
     if (authType !== "password" && authType !== "key") {
       throw new ServerError(400, "invalid_auth_type", "روش ورود باید رمز یا کلید خصوصی باشد.");
     }
-    const secret = typeof (input && input.secret) === "string" ? input.secret : "";
+    const secret = typeof data.secret === "string" ? data.secret : "";
     if (!secret.trim()) {
       throw new ServerError(400, "missing_secret", authType === "key" ? "کلید خصوصی SSH لازم است." : "رمز SSH لازم است.");
     }
@@ -154,15 +221,13 @@ export class ServerService {
       throw new ServerError(400, "invalid_secret", "فرمت کلید خصوصی SSH درست نیست.");
     }
 
-    const id = crypto.randomUUID();
     const kind = authType === "key" ? "private_key" : "password";
-    const now = new Date().toISOString();
     const cipherText = encryptSecret(secret, this.config.masterKey, this.aad(id, kind));
 
     transaction(this.db, () => {
       this.db
         .prepare(
-          "INSERT INTO servers (id, name, host, ssh_port, ssh_user, auth_type, status, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)"
+          "INSERT INTO servers (id, name, host, ssh_port, ssh_user, auth_type, status, transport, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 'pending', 'ssh', ?, ?, ?)"
         )
         .run(id, name, host, sshPort, sshUser, authType, actor ? actor.id : null, now, now);
       this.db
@@ -176,13 +241,14 @@ export class ServerService {
       targetType: "server",
       targetId: id,
       ip,
-      details: { name, host, sshPort, sshUser, authType },
+      details: { name, host, sshPort, sshUser, authType, transport: "ssh" },
     });
 
     return {
       id,
       name,
       host,
+      transport: "ssh",
       sshPort,
       sshUser,
       authType,

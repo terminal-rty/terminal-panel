@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { SshError, SSH_MESSAGES } from "./ssh.js";
+import { ProcessManagerError } from "./process-manager.js";
 import { generateRealityKeys } from "./keys.js";
 
 export const XRAY_VERSION = "v26.11.9";
@@ -38,11 +39,13 @@ export const XRAY_MESSAGES = Object.freeze({
   xray_checksum_failed: "بررسی سلامت فایل دانلودشده Xray ناموفق بود. نصب متوقف شد.",
   xray_install_failed: "دانلود یا نصب Xray روی سرور انجام نشد.",
   xray_not_installed: "Xray روی سرور نصب نیست. اول راه‌اندازی AUTO را اجرا کن.",
+  xray_config_missing: "پیکربندی Xray پیدا نشد.",
   xray_config_invalid: "Xray پیکربندی ساخته‌شده را نپذیرفت.",
   xray_service_failed: "سرویس Xray اجرا نشد. احتمالاً پورت اشغال است یا systemd فعال نیست.",
   xray_preflight_failed: "بررسی اولیه سرور برای نصب Xray ممکن نشد.",
   xray_no_inbounds: "هیچ اتصال فعالی برای این سرور نیست. اول یک اتصال فعال بساز.",
   xray_error: "راه‌اندازی Xray انجام نشد.",
+  local_xray_disabled: "مدیریت Xray محلی غیرفعال است. متغیر TERMINAL_LOCAL_XRAY=1 را روی سرویس تنظیم کن.",
   pro_mode_required: "مدیریت دستی اتصال‌ها فقط در حالت PRO فعال است.",
   inbound_invalid: "اطلاعات اتصال درست نیست.",
   inbound_invalid_tag: "برچسب اتصال باید با حرف یا عدد شروع شود و فقط شامل حرف، عدد، نقطه، خط تیره و زیرخط باشد (حداکثر ۴۸ نویسه).",
@@ -67,6 +70,17 @@ const SCRIPTS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "scr
 const INSTALL_TEMPLATE = fs.readFileSync(path.join(SCRIPTS_DIR, "xray-install.sh"), "utf8");
 const APPLY_TEMPLATE = fs.readFileSync(path.join(SCRIPTS_DIR, "xray-apply.sh"), "utf8");
 const STATS_TEMPLATE = fs.readFileSync(path.join(SCRIPTS_DIR, "xray-stats.sh"), "utf8");
+const INSTALL_LOCAL_TEMPLATE = fs.readFileSync(path.join(SCRIPTS_DIR, "xray-install-local.sh"), "utf8");
+const APPLY_LOCAL_TEMPLATE = fs.readFileSync(path.join(SCRIPTS_DIR, "xray-apply-local.sh"), "utf8");
+const STATS_LOCAL_TEMPLATE = fs.readFileSync(path.join(SCRIPTS_DIR, "xray-stats-local.sh"), "utf8");
+
+function assertSafePath(value, label) {
+  const p = String(value || "");
+  if (!p || p.length > 512 || !/^\/[a-zA-Z0-9_./-]+$/.test(p) || p.includes("..")) {
+    throw new Error("Invalid " + label + " path.");
+  }
+  return p;
+}
 
 /** Map a Linux machine type (uname -m) to the official Xray release asset arch. */
 export function xrayAssetArch(machine) {
@@ -106,6 +120,41 @@ export function statsScript(pattern = XRAY_STATS_PATTERN_ALL) {
   const value = String(pattern ?? "");
   if (!XRAY_STATS_PATTERN_EMAIL_RE.test(value)) throw new Error("Invalid stats pattern.");
   return STATS_TEMPLATE.replaceAll("@@PORT@@", String(XRAY_API_PORT)).replaceAll("@@PATTERN@@", value);
+}
+
+/** Local/PaaS install script (no systemd, writable persistent binary path). */
+export function installLocalScript(version = XRAY_VERSION, arch, binPath) {
+  if (!/^v\d+\.\d+\.\d+$/.test(version)) throw new Error("Invalid Xray version.");
+  if (!/^[a-z0-9-]+$/.test(String(arch || ""))) throw new Error("Invalid Xray arch.");
+  const bin = assertSafePath(binPath, "xray binary");
+  return INSTALL_LOCAL_TEMPLATE.replaceAll("@@VERSION@@", version)
+    .replaceAll("@@ARCH@@", arch)
+    .replaceAll("@@BIN@@", bin);
+}
+
+/** Local/PaaS apply script. ProcessManager restarts the process after TERMINAL_APPLY_OK. */
+export function applyLocalScript(ports, config, binPath, configPath) {
+  const unique = validPortList(ports);
+  const json = JSON.stringify(config);
+  if (typeof json !== "string" || json.includes("\n") || json.includes("TERMINAL_CONFIG_EOF")) {
+    throw new Error("Invalid config JSON.");
+  }
+  const bin = assertSafePath(binPath, "xray binary");
+  const cfg = assertSafePath(configPath, "xray config");
+  return APPLY_LOCAL_TEMPLATE.replaceAll("@@PORTS@@", unique.join(" "))
+    .replaceAll("@@BIN@@", bin)
+    .replaceAll("@@CONFIG_PATH@@", cfg)
+    .replaceAll("@@CONFIG@@", json);
+}
+
+/** Local/PaaS stats script. Pattern is validated before use. */
+export function statsLocalScript(pattern = XRAY_STATS_PATTERN_ALL, binPath) {
+  const value = String(pattern ?? "");
+  if (!XRAY_STATS_PATTERN_EMAIL_RE.test(value)) throw new Error("Invalid stats pattern.");
+  const bin = assertSafePath(binPath, "xray binary");
+  return STATS_LOCAL_TEMPLATE.replaceAll("@@PORT@@", String(XRAY_API_PORT))
+    .replaceAll("@@PATTERN@@", value)
+    .replaceAll("@@BIN@@", bin);
 }
 
 /** Parse `xray api statsquery` output (JSON or text proto) into per-email usage. */
@@ -304,15 +353,60 @@ function failureFromScript(err, fallbackCode) {
 }
 
 /** Xray installation, AUTO setup and PRO config apply. Shared by both modes. */
+function localFailure(err) {
+  const code = err && err.code;
+  if (code === "local_xray_disabled") return failure("local_xray_disabled");
+  if (code === "xray_not_installed") return failure("xray_not_installed");
+  if (code === "xray_config_missing") return failure("xray_config_missing");
+  return failure("xray_service_failed");
+}
+
 export class XrayService {
-  constructor(db, config, audit, servers, ssh, core) {
+  constructor(db, config, audit, servers, runner, core, processManager = null) {
     this.db = db;
     this.config = config;
     this.audit = audit;
     this.servers = servers;
-    this.ssh = ssh;
+    this.runner = runner;
     this.core = core;
+    this.processManager = processManager;
     this.users = null;
+  }
+
+  isLocal(server) {
+    return Boolean(server && server.transport === "local");
+  }
+
+  openSession(serverId, actor, ip) {
+    return this.runner.openSession(serverId, { actor, ip });
+  }
+
+  localConfigPath(serverId) {
+    if (!this.processManager) throw new ProcessManagerError("xray_service_failed", null, { status: 500 });
+    return this.processManager.configPath(serverId);
+  }
+
+  async restartLocalProcess(serverId) {
+    if (!this.processManager) throw new ProcessManagerError("xray_service_failed", null, { status: 500 });
+    return this.processManager.restart(serverId);
+  }
+
+  installScriptFor(server, arch) {
+    return this.isLocal(server)
+      ? installLocalScript(XRAY_VERSION, arch, this.config.localXrayBin)
+      : installScript(XRAY_VERSION, arch);
+  }
+
+  applyScriptFor(server, serverId, ports, config) {
+    return this.isLocal(server)
+      ? applyLocalScript(ports, config, this.config.localXrayBin, this.localConfigPath(serverId))
+      : applyScript(ports, config);
+  }
+
+  statsScriptFor(server, pattern) {
+    return this.isLocal(server)
+      ? statsLocalScript(pattern, this.config.localXrayBin)
+      : statsScript(pattern);
   }
 
   recordFailure(serverId, actor, ip, fail, action = "xray.auto_setup_failed") {
@@ -355,11 +449,13 @@ export class XrayService {
    */
   async autoSetup(serverId, input = {}, actor, ip) {
     const server = this.servers.get(serverId);
+    const local = this.isLocal(server);
     if (this.core.getInboundByServerTag(serverId, AUTO_INBOUND_TAG)) {
       throw new XrayError("xray_already_configured", null, { status: 409 });
     }
     const hasPort = input && input.port !== undefined && input.port !== null && input.port !== "";
-    const port = Number(hasPort ? input.port : DEFAULT_AUTO_PORT);
+    const defaultPort = local ? this.config.localXrayPort : DEFAULT_AUTO_PORT;
+    const port = Number(hasPort ? input.port : defaultPort);
     if (!Number.isInteger(port) || port < 1 || port > 65535) {
       throw new XrayError("xray_invalid_port", null, { status: 400 });
     }
@@ -374,21 +470,24 @@ export class XrayService {
 
     let session;
     try {
-      session = await this.ssh.openSession(serverId, { actor, ip });
+      session = await this.openSession(serverId, actor, ip);
     } catch (err) {
       if (err instanceof SshError && err.status) throw err;
       return this.recordFailure(serverId, actor, ip, failureFromSession(err));
     }
 
     try {
-      // Preflight: root, Linux, supported arch.
-      let uid;
-      try {
-        uid = (await session.exec("id -u")).stdout.trim();
-      } catch (err) {
-        return this.recordFailure(serverId, actor, ip, failureFromScript(err, "xray_preflight_failed"));
+      // Preflight: local hosts run as the container user (no root/systemd check);
+      // remote servers still require root. Both need a supported Linux arch.
+      if (!local) {
+        let uid;
+        try {
+          uid = (await session.exec("id -u")).stdout.trim();
+        } catch (err) {
+          return this.recordFailure(serverId, actor, ip, failureFromScript(err, "xray_preflight_failed"));
+        }
+        if (uid !== "0") return this.recordFailure(serverId, actor, ip, failure("xray_root_required"));
       }
-      if (uid !== "0") return this.recordFailure(serverId, actor, ip, failure("xray_root_required"));
 
       let osName;
       try {
@@ -411,7 +510,7 @@ export class XrayService {
       let installOutput;
       try {
         const result = await session.exec("bash -s", {
-          input: installScript(XRAY_VERSION, assetArch),
+          input: this.installScriptFor(server, assetArch),
           timeoutMs: this.config.xrayInstallTimeoutMs,
         });
         installOutput = result.stdout;
@@ -423,10 +522,10 @@ export class XrayService {
       }
       const installSkipped = installOutput.includes("TERMINAL_INSTALL_SKIPPED=1");
 
-      // Apply the merged config. The AUTO row is saved only after the apply succeeds.
+      // Apply the merged config. The AUTO row is saved only after apply (and local start) succeeds.
       try {
         const result = await session.exec("bash -s", {
-          input: applyScript(merged.ports, merged.config),
+          input: this.applyScriptFor(server, serverId, merged.ports, merged.config),
           timeoutMs: this.config.xrayInstallTimeoutMs,
         });
         if (!result.stdout.includes("TERMINAL_APPLY_OK")) {
@@ -434,6 +533,15 @@ export class XrayService {
         }
       } catch (err) {
         return this.recordFailure(serverId, actor, ip, failureFromScript(err, "xray_error"));
+      }
+
+      if (local) {
+        try {
+          await this.restartLocalProcess(serverId);
+        } catch (err) {
+          const fail = localFailure(err);
+          return this.recordFailure(serverId, actor, ip, fail);
+        }
       }
 
       const inbound = this.core.createInbound(
@@ -464,6 +572,7 @@ export class XrayService {
           inboundId,
           tag: AUTO_INBOUND_TAG,
           installSkipped,
+          transport: local ? "local" : "ssh",
         },
       });
       return { ok: true, version: XRAY_VERSION, installSkipped, inbound, serverName: server.name };
@@ -481,31 +590,34 @@ export class XrayService {
   async applyServerConfig(serverId, actor, ip, options = {}) {
     if (!options.internal && this.core.getMode() !== "pro") throw new XrayError("pro_mode_required", null, { status: 409 });
     const server = this.servers.get(serverId);
+    const local = this.isLocal(server);
     const stats = this.core.serverNeedsStats(serverId);
     const merged = buildMergedXrayConfig(this.enabledInboundInputs(serverId), { stats });
 
     let session;
     try {
-      session = await this.ssh.openSession(serverId, { actor, ip });
+      session = await this.openSession(serverId, actor, ip);
     } catch (err) {
       if (err instanceof SshError && err.status) throw err;
       return this.recordFailure(serverId, actor, ip, failureFromSession(err), "xray.config_apply_failed");
     }
 
     try {
-      let uid;
-      try {
-        uid = (await session.exec("id -u")).stdout.trim();
-      } catch (err) {
-        return this.recordFailure(serverId, actor, ip, failureFromScript(err, "xray_error"), "xray.config_apply_failed");
-      }
-      if (uid !== "0") {
-        return this.recordFailure(serverId, actor, ip, failure("xray_root_required"), "xray.config_apply_failed");
+      if (!local) {
+        let uid;
+        try {
+          uid = (await session.exec("id -u")).stdout.trim();
+        } catch (err) {
+          return this.recordFailure(serverId, actor, ip, failureFromScript(err, "xray_error"), "xray.config_apply_failed");
+        }
+        if (uid !== "0") {
+          return this.recordFailure(serverId, actor, ip, failure("xray_root_required"), "xray.config_apply_failed");
+        }
       }
 
       try {
         const result = await session.exec("bash -s", {
-          input: applyScript(merged.ports, merged.config),
+          input: this.applyScriptFor(server, serverId, merged.ports, merged.config),
           timeoutMs: this.config.xrayInstallTimeoutMs,
         });
         if (!result.stdout.includes("TERMINAL_APPLY_OK")) {
@@ -515,6 +627,14 @@ export class XrayService {
         return this.recordFailure(serverId, actor, ip, failureFromScript(err, "xray_error"), "xray.config_apply_failed");
       }
 
+      if (local) {
+        try {
+          await this.restartLocalProcess(serverId);
+        } catch (err) {
+          return this.recordFailure(serverId, actor, ip, localFailure(err), "xray.config_apply_failed");
+        }
+      }
+
       this.servers.updateCheck(serverId, "online", null);
       this.audit.log({
         actor,
@@ -522,7 +642,12 @@ export class XrayService {
         targetType: "server",
         targetId: serverId,
         ip,
-        details: { ok: true, inboundCount: merged.config.inbounds.length, ports: merged.ports },
+        details: {
+          ok: true,
+          inboundCount: merged.config.inbounds.length,
+          ports: merged.ports,
+          transport: local ? "local" : "ssh",
+        },
       });
       return {
         ok: true,
@@ -543,10 +668,10 @@ export class XrayService {
    * Returns a Map of email -> { up, down } bytes for the delta since the last call.
    */
   async collectUsage(serverId, actor, ip) {
-    const session = await this.ssh.openSession(serverId, { actor, ip });
+    const session = await this.openSession(serverId, actor, ip);
     try {
       const result = await session.exec("bash -s", {
-        input: statsScript(XRAY_STATS_PATTERN_ALL),
+        input: this.statsScriptFor(session.server, XRAY_STATS_PATTERN_ALL),
         timeoutMs: this.config.sshCommandTimeoutMs,
       });
       if (!result.stdout.includes("TERMINAL_STATS_BEGIN")) {
@@ -563,13 +688,13 @@ export class XrayService {
     if (!/^[a-zA-Z0-9_.-]{1,64}$/.test(String(email || ""))) return false;
     let session;
     try {
-      session = await this.ssh.openSession(serverId, { actor, ip });
+      session = await this.openSession(serverId, actor, ip);
     } catch {
       return false;
     }
     try {
       const result = await session.exec("bash -s", {
-        input: statsScript(`user>>>${email}>>>traffic>>>`),
+        input: this.statsScriptFor(session.server, `user>>>${email}>>>traffic>>>`),
         timeoutMs: this.config.sshCommandTimeoutMs,
       });
       return result.stdout.includes("TERMINAL_STATS_BEGIN");

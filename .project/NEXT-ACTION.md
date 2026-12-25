@@ -8,9 +8,13 @@ workflow files and cannot create pull requests (403). Use the connected GitHub a
 ## Next safe steps (no owner permission needed)
 
 1. Check the CI run on `main` after the merge (`51761914862`).
-2. When VPS Hunter changes are deployed: run `npm ci --ignore-scripts` at root, then `npm run build:sites`
+2. `feature/local-xray-host` (T-039) is ready for review locally: backend tests 48/48, `npm test`
+   48 passed / 2 skipped (Chromium unavailable locally). Before any push: review the branch commits,
+   run browser tests with Chromium (`cd panel && npm test` where Chromium is installed, or in CI),
+   then request owner approval to push/open a PR. Live Railway/Lucity deployment needs owner action.
+3. When VPS Hunter changes are deployed: run `npm ci --ignore-scripts` at root, then `npm run build:sites`
    so `sites-dist/` matches updated `app.js`/`index.html` (no deploy without approval).
-3. After any source change: rebuild archives (`bash scripts/build-source-archives.sh`), re-run
+4. After any source change: rebuild archives (`bash scripts/build-source-archives.sh`), re-run
    `bash scripts/verify-standalone.sh`, and re-run `PUSH=1 bash scripts/sync-private-backup.sh`
    (it skips `.github/workflows/`; the workflow file stays in the backup repo through the app).
    CI runs again automatically on the PR after a push (docs-only pushes also re-run it).

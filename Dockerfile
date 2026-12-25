@@ -9,6 +9,12 @@ ENV NODE_ENV=production \
 
 WORKDIR /app
 
+# Tools used by the local Xray installer (TERMINAL_LOCAL_XRAY=1). The runtime
+# user is non-root, so these must be present in the image before startup.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends bash ca-certificates curl unzip \
+    && rm -rf /var/lib/apt/lists/*
+
 # Install only the runtime dependency (ssh2).
 COPY panel/package.json panel/package-lock.json ./panel/
 RUN cd panel && npm ci --omit=dev

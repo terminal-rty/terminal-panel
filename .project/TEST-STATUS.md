@@ -4,6 +4,25 @@ Environment: Node v24.22.1, Linux sandbox. Panel dependencies installed from loc
 Playwright Chromium 161 headless shell with local libraries in `/tmp/syslibs` (`LD_LIBRARY_PATH`)
 and `/tmp/fonts.conf` (not part of the repo). Docker: **not available**.
 
+## 2026-12-25 — Local Xray host branch (`feature/local-xray-host`, local only)
+
+Environment: Node v22.13.1 (`/opt/node/bin`), Linux sandbox, no Docker, no Chromium.
+
+| Check | Result |
+| --- | --- |
+| `NODE_ENV=test node --test test/audit-backup.test.js test/backup.test.js test/local-runner.test.js test/local-xray.test.js test/panel.test.js test/persistence-upgrade.test.js test/process-manager.test.js test/pro.test.js test/setup.test.js test/ssh.test.js test/storage.test.js test/users.test.js test/xray.test.js` | **PASSED**: 48 tests, 48 passed, 0 failed |
+| `cd panel && npm test` | **PASSED with skips**: 50 tests, 48 passed, 2 skipped (`ui.test.js`, `responsive.test.js` skipped because Chromium is not installed), 0 failed |
+| `node --check` for `panel/lib/*.js`, `panel/server.js`, `panel/public/*.js`; `bash -n panel/lib/scripts/xray-*-local.sh` | PASSED |
+| `npx playwright install chromium` | **FAILED**: Chrome download server closed connection (network sandbox); browser tests not run locally |
+| Live Railway/Lucity deployment + TCP Proxy | **Not run** (no account/deploy; owner approval required) |
+| GitHub Actions CI on `feature/local-xray-host` | **Not run** (branch not pushed; owner approval required) |
+| Docker build/compose with new image tools | **Not run** locally (no Docker); CI workflow updated |
+
+Local Xray tests cover: migration v3->v4, local server creation without SSH credentials, local
+`transport` in list/get, LocalRunner allowlist/timeouts/locking, ProcessManager PID/log/detached
+spawn/backoff/reattach/stale PID cleanup, fake-Xray AUTO install/apply/process/stats, PRO apply
+restart, panel restart adoption, disabled mode, script builders without systemd.
+
 ## 2026-12-25 — GitHub Actions (official CI)
 
 | Check | Result |

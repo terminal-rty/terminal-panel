@@ -50,6 +50,19 @@ function positiveInt(value, fallback) {
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : fallback;
 }
 
+function portNumber(value, fallback) {
+  const n = Number(value);
+  return Number.isInteger(n) && n >= 1 && n <= 65535 ? n : fallback;
+}
+
+function boolFlag(value, fallback = false) {
+  if (value === undefined || value === null || value === "") return fallback;
+  const text = String(value).trim().toLowerCase();
+  if (["1", "true", "yes", "on"].includes(text)) return true;
+  if (["0", "false", "no", "off"].includes(text)) return false;
+  return fallback;
+}
+
 function hostList(value) {
   const items = Array.isArray(value) ? value : String(value || "").split(",");
   return items.map((item) => String(item || "").trim()).filter(Boolean);
@@ -141,6 +154,8 @@ export function loadConfig(overrides = {}) {
   const secureEnv = String(env.TERMINAL_SECURE_COOKIES || "").trim();
   const secureCookies = secureEnv !== "" ? secureEnv === "1" : /^https:\/\//i.test(publicUrl);
 
+  const localXrayDir = overrides.localXrayDir || env.TERMINAL_LOCAL_XRAY_DIR || path.join(dataDir, "xray");
+
   return {
     root: ROOT,
     publicDir: path.join(ROOT, "public"),
@@ -162,6 +177,30 @@ export function loadConfig(overrides = {}) {
     sshConnectTimeoutMs: positiveInt(overrides.sshConnectTimeoutMs || env.TERMINAL_SSH_CONNECT_TIMEOUT_MS, 8000),
     sshCommandTimeoutMs: positiveInt(overrides.sshCommandTimeoutMs || env.TERMINAL_SSH_COMMAND_TIMEOUT_MS, 10000),
     sshMaxOutputBytes: positiveInt(overrides.sshMaxOutputBytes || env.TERMINAL_SSH_MAX_OUTPUT_BYTES, 65536),
+    // Local Xray host (PaaS/Railway/Lucity). Disabled by default; opt in with TERMINAL_LOCAL_XRAY=1.
+    localXrayEnabled:
+      overrides.localXrayEnabled !== undefined
+        ? Boolean(overrides.localXrayEnabled)
+        : boolFlag(env.TERMINAL_LOCAL_XRAY, false),
+    localXrayDir,
+    localXrayBin:
+      overrides.localXrayBin || env.TERMINAL_LOCAL_XRAY_BIN || path.join(localXrayDir, "bin", "xray"),
+    localXrayPort: portNumber(
+      overrides.localXrayPort !== undefined ? overrides.localXrayPort : env.TERMINAL_LOCAL_XRAY_PORT,
+      443
+    ),
+    localXrayMaxRestarts: positiveInt(
+      overrides.localXrayMaxRestarts !== undefined ? overrides.localXrayMaxRestarts : env.TERMINAL_LOCAL_XRAY_MAX_RESTARTS,
+      3
+    ),
+    localXrayRestartDelayMs: positiveInt(
+      overrides.localXrayRestartDelayMs !== undefined ? overrides.localXrayRestartDelayMs : env.TERMINAL_LOCAL_XRAY_RESTART_DELAY_MS,
+      1000
+    ),
+    localXrayStartCheckMs: positiveInt(
+      overrides.localXrayStartCheckMs !== undefined ? overrides.localXrayStartCheckMs : env.TERMINAL_LOCAL_XRAY_START_CHECK_MS,
+      150
+    ),
     // Xray install and config apply can take a few minutes on a slow server.
     xrayInstallTimeoutMs: positiveInt(overrides.xrayInstallTimeoutMs || env.TERMINAL_XRAY_INSTALL_TIMEOUT_MS, 180000),
     // Public base URL used to build subscription links. Empty means use the request host.

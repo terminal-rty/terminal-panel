@@ -6,6 +6,9 @@ import { AuditService } from "./audit.js";
 import { AuthService, AuthError } from "./auth.js";
 import { ServerService, ServerError } from "./servers.js";
 import { SshService, SshError } from "./ssh.js";
+import { LocalRunner, LocalRunnerError } from "./local-runner.js";
+import { ProcessManager, ProcessManagerError } from "./process-manager.js";
+import { RunnerService } from "./runner.js";
 import { XrayService, XrayError } from "./xray.js";
 import { TerminalCore } from "./core.js";
 import { UserService, UserError } from "./users.js";
@@ -131,11 +134,24 @@ export function createApp(config) {
   const auth = new AuthService(db, config, audit);
   const servers = new ServerService(db, config, audit);
   const ssh = new SshService(db, config, audit, servers);
+  const localRunner = new LocalRunner(config, servers, audit);
+  const processManager = new ProcessManager(config);
+  const runner = new RunnerService(servers, ssh, localRunner);
   const core = new TerminalCore(db, audit, config);
-  const xray = new XrayService(db, config, audit, servers, ssh, core);
+  const xray = new XrayService(db, config, audit, servers, runner, core, processManager);
   const users = new UserService(db, config, audit, core);
   xray.users = users;
   users.backfill();
+  // Adopt local Xray processes left running by a previous panel run.
+  try {
+    const localIds = servers
+      .list()
+      .filter((server) => server.transport === "local")
+      .map((server) => server.id);
+    if (localIds.length) processManager.reconcile(localIds);
+  } catch (err) {
+    console.error("[panel] local Xray reconcile failed:", err && err.message ? err.message : err);
+  }
   const enforcer = new Enforcer({ users, xray, config, audit });
   enforcer.start();
   const setupToken = config.setupToken || randomToken(24);
@@ -423,7 +439,7 @@ export function createApp(config) {
     if (actionMatch) {
       const body = await readJson(req);
       if (actionMatch[2] === "test") {
-        const result = await ssh.testConnection(actionMatch[1], user, ip);
+        const result = await runner.testConnection(actionMatch[1], user, ip);
         return sendJson(res, 200, result);
       }
       const result = await xray.autoSetup(actionMatch[1], body, user, ip);
@@ -468,7 +484,27 @@ export function createApp(config) {
 
     if (method === "GET" && route === "/api/meta") {
       const unsafeDefaultAdmin = await auth.hasUnsafeDefaultAdmin();
-      return sendJson(res, 200, { version: appVersion, backup: backupSummary(), unsafeDefaultAdmin });
+      const localProcesses = [];
+      for (const server of servers.list()) {
+        if (server.transport !== "local") continue;
+        let state = { running: false, pid: null };
+        try {
+          state = processManager.status(server.id);
+        } catch { /* missing/invalid local directory */ }
+        localProcesses.push({
+          serverId: server.id,
+          name: server.name,
+          running: Boolean(state.running),
+          pid: state.pid || null,
+        });
+      }
+      const localXray = {
+        enabled: Boolean(config.localXrayEnabled),
+        port: config.localXrayPort,
+        binaryInstalled: fs.existsSync(config.localXrayBin),
+        processes: localProcesses,
+      };
+      return sendJson(res, 200, { version: appVersion, backup: backupSummary(), unsafeDefaultAdmin, localXray });
     }
 
     if (method === "GET" && route === "/api/audit") {
@@ -554,11 +590,16 @@ export function createApp(config) {
           err instanceof AuthError ||
           err instanceof ServerError ||
           err instanceof SshError ||
+          err instanceof LocalRunnerError ||
+          err instanceof ProcessManagerError ||
           err instanceof XrayError ||
           err instanceof UserError ||
           err instanceof HttpError
         ) {
-          if ((err instanceof SshError || err instanceof XrayError) && !err.status) {
+          if (
+            (err instanceof SshError || err instanceof LocalRunnerError || err instanceof ProcessManagerError || err instanceof XrayError) &&
+            !err.status
+          ) {
             return sendJson(res, 400, { error: err.code, message: err.message });
           }
           const headers = {};
@@ -618,9 +659,10 @@ export function createApp(config) {
     config,
     setupToken,
     hasOwner: () => auth.hasOwner(),
-    services: { auth, servers, ssh, xray, audit, core, users, enforcer },
+    services: { auth, servers, ssh, localRunner, processManager, runner, xray, audit, core, users, enforcer },
     close: () => {
       enforcer.stop();
+      processManager.close();
       db.close();
     },
   };

@@ -18,7 +18,14 @@ Or with Compose: `docker compose up -d --build` (ports bound to localhost by def
 
 - Base: `node:22-bookworm-slim`.
 - Dependencies: `npm ci --omit=dev` installs only `ssh2`. Playwright is not in the image.
+  The image also installs `bash`, `ca-certificates`, `curl` and `unzip` so the opt-in local
+  Xray installer (`TERMINAL_LOCAL_XRAY=1`) can download and verify the pinned release as the
+  non-root runtime user.
 - Runtime user: the image adds a non-root `node` runtime user and switches to it before start.
+- Local Xray host: disabled by default; set `TERMINAL_LOCAL_XRAY=1` and optionally
+  `TERMINAL_LOCAL_XRAY_PORT` (default `443`). Binary, configs, PID and logs live under
+  `/data/xray` on the mounted volume, and the Xray listener port must be published (for
+  example `-p 443:443/tcp`) or exposed through the provider's TCP proxy. See `docs/HOSTING.md`.
 - Port: `4100`, configurable through `PORT` or `TERMINAL_PORT` at run time.
 - Data directory: `/data` (mode 700), configurable through `TERMINAL_DATA_DIR`.
 - No `VOLUME` instruction (Railway rejects it). Attach a volume in the host settings.
