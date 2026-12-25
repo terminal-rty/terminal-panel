@@ -7,9 +7,12 @@ Live verification (2026-12-25): Railway was tested end-to-end with the panel and
 node (Docker deploy, `/data` volume, HTTPS domain, TCP Proxy, VLESS + REALITY traffic and stats).
 The published Railway template `terminal-panel` was also deployed into a fresh temporary project:
 it created the service, `/data` volume, HTTPS domain, TCP Proxy, service variables and a generated
-44-character base64 master key (32 decoded bytes), built with the root `Dockerfile`, and passed the
-`/login.html` health check. Render, Lucity and Fly.io were not tested live. Pricing and limits
-change; check the provider's current page before you decide.
+44-character base64 master key (32 decoded bytes), built with the root `Dockerfile`, passed the
+`/login.html` health check, and completed the full one-click runtime flow live (owner setup without
+a setup code signed in directly; `Local Node` auto-provisioned with the AUTO inbound and default user
+link; real VLESS + REALITY traffic through the public TCP Proxy returned HTTP 204; second setup was
+rejected). That temporary project was deleted afterward. Render, Lucity and Fly.io were not tested
+live. Pricing and limits change; check the provider's current page before you decide.
 
 What was tested locally (unit test, 2026-12-24): `PORT` is used as the listen port;
 `RAILWAY_PUBLIC_DOMAIN` and `RENDER_EXTERNAL_URL` set the public HTTPS URL (so secure cookies turn on);

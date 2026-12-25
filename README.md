@@ -80,8 +80,8 @@ root is a separate product with its own version (`1.4.0`). There is no local she
 
 ## Limits
 
-- The local Xray node is verified live on Railway; remote VPS Xray install/apply over SSH is tested
-  with a local simulator, not on a real VPS.
+- The local Xray node and full one-click Railway template flow are verified live on Railway; remote
+  VPS Xray install/apply over SSH is tested with a local simulator, not on a real VPS.
 - Docker build and compose startup are verified in GitHub Actions CI and a Railway deployment; Docker
   is not installed in the authoring sandbox.
 - Render, Lucity and Fly.io are documented but were not tested live.

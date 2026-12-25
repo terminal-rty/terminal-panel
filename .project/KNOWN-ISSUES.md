@@ -15,8 +15,8 @@
     without Chromium, but pass in GitHub CI. Live Lucity/Render/Fly.io behavior remains unverified.
     Railway may inject `PORT` equal to the TCP Proxy target port; set `PORT=8080` explicitly for the
     panel HTTP domain (documented in `docs/HOSTING.md` and `docs/CLOUD-HOSTING.fa.md`).
-    Railway template `terminal-panel` is published and its provisioning mechanics verified; full
-    one-click runtime flow on updated `main` is tracked in T-040 until verified live.
+    Railway template `terminal-panel` is published and its full one-click runtime flow was verified
+    live on a fresh temporary Railway project (2026-12-25, PR #8 `bb89287`); the project was deleted.
     `TERMINAL_SETUP_MODE=open` intentionally lets the first visitor claim a fresh deployment, so the
     owner must create the account immediately after deploying; default mode stays `token`.
 2b. Remote SSH script `panel/lib/scripts/xray-apply.sh` (not changed in the local-host task) still
@@ -26,9 +26,9 @@
 3. Docker and GitHub Actions are verified only through CI run `51759877196` (both jobs green). Docker
    is still not installed in the local sandbox (T-023, `docs/CI.md`).
 4. Live provider hosting: Railway panel + local Xray node verified 2026-12-25 on the owner service,
-   and Railway template `terminal-panel` provisioning verified on a temporary project. Render/Lucity/
-   Fly.io remain DOCUMENTED/PARTIALLY_SUPPORTED based on official docs and were not tested live;
-   Railway pricing/sleep/usage limits were not exercised.
+   and the published `terminal-panel` one-click template runtime flow verified on a fresh temporary
+   project (deleted afterward). Render/Lucity/Fly.io remain DOCUMENTED/PARTIALLY_SUPPORTED based on
+   official docs and were not tested live; Railway pricing/sleep/usage limits were not exercised.
 5. No local shell installer script exists; local installs use documented commands/Dockerfile/compose
    (`docs/INSTALLATION.md`). The one-click cloud path is the Railway template button in README/docs.
 6. Restore from a backup is not available in the web UI by design. Use `panel/scripts/restore.mjs` with

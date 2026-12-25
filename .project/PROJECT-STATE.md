@@ -1,6 +1,6 @@
 # PROJECT-STATE — verified checkpoint (2026-12-25, pushed + CI green)
 
-## One-click Railway deploy (T-040, local implementation + template published; live flow pending)
+## One-click Railway deploy (T-040, merged PR #8, CI green, live runtime verified)
 
 - User request: clicking one Railway/providers deploy button, generating/opening the domain, and
   entering the panel without manual Railway/panel/Xray setup.
@@ -9,18 +9,24 @@
   HTTPS domain port `8080`, TCP Proxy `24443`, variables (`PORT=8080`, `TERMINAL_SETUP_MODE=open`,
   `TERMINAL_LOCAL_XRAY=1`, `TERMINAL_LOCAL_XRAY_PORT=24443`, `TERMINAL_LOCAL_XRAY_AUTO=1`), generated
   32-byte base64 `TERMINAL_MASTER_KEY` secret, health check `/login.html`.
-- Template provisioning verified on a fresh temporary Railway project using old `main`; temporary
-  project deleted. No change to the live `cooperative-adventure` service.
-- Code in working branch: opt-in open setup mode (first visitor claims fresh instance, auto-login,
-  permanently closed after owner exists; default `token` unchanged), startup auto-provision of one
-  `Local Node` from Railway TCP Proxy env (or `TERMINAL_LOCAL_PUBLIC_HOST`/`TERMINAL_LOCAL_PUBLIC_PORT`)
-  with one-time settings marker, AUTO setup only while local node has no inbound, authenticated
-  node/user endpoints await `localXrayReady`.
+- Template provisioning verified on a fresh temporary Railway project; temporary project deleted.
+  No change to the live `cooperative-adventure` service.
+- Code merged to `main` via PR #8 (`bb89287`): opt-in open setup mode (first visitor claims fresh
+  instance, auto-login, permanently closed after owner exists; default `token` unchanged), startup
+  auto-provision of one `Local Node` from Railway TCP Proxy env (or
+  `TERMINAL_LOCAL_PUBLIC_HOST`/`TERMINAL_LOCAL_PUBLIC_PORT`) with one-time settings marker, AUTO setup
+  only while local node has no inbound, authenticated node/user endpoints await `localXrayReady`.
+- PR #8 and `main` CI run `51819398534` passed both `Test and build check` (including Chromium
+  UI/responsive) and `Docker build, startup, health and persistence check`.
+- Live one-click runtime verified 2026-12-25 on a fresh temporary Railway project deployed from the
+  published template at `main` `bb89287`: open setup required no code and signed the owner in; one
+  online `Local Node` (`transport=local`) auto-provisioned from the generated TCP Proxy host/public
+  port with AUTO inbound `auto-vless-reality` and a default user link; local Xray process running;
+  real VLESS + REALITY client traffic through TCP Proxy reached `generate_204` (HTTP 204); second
+  setup attempt returned 409 and `needsSetup` became false. Temporary project and generated
+  credential/link/config/log files were deleted; live `cooperative-adventure` untouched.
 - Docs/READMEs/compose updated with deploy button and beginner flow (EN/FA), security warning, and
   provider statuses. Local `npm test`: 53 tests, 51 passed, 2 skipped (no local Chromium), 0 failed.
-- Pending: merge PR, verify CI, then deploy published template into a fresh temporary project and
-  verify full one-click runtime flow (open setup login, Local Node auto-provision/AUTO setup/default
-  user link, VLESS + REALITY traffic over TCP Proxy); delete temp project and update memory.
 
 ## Local host Xray feature (2026-12-25, merged + CI green + live Railway verified)
 
@@ -153,7 +159,8 @@ in `docs/VERSIONING.md`.
   setup, restart persistence, cleanup).
 - T-025 private backup remote: DONE (`78b4611`); local archives remain in `exports/`.
 - LICENSE is MIT (`LICENSE`, owner decision 2026-12-25); separate `vps-hunter` repo not created.
-- Live cloud hosting: Railway panel + local Xray node VERIFIED (2026-12-25, owner service);
-  Render/Lucity/Fly.io remain DOCUMENTED/PARTIALLY_SUPPORTED with no live deployment.
+- Live cloud hosting: Railway panel + local Xray node VERIFIED (2026-12-25, owner service) and
+  full one-click template runtime flow VERIFIED on a fresh temporary Railway project (deleted
+  afterward); Render/Lucity/Fly.io remain DOCUMENTED/PARTIALLY_SUPPORTED with no live deployment.
 - No automated installer or one-command installer exists by design; docs only.
 - PWA deferred (`docs/PWA-REVIEW.md`); VPS Hunter `sites-dist/` not rebuilt.
