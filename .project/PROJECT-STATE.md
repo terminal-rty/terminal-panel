@@ -22,10 +22,18 @@
     (Xray infers format from extension; extensionless `mktemp` failed with exit 23 on real Xray);
     fake Xray test rejects extensionless config; docs explain Railway `PORT`/TCP Proxy port separation
     (set explicit `PORT=8080` so Railway does not move the panel onto the Xray port and cause 502).
-- CI: `TERMINAL panel CI` green on all PR runs: `51796279421`, `51799055919`, `51800539352`
-  (both `Test and build check` including Chromium UI/responsive and `Docker build, startup, health
-  and persistence check`).
-- Live Railway verification (owner account/service, 2026-12-25, deploy of `faaecfc`):
+  - PR #5 (`8da4f39`): docs-only live-verification update; merging to `main` triggered a Railway
+    redeploy and exposed that container replacement killed the detached Xray process. Fixed in PR #6.
+  - PR #6 (`6ccd1b7`): `ProcessManager.reconcileOrStart` adopts live processes or restarts configured
+    local nodes on panel startup from persisted `config.json`; tests cover full container replacement
+    and docs describe auto-restart.
+  - PR #7 (`e2a4930`): fix dashboard user-stats render race (`/api/users` finishing before
+    `/api/dashboard`); main CI run `51803799620` after PR #6 timed out waiting for
+    `#userStatsBody .bar-stack`. PR #7 UI tests passed.
+- CI: `TERMINAL panel CI` green on all PR runs: `51796279421`, `51799055919`, `51800539352`,
+  `51802287271`, `51803375909`, `51804173194` (both `Test and build check` including Chromium
+  UI/responsive and `Docker build, startup, health and persistence check`).
+- Live Railway verification (owner account/service, 2026-12-25, deploy of `faaecfc` and then `6ccd1b7`):
   - Docker deploy SUCCESS; panel HTTPS domain returns 200; `/data` volume persists DB/key/binaries.
   - Env `TERMINAL_LOCAL_XRAY=1`, `TERMINAL_LOCAL_XRAY_PORT=24443`, `PORT=8080`; Railway TCP Proxy
     public endpoint maps to internal port 24443.
@@ -36,10 +44,14 @@
     (HTTP 204), confirming end-to-end data plane.
   - Temporary quota user + PRO mode apply added stats API; real traffic recorded by enforcer
     (`usedBytes > 0`); temp user deleted, default config restored, mode returned to `auto`.
+  - After deploy of PR #6 replaced the container, panel startup automatically restarted local Xray
+    from `/data/xray/<id>/config.json` (running PID 16 in `/api/meta`); VLESS + REALITY through the
+    public TCP Proxy returned HTTP 204 again, confirming recovery without manual Apply/AUTO.
   - Panel login account already existed (`admin`); no credentials were printed or committed.
-- Local verification (Node v22.13.1): `cd panel && npm test` -> 50 tests, 48 passed, 2 skipped
+- Local verification (Node v22.13.1): `cd panel && npm test` -> 51 tests, 49 passed, 2 skipped
   (local Chromium unavailable; browser tests passed in CI), 0 failed; PR #4 targeted
-  `local-xray`/`local-runner` tests 8/8 passed; `node --check` and `bash -n` passed.
+  `local-xray`/`local-runner` tests 8/8 passed; PR #6 targeted `process-manager`/`local-xray` tests
+  8/8 passed; `node --check` and `bash -n` passed.
 - Unverified: live Lucity/Render/Fly.io; Railway free-plan sleep/usage limits and billing behavior
   were not exercised; remote SSH `xray-apply.sh` has the same extensionless-temp pattern as the
   fixed local script and is not touched in this task (see KNOWN-ISSUES).

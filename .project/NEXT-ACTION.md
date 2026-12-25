@@ -1,9 +1,11 @@
 # NEXT-ACTION
 
-Checkpoint: 2026-12-25, PRs #1 (`2ddd96e`), #2 (`3e60cbe`), #3 (`08e534d`), #4 (`faaecfc`) merged
-into `main`; CI runs `51796279421`, `51799055919`, `51800539352` green. T-039 local Xray host merged
-and live-verified on the owner's Railway service (panel HTTPS, `/data` volume, TCP Proxy, VLESS +
-REALITY traffic, quota stats). Do not repeat the deployment in future sessions without owner approval.
+Checkpoint: 2026-12-25, PRs #1 (`2ddd96e`), #2 (`3e60cbe`), #3 (`08e534d`), #4 (`faaecfc`),
+#5 (`8da4f39`), #6 (`6ccd1b7`) and #7 (`e2a4930`) merged into `main`; CI runs `51796279421`,
+`51799055919`, `51800539352`, `51802287271`, `51803375909`, `51804173194` green. T-039 local Xray
+host merged and live-verified on the owner's Railway service (panel HTTPS, `/data` volume, TCP Proxy,
+VLESS + REALITY traffic, quota stats, and automatic Xray restart on panel startup after container
+replacement). Do not repeat the deployment in future sessions without owner approval.
 
 ## Next safe steps (no owner permission needed)
 
