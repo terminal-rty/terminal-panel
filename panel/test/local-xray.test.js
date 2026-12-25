@@ -33,6 +33,7 @@ case "\${1:-}" in
   run)
     if [ "\${2:-}" = "-test" ]; then
       CONFIG="\${4:-}"
+      case "$CONFIG" in *.json) ;; *) exit 23 ;; esac
       [ -n "$CONFIG" ] && [ -s "$CONFIG" ] && grep -q '"inbounds"' "$CONFIG"
       exit $?
     fi
@@ -356,6 +357,7 @@ test("local script builders validate inputs and contain no systemd", () => {
   assert.ok(scripts[0].includes("SHA2-256="));
   assert.ok(scripts[1].includes("terminal-action: apply-xray-config-local"));
   assert.ok(scripts[1].includes("run -test -config"));
+  assert.ok(scripts[1].includes('TMP_CONFIG="$TMP_DIR/config.json"'));
   assert.ok(scripts[1].includes("CONFIG='/data/xray/server-1/config.json'"));
   assert.ok(scripts[2].includes("terminal-action: query-xray-stats-local"));
   assert.ok(scripts[2].includes(`--server="127.0.0.1:${XRAY_API_PORT}"`));

@@ -61,8 +61,13 @@ What changed for local nodes:
 
 1. Deploy the repository with the root `Dockerfile` and attach a Volume mounted at `/data`.
 2. Set service variables: `TERMINAL_MASTER_KEY` (a base64 32-byte secret, kept outside
-   backups), `TERMINAL_LOCAL_XRAY=1`, and if the Xray listener should use a port other than
-   `443`, set `TERMINAL_LOCAL_XRAY_PORT` to that port (for example `24443`).
+   backups), `TERMINAL_LOCAL_XRAY=1`, `PORT=8080` (the panel HTTP port used by the Railway
+   domain), and if the Xray listener should use a port other than `443`, set
+   `TERMINAL_LOCAL_XRAY_PORT` to a different port (for example `24443`).
+   Keep the panel HTTP port and the local Xray port separate: after a TCP Proxy is created,
+   Railway may inject `PORT` equal to the TCP Proxy target port, so set `PORT=8080` explicitly
+   and check that the HTTP domain targets port `8080`. Otherwise the panel listens on the Xray
+   port and the HTTPS domain returns 502.
 3. In Railway Networking, generate a public domain for the panel (HTTPS), then add a
    **TCP Proxy** whose target port is the local Xray listen port (for example `443` or
    `24443`). Note the public TCP domain and port Railway assigns.
