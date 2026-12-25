@@ -1,6 +1,6 @@
 # TEST-STATUS (2026-12-25, CI green on GitHub; local pass from 2026-12-24 below)
 
-## 2026-12-25 — One-click Railway deploy (T-040, code/docs local pass)
+## 2026-12-25 — One-click Railway deploy (T-040, merged PR #8; CI green; live runtime flow verified)
 
 Environment: Node v22.13.1 (`/opt/node/bin`), Linux sandbox, no Docker, no Chromium locally.
 
@@ -11,9 +11,21 @@ Environment: Node v22.13.1 (`/opt/node/bin`), Linux sandbox, no Docker, no Chrom
 | `node --check` on changed `panel/**/*.js` and `git diff --check` | PASSED |
 | Railway template provisioning (old `main`) | **VERIFIED 2026-12-25**: fresh temporary project auto-created service, `/data` volume, HTTPS domain on `8080`, TCP Proxy `24443`, variables, generated 44-char base64 master key (32 decoded bytes), built with root `Dockerfile`, passed `/login.html` health check; project deleted |
 | Published template | Code `terminal-panel`, ID `2228833a-aaf2-4344-b056-1d543114a483`; deploy URL `https://railway.com/new/template/terminal-panel` returns 200 |
-| Template runtime flow on updated `main` (open setup + Local Node auto-provision + real VLESS traffic) | **Not run yet**; pending merge and fresh temporary Railway deploy |
-| GitHub Actions CI on T-040 PR | **Not run yet** |
+| Template runtime flow on updated `main` (open setup + Local Node auto-provision + real VLESS traffic) | **VERIFIED 2026-12-25** on a fresh temporary Railway project deployed from published template `terminal-panel` at `main` `bb89287`; temporary project and generated client files deleted |
+| GitHub Actions CI on PR #8 and `main` | **SUCCESS**: `main` run `51819398534` at `bb89287` passed both `Test and build check` (backend + Chromium UI/responsive) and `Docker build, startup, health and persistence check` |
 | Live Lucity / Render / Fly.io | **Not run** |
+
+Live one-click runtime verification detail (2026-12-25, no credentials/domains recorded): `/login.html`
+returned 200. `/api/setup/status` returned `needsSetup: true`, `setupMode: "open"`,
+`setupRequiresCode: false`. `POST /api/auth/setup` without a setup code returned 201 with
+`authenticated: true` and owner role. `GET /api/servers` returned one online `Local Node`
+(`transport: "local"`) using the generated Railway TCP Proxy host/public port. `GET /api/users`
+returned one enabled default user on inbound `auto-vless-reality` with a `vless://` link, and
+`/api/meta` showed one running local Xray process. A second `POST /api/auth/setup` returned 409 and
+`/api/setup/status` then returned `needsSetup: false`. A real Xray v26.11.9 client using the generated
+link fetched `https://www.gstatic.com/generate_204` through the public TCP Proxy and received HTTP
+204. Temporary Railway project and temporary owner/link/config/log files were removed; the live
+`cooperative-adventure` service was not changed.
 
 Environment: Node v24.22.1, Linux sandbox. Panel dependencies installed from lockfile. Chromium:
 Playwright Chromium 161 headless shell with local libraries in `/tmp/syslibs` (`LD_LIBRARY_PATH`)

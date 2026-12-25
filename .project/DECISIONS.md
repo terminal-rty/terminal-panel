@@ -122,6 +122,8 @@ the panel without handling Railway/provider/panel details. Implemented as:
   or Railway's `RAILWAY_TCP_PROXY_DOMAIN`/`RAILWAY_TCP_PROXY_PORT`, then run AUTO setup only while
   that local node has no inbound. Existing/deleted nodes are not overwritten or recreated.
 - D-007 is superseded only for the verified Railway template; production code deploy is still not
-  automated. Local shell installer remains not implemented (D-013). Live template provisioning was
-  verified on a temporary project; full first-run flow on the updated `main` is verified separately
-  and recorded in `.project/TEST-STATUS.md`.
+  automated. Local shell installer remains not implemented (D-013). Template provisioning and the
+  full first-run flow on `main` (`bb89287`, PR #8) were verified live on fresh temporary Railway
+  projects on 2026-12-25 (open setup without code, Local Node auto-provision/AUTO setup/default user
+  link, real VLESS + REALITY HTTP 204 via TCP Proxy); temporary projects were deleted and the live
+  `cooperative-adventure` service was not changed. Details are recorded in `.project/TEST-STATUS.md`.

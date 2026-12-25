@@ -1,8 +1,9 @@
 # RELEASE-CHECKLIST
 
 Use this before any release of TERMINAL Panel. Do not check an item unless it actually ran.
-Last verified: 2026-12-25, PR #1 merged into `main` (`2ddd96e`), CI run `51761914862` green on `main`,
-private backup at `d5fcc93`, LICENSE MIT added.
+Last verified: 2026-12-25, PR #8 merged into `main` (`bb89287`), CI run `51819398534` green on `main`,
+private backup at `78b4611`, LICENSE MIT added, one-click Railway template `terminal-panel` full
+runtime flow verified live on a fresh temporary project (deleted afterward).
 
 ## Code and data
 
@@ -45,7 +46,9 @@ private backup at `d5fcc93`, LICENSE MIT added.
 - [x] Installer review: repository has no automated installer or one-command install (documented honestly).
 - [x] Hosting docs updated with official provider sources (Railway, Render, Lucity verified; limits/costs);
       Railway panel + local Xray node live-verified 2026-12-25; Railway one-click template `terminal-panel`
-      published and provisioning verified; Render/Lucity remain docs-only.
+      published and full one-click runtime verified live on a fresh temporary project (open setup, auto
+      Local Node/AUTO setup, real VLESS + REALITY HTTP 204 via TCP Proxy; project deleted); Render/Lucity
+      remain docs-only.
 - [x] Acceptance matrix lists every requirement with honest statuses (`docs/ACCEPTANCE-MATRIX.md`).
 
 ## Release
