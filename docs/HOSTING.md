@@ -3,13 +3,15 @@
 Status values: VERIFIED (we ran it), DOCUMENTED (provider docs and our config agree,
 not tested here), PARTIALLY_SUPPORTED, UNSUPPORTED, UNKNOWN.
 
-Nothing in this table was deployed or tested on a live provider in this session.
-Pricing and limits change; check the provider's current page before you decide.
+Live verification (2026-12-25): Railway was tested end-to-end with the panel and the local Xray
+node (Docker deploy, `/data` volume, HTTPS domain, TCP Proxy, VLESS + REALITY traffic and stats).
+Render, Lucity and Fly.io were not tested live. Pricing and limits change; check the provider's
+current page before you decide.
 
 What was tested locally (unit test, 2026-12-24): `PORT` is used as the listen port;
 `RAILWAY_PUBLIC_DOMAIN` and `RENDER_EXTERNAL_URL` set the public HTTPS URL (so secure cookies turn on);
 `TERMINAL_SECURE_COOKIES=0` overrides that. Persistent storage across restart with the file master key
-is verified by the panel test suite. The providers themselves were not contacted.
+is verified by the panel test suite.
 
 ## TERMINAL Panel (Node.js + SQLite, needs persistent disk)
 
@@ -19,7 +21,7 @@ Web dashboards are hosted here. Panel SSH/Xray features target your own VPS, not
 | Provider | Dashboard hosting | Persistent storage | Status | Notes |
 | --- | --- | --- | --- | --- |
 | Docker on your own host | Yes | Named volume `/data` | DOCUMENTED | `docker compose up -d --build`; build itself unverified here. |
-| Railway | Yes, root `Dockerfile` | Volume at `/data` | DOCUMENTED | `RAILWAY_PUBLIC_DOMAIN` is detected. Official docs (2026-12-24): Free plan has $5 monthly usage credit, services sleep when idle, and 1 volume of 0.5 GB; Hobby/Pro are paid (5 GB / 50 GB volumes). Volumes mount at runtime, not build time. See https://docs.railway.com/volumes and https://docs.railway.com/pricing/free-plan. |
+| Railway | Yes, root `Dockerfile` | Volume at `/data` | VERIFIED (2026-12-25, panel + local Xray node) | `RAILWAY_PUBLIC_DOMAIN` is detected. Live test covered Docker deploy, `/data` volume, HTTPS panel domain, TCP Proxy, VLESS + REALITY traffic and quota stats. Official docs (2026-12-24): Free plan has $5 monthly usage credit, services sleep when idle, and 1 volume of 0.5 GB; Hobby/Pro are paid (5 GB / 50 GB volumes). Volumes mount at runtime, not build time. See https://docs.railway.com/volumes and https://docs.railway.com/pricing/free-plan. |
 | Render | Yes, Docker or Node | Persistent disk at `/data` (paid) | PARTIALLY_SUPPORTED | Free web services spin down after 15 minutes idle and have an ephemeral disk. SQLite data is lost on redeploy without a persistent disk. `RENDER_EXTERNAL_URL` is detected. Persistent disks are for paid services only. See https://render.com/docs/disks and https://render.com/docs/free. |
 | Fly.io | Yes, Docker | Volume at `/data` | DOCUMENTED | Needs a volume and `TERMINAL_HOST=0.0.0.0`. |
 | Heroku-style ephemeral hosts | Yes | None | UNSUPPORTED | SQLite and the master key are lost on restart. |
@@ -90,9 +92,10 @@ The internal listener keeps using `TERMINAL_LOCAL_XRAY_PORT`; share links then u
 port automatically (verified by local tests).
 
 Railway's free plan sleep, usage credit and volume limits from the table above still apply.
-Live deployment on Railway was **not** tested in this repository; only local tests with a
-fake Xray binary and script validation were run. Treat Railway/Lucity TCP Proxy behavior as
-provider-side and check current provider docs and pricing before relying on it.
+Live verification on Railway (2026-12-25) confirmed the panel HTTPS domain, `/data` volume,
+local Xray install/apply, TCP Proxy mapping, end-to-end VLESS + REALITY traffic, and quota
+stats recording. Render, Lucity and Fly.io were not tested live; treat their TCP/port mapping
+as provider-side and check current provider docs and pricing before relying on it.
 
 ### Lucity and plain Docker hosts
 

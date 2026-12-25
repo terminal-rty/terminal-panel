@@ -1,36 +1,37 @@
 # NEXT-ACTION
 
-Checkpoint: 2026-12-25, PR #1 merged into `main` (merge commit `2ddd96e`) with owner approval;
-CI runs `51759877196` and `51760999152` green; private backup at `d5fcc93`.
-Fine-grained token `GITHUB_PUSH_TOKEN`: contents write works on both repos; it cannot change
-workflow files and cannot create pull requests (403). Use the connected GitHub app for those.
+Checkpoint: 2026-12-25, PRs #1 (`2ddd96e`), #2 (`3e60cbe`), #3 (`08e534d`), #4 (`faaecfc`) merged
+into `main`; CI runs `51796279421`, `51799055919`, `51800539352` green. T-039 local Xray host merged
+and live-verified on the owner's Railway service (panel HTTPS, `/data` volume, TCP Proxy, VLESS +
+REALITY traffic, quota stats). Do not repeat the deployment in future sessions without owner approval.
 
 ## Next safe steps (no owner permission needed)
 
-1. Check the CI run on `main` after the merge (`51761914862`).
-2. `feature/local-xray-host` (T-039) is ready for review locally: backend tests 48/48, `npm test`
-   48 passed / 2 skipped (Chromium unavailable locally). Before any push: review the branch commits,
-   run browser tests with Chromium (`cd panel && npm test` where Chromium is installed, or in CI),
-   then request owner approval to push/open a PR. Live Railway/Lucity deployment needs owner action.
-3. When VPS Hunter changes are deployed: run `npm ci --ignore-scripts` at root, then `npm run build:sites`
+1. Check CI on `main` after the docs PR merge; keep docs/project memory aligned.
+2. If local Xray or panel code changes again: run `cd panel && npm test`, let CI run browser + Docker
+   checks, and re-verify the live Railway service only with owner approval.
+3. Optional separate review: fix remote SSH `panel/lib/scripts/xray-apply.sh` extensionless temp
+   config (same real-Xray v26.11.9 issue) and verify on a real VPS (T-021).
+4. When VPS Hunter changes are deployed: run `npm ci --ignore-scripts` at root, then `npm run build:sites`
    so `sites-dist/` matches updated `app.js`/`index.html` (no deploy without approval).
-4. After any source change: rebuild archives (`bash scripts/build-source-archives.sh`), re-run
+5. After source changes: rebuild archives (`bash scripts/build-source-archives.sh`), re-run
    `bash scripts/verify-standalone.sh`, and re-run `PUSH=1 bash scripts/sync-private-backup.sh`
-   (it skips `.github/workflows/`; the workflow file stays in the backup repo through the app).
-   CI runs again automatically on the PR after a push (docs-only pushes also re-run it).
+   (it skips `.github/workflows/`; workflow file stays in the backup repo through the app).
 
 ## Needs owner action
 
-2. PR #1 is merged into `main` (owner approved on 2026-12-25); LICENSE is MIT (2026-12-25). Release/tag
-   steps in `docs/RELEASE.md` still need owner action.
-3. Optional: add `Workflows: Read and write` and `Pull requests: Read and write` to the token if
-   future workflow or PR changes should go through git/API instead of the GitHub app.
-4. Provide a test VPS for T-021 if real-server verification is wanted.
-5. Optional: create a test deployment on Railway/Render/Lucity (costs/trial limits apply), then record
-   live results; approve a separate `vps-hunter` repository later (not created).
+1. Railway service: monitor trial/plan/usage/sleep limits and keep `TERMINAL_MASTER_KEY` separate
+   from backups. Panel account `admin` already exists; owner should sign in and copy the default
+   user's VLESS link. For additional users, switch mode to PRO, create users, and click Apply.
+2. Real VPS (T-021) remains optional for SSH/remote verification; provide a test VPS if wanted.
+3. Optional: live-test Render/Lucity/Fly.io and record results; approve a separate `vps-hunter`
+   repository later (not created). Release/tag steps in `docs/RELEASE.md` still need owner action.
+4. LICENSE is MIT (owner approved 2026-12-25).
 
 ## Do not repeat
 
 - Do not redo completed development phases or general audits.
 - Do not claim Docker, GitHub Actions, live hosting or real-VPS behavior passed unless it actually ran.
-- Do not commit `exports/` or archives; do not publish private workspace docs (`.project/`).
+- Do not commit `exports/` or archives; do not publish private workspace docs (`docs/` and `.project/`
+  status files are tracked; never add secrets, panel credentials, VPN links or private keys).
+- Do not re-deploy or modify the live Railway service without owner approval.

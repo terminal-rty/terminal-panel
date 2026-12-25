@@ -4,24 +4,35 @@ Environment: Node v24.22.1, Linux sandbox. Panel dependencies installed from loc
 Playwright Chromium 161 headless shell with local libraries in `/tmp/syslibs` (`LD_LIBRARY_PATH`)
 and `/tmp/fonts.conf` (not part of the repo). Docker: **not available**.
 
-## 2026-12-25 — Local Xray host branch (`feature/local-xray-host`, local only)
+## 2026-12-25 — Local Xray host feature (merged; CI green; live Railway verified)
 
-Environment: Node v22.13.1 (`/opt/node/bin`), Linux sandbox, no Docker, no Chromium.
+Environment: Node v22.13.1 (`/opt/node/bin`), Linux sandbox, no Docker, no Chromium locally.
+Branch `feature/local-xray-host` merged to `main` via PRs #2 (`3e60cbe`), #3 (`08e534d`), #4 (`faaecfc`).
 
 | Check | Result |
 | --- | --- |
 | `NODE_ENV=test node --test test/audit-backup.test.js test/backup.test.js test/local-runner.test.js test/local-xray.test.js test/panel.test.js test/persistence-upgrade.test.js test/process-manager.test.js test/pro.test.js test/setup.test.js test/ssh.test.js test/storage.test.js test/users.test.js test/xray.test.js` | **PASSED**: 48 tests, 48 passed, 0 failed |
-| `cd panel && npm test` | **PASSED with skips**: 50 tests, 48 passed, 2 skipped (`ui.test.js`, `responsive.test.js` skipped because Chromium is not installed), 0 failed |
+| `cd panel && npm test` | **PASSED with skips**: 50 tests, 48 passed, 2 skipped (`ui.test.js`, `responsive.test.js` skipped locally because Chromium is not installed), 0 failed; same command in CI passed with Chromium |
+| PR #4 targeted tests (`local-xray.test.js`, `local-runner.test.js`) | **PASSED**: 8 tests, 8 passed, 0 failed |
 | `node --check` for `panel/lib/*.js`, `panel/server.js`, `panel/public/*.js`; `bash -n panel/lib/scripts/xray-*-local.sh` | PASSED |
-| `npx playwright install chromium` | **FAILED**: Chrome download server closed connection (network sandbox); browser tests not run locally |
-| Live Railway/Lucity deployment + TCP Proxy | **Not run** (no account/deploy; owner approval required) |
-| GitHub Actions CI on `feature/local-xray-host` | **Not run** (branch not pushed; owner approval required) |
-| Docker build/compose with new image tools | **Not run** locally (no Docker); CI workflow updated |
+| `npx playwright install chromium` (local) | **FAILED**: Chrome download server closed connection (network sandbox); browser tests passed in CI instead |
+| GitHub Actions CI on PR #2 (`51796279421`), PR #3 (`51799055919`), PR #4 (`51800539352`) | **SUCCESS** each: `Test and build check` (backend + Chromium UI/responsive) and `Docker build, startup, health and persistence check` both passed |
+| Live Railway deployment (`faaecfc`) + TCP Proxy | **VERIFIED 2026-12-25**: panel HTTPS 200, `/data` volume, local Xray v26.11.9 running, VLESS + REALITY end-to-end HTTP 204 through public proxy, quota stats recorded |
+| Live Lucity / Render / Fly.io deployment | **Not run** (not tested live) |
 
-Local Xray tests cover: migration v3->v4, local server creation without SSH credentials, local
-`transport` in list/get, LocalRunner allowlist/timeouts/locking, ProcessManager PID/log/detached
-spawn/backoff/reattach/stale PID cleanup, fake-Xray AUTO install/apply/process/stats, PRO apply
-restart, panel restart adoption, disabled mode, script builders without systemd.
+Local Xray tests cover: migration v3->v5 (`transport`, `public_port`), local server creation without
+SSH credentials, `transport`/`publicPort` in list/get and validation, public-port link generation,
+LocalRunner allowlist/timeouts/locking, ProcessManager PID/log/detached spawn/backoff/reattach/stale
+PID cleanup/minimal child env, fake-Xray AUTO install/apply/process/stats, PRO apply restart, panel
+restart adoption, disabled mode, script builders without systemd, `.json` temp config validation.
+
+Live Railway verification detail (no credentials/domains recorded): Docker deploy SUCCESS; panel
+domain 200 and `/api/setup/status`; env `PORT=8080`, `TERMINAL_LOCAL_XRAY=1`,
+`TERMINAL_LOCAL_XRAY_PORT=24443`; TCP Proxy public port 32727 -> application port 24443; local server
+created with public proxy host/port; AUTO setup installed Xray v26.11.9; detached process running
+(confirmed via `/api/meta`); real xray client through public TCP proxy fetched `generate_204` -> 204;
+temporary quota user in PRO mode received stats (`usedBytes > 0`), then deleted, config re-applied,
+mode restored to `auto`.
 
 ## 2026-12-25 — GitHub Actions (official CI)
 
@@ -58,7 +69,9 @@ Inside the isolated package `npm test` included:
 - Docker build and compose are verified on GitHub-hosted CI only, not in the local sandbox (no Docker).
 - First CI run on GitHub: green (2026-12-25); docs-only pushes re-run the workflow.
 - Real VPS Xray install/apply and SSH (T-021).
-- Live provider hosting (Railway/Render/Lucity); only env detection unit-tested.
+- Live provider hosting: Railway panel + local Xray node verified 2026-12-25; Render/Lucity/Fly.io
+  remain docs-only/unverified.
+- Remote SSH `xray-apply.sh` extensionless temp config pattern discovered but not changed (out of scope).
 - Private backup archives (`.zip` files) are not uploaded to the backup repo; source files are.
 - VPS Hunter live Tavily search and provider offers; `sites-dist/` not rebuilt after gate fix.
 

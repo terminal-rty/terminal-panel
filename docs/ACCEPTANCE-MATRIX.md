@@ -28,12 +28,13 @@ real server, real browser host or live provider. Documentation alone is not mark
 | Server secrets encrypted at rest (AES-256-GCM), master key separated | VERIFIED | VERIFIED | Losing master key makes credentials unrecoverable by design | Keep key backed up separately |
 | Settings page with real settings; About shows real version, storage, device time zone | VERIFIED | VERIFIED | Time zone follows device; no separate time-zone switch | None |
 | Accessibility (labels, focus management, dialogs, keyboard, touch targets, reduced motion) | VERIFIED | VERIFIED | Automated assertions + earlier manual review | None |
-| Docker image (`Dockerfile`) and `compose.yaml` with persistent volume and health check | IMPLEMENTED_UNVERIFIED | BLOCKED | Docker not installed in authoring environment; static review only | Run `docker build`/compose or CI (T-023) |
-| GitHub Actions CI (deps, backend, Chromium UI, responsive, Docker build, startup, health, restart persistence) | IMPLEMENTED_UNVERIFIED | BLOCKED | Workflow prepared and statically reviewed; never executed on GitHub | Push branch / run workflow after approval (`docs/CI.md`) |
-| Reproducible standalone application package | VERIFIED | VERIFIED | Zip extracted, installed from lockfile, tests and smoke passed in temp folder; Docker image still unverified | None |
+| Docker image (`Dockerfile`) and `compose.yaml` with persistent volume and health check | VERIFIED | VERIFIED | CI Docker job passed (build, non-root entrypoint, compose health, setup, restart persistence); live Railway Docker deploy also passed; Docker not installed in authoring sandbox | Keep CI Docker job green |
+| GitHub Actions CI (deps, backend, Chromium UI, responsive, Docker build, startup, health, restart persistence) | VERIFIED | VERIFIED | Runs `51796279421`, `51799055919`, `51800539352` both jobs green | Keep workflow protected on `main` |
+| Reproducible standalone application package | VERIFIED | VERIFIED | Zip extracted, installed from lockfile, tests and smoke passed in temp folder; Docker image verified separately in CI | None |
 | Installation documentation (environments, prerequisites, config, first-run, storage, restart, backup, update, recovery, troubleshooting) | VERIFIED | VERIFIED | Documentation only | None |
 | Automated installer / one-command installer | NOT_IMPLEMENTED | NOT_IMPLEMENTED | Repository has no installer script or one-command install; only docs and Compose/Dockerfile | None required unless owner wants an installer later |
-| Cloud dashboard compatibility (Railway, Render, Lucity) | PARTIAL | BLOCKED | Documentation only (`docs/HOSTING.md`, `docs/CLOUD-HOSTING.fa.md`); env detection unit-tested; no live host tested, no accounts/deploy | Optional: deploy on own account and record real result |
+| Cloud dashboard compatibility (Railway, Render, Lucity) | PARTIAL | PARTIAL | Railway verified live 2026-12-25 (panel HTTPS, `/data` volume, TCP Proxy, VLESS + REALITY, quota stats); Render/Lucity documentation only | Optional: live-test Render/Lucity on owner account |
+| Local PaaS Xray host (`transport=local`, local process lifecycle, TCP Proxy public port, stats) | VERIFIED | VERIFIED | Local tests/CI + live Railway verification 2026-12-25; Lucity/Render not live-tested; remote SSH `xray-apply.sh` extensionless temp fix is separate (T-021) | None for Railway; optional other-provider verification |
 | Version consistency across two products | VERIFIED | VERIFIED | TERMINAL Panel `0.1.0`; VPS Hunter `1.4.0` (package, lock, changelog aligned) | None |
 | PWA installability and offline support (T-024) | DEFERRED | NOT_IMPLEMENTED | Reviewed in `docs/PWA-REVIEW.md`; deferred to avoid caching auth/private data | Decision needed only after verified release |
 | VPS Hunter search: cache, rate limit, coalescing, timeouts, fallback starters | VERIFIED | VERIFIED | Live Tavily and live provider offers not tested; Worker tests pass | None |
@@ -49,9 +50,9 @@ real server, real browser host or live provider. Documentation alone is not mark
 ## Overall release readiness
 
 - **Local release candidate:** 0.1.0, tests pass locally (panel 51/51, VPS Hunter UI 12/12, Worker tests pass, standalone package verified).
-- **Not production-ready yet.** Critical verification is incomplete:
-  1. Docker image build and compose health/persistence are `BLOCKED` (no Docker here; CI not run).
-  2. Real VPS Xray/SSH behavior is `PARTIAL` (simulator only, T-021).
-  3. Live cloud dashboard hosting is unverified (docs only).
+- **Release candidate with live Railway verification.** Remaining verification gaps:
+  1. Docker build and compose health/persistence are verified by GitHub CI and live Railway deploy (local sandbox still has no Docker).
+  2. Real VPS Xray/SSH behavior is `PARTIAL` (simulator only, T-021); remote `xray-apply.sh` temp-extension fix is separate.
+  3. Railway cloud dashboard + local Xray node verified live 2026-12-25; Render/Lucity remain unverified (docs only).
   4. Private external backup is incomplete until the new archives are uploaded/pushed and verified.
   5. LICENSE is MIT since 2026-12-25; the public release is merged to `main`.

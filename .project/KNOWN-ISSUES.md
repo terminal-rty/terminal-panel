@@ -9,16 +9,21 @@
    workflow file changes and PR creation, or extend the token permissions.
 2. Real VPS behavior (Xray install/apply, SSH) is tested only with the local simulator/fake host.
    Not verified on a real server (T-021).
-2a. Local Xray host feature (`feature/local-xray-host`) is verified locally with a fake Xray binary
-    and unit/integration tests only. Browser UI/responsive tests were not run locally (Chromium
-    download failed), CI on the branch is not run (no push), and live Railway/Lucity deployment plus
-    real TCP Proxy port mapping remain unverified. Local-server links use the internal Xray port;
-    providers that expose a different public TCP port need link port correction or matching mapping.
+2a. Local Xray host feature is merged (PRs #2/#3/#4), CI green, and live-verified on Railway
+    (panel HTTPS, `/data` volume, TCP Proxy, VLESS + REALITY traffic, quota stats). Local browser
+    tests still cannot run in the authoring sandbox without Chromium, but pass in GitHub CI.
+    Live Lucity/Render/Fly.io behavior remains unverified. Railway may inject `PORT` equal to the
+    TCP Proxy target port; set `PORT=8080` explicitly for the panel HTTP domain (documented in
+    `docs/HOSTING.md` and `docs/CLOUD-HOSTING.fa.md`).
+2b. Remote SSH script `panel/lib/scripts/xray-apply.sh` (not changed in the local-host task) still
+    creates an extensionless `mktemp` temp config before `xray run -test`; real Xray v26.11.9 infers
+    config format from the file extension and rejects it. The local script was fixed to use
+    `config.json`; remote script needs a separate reviewed fix and real-VPS verification.
 3. Docker and GitHub Actions are verified only through CI run `51759877196` (both jobs green). Docker
    is still not installed in the local sandbox (T-023, `docs/CI.md`).
-4. Live provider hosting was not tested. `docs/HOSTING.md` and `docs/CLOUD-HOSTING.fa.md` are based on
-   official docs (Railway/Render/Lucity, checked 2026-12-24); env detection has a passing unit test.
-   Lucity identity is now verified (`lucity.cloud`); live support remains DOCUMENTED/PARTIALLY_SUPPORTED.
+4. Live provider hosting: Railway panel + local Xray node verified 2026-12-25 on the owner service.
+   Render/Lucity/Fly.io remain DOCUMENTED/PARTIALLY_SUPPORTED based on official docs and were not
+   tested live; Railway pricing/sleep/usage limits were not exercised.
 5. No automated installer or one-command installer exists. Only documentation, Dockerfile, compose and
    manual commands are provided (`docs/INSTALLATION.md`). This is a limitation, not a hidden feature.
 6. Restore from a backup is not available in the web UI by design. Use `panel/scripts/restore.mjs` with
@@ -36,6 +41,9 @@
 
 ## Closed this pass
 
+- Local Xray host feature (T-039): merged via PRs #2/#3/#4, CI green (test/browser + Docker), live
+  Railway verified including TCP Proxy public-port override (`servers.public_port`, migration v5),
+  `.json` validation temp config, and Railway `PORT`/`TERMINAL_LOCAL_XRAY_PORT` separation docs.
 - Source-only archives now exist with per-file SHA-256 manifests and integrity verification.
 - Free VPS Hunter version aligned to 1.4.0 without downgrade; independent versions documented.
 - Standalone panel package verified from the archive in a temp folder (install, tests, startup,

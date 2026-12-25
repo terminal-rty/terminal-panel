@@ -37,11 +37,11 @@ Priority: P0 data loss, P1 essential, P2 install/usability, P3 improvements, P4 
 ## T-023 — Docker image build verification
 
 - Priority: P2
-- Status: BLOCKED (Docker is not available in this environment; static review done, CI job prepared)
+- Status: DONE (GitHub Actions CI + live Railway Docker deploy; Docker still unavailable in local sandbox)
 - Dependencies: Docker host or CI runner
 - Acceptance: `docker build -t terminal-panel .` succeeds and `GET /login.html` returns 200 in the container.
-- Remaining work: run the build on a machine with Docker or trigger the GitHub Actions workflow after owner push (`docs/CI.md`); verify health, restart and persistence.
-- Verification: build log + health check + CI `docker` job. Static review (2026-12-24): COPY sources exist, non-root user, `/data` volume, port and health path match.
+- Verification: CI runs `51796279421`, `51799055919`, `51800539352`: Docker build, non-root entrypoint, compose health, setup and restart persistence passed; live Railway deploy of `faaecfc` also succeeded with `/data` volume.
+- Remaining work: none for CI/live; local sandbox Docker check remains unavailable (`docs/CI.md`).
 
 ## T-024 — PWA support
 
@@ -150,14 +150,16 @@ Priority: P0 data loss, P1 essential, P2 install/usability, P3 improvements, P4 
 ## T-039 — Local host Xray (PaaS/Railway/Lucity)
 
 - Priority: P1
-- Status: READY_FOR_REVIEW (`feature/local-xray-host`; local tests pass, browser/CI/live deploy not run)
+- Status: DONE (merged to `main`; CI green; live Railway verified 2026-12-25)
 - Description: let the panel host itself be managed as a local Xray node (no SSH/systemd) while keeping remote SSH servers.
 - Acceptance: local server creation without SSH credentials; `transport` in list/get; LocalRunner allowlist/timeouts; ProcessManager with PID/log/backoff/reattach; local install/apply/stats scripts; XrayService session factory; UI local option, badge and process status; Docker volume/env and PaaS docs; tests pass.
-- Completed Phase 1 (commit `c0667c9`): migration v4, ServerService local transport, LocalRunner, `panel/test/local-runner.test.js` (5/5 pass).
-- Completed Phase 2: `panel/lib/process-manager.js`, `panel/lib/runner.js`, local install/apply/stats scripts, XrayService session factory + local flow, app wiring/`/api/meta` local status; `panel/test/process-manager.test.js` (4/4) and `panel/test/local-xray.test.js` (3/3) pass; local test asserts panel restart adoption and PRO apply.
-- Completed Phase 3: local transport UI, local badge, About local process status, fa/en strings, Docker tooling + compose env, `docs/HOSTING.md` (PaaS-as-Xray guide incl. Railway TCP Proxy, volume `/data`, `TERMINAL_MASTER_KEY`), `docs/CLOUD-HOSTING.fa.md`, `docs/CONFIGURATION.md`, `docs/DOCKER.md`, CI test list, UI form subtest added.
-- Verification: `cd panel && npm test` -> 48 passed, 2 skipped (Chromium `ui`/`responsive` not installed locally; download failed), 0 failed; all backend suites 48/48; syntax and `bash -n` checks pass.
-- Remaining/Not run: browser UI + responsive tests locally (requires Chromium), CI on branch (no push), live Railway/Lucity deployment (unverified).
+- Completed Phase 1: migration v4, ServerService local transport, LocalRunner, `panel/test/local-runner.test.js`.
+- Completed Phase 2: `panel/lib/process-manager.js`, `panel/lib/runner.js`, local install/apply/stats scripts, XrayService session factory + local flow, app wiring/`/api/meta` local status; `panel/test/process-manager.test.js` and `panel/test/local-xray.test.js`.
+- Completed Phase 3: local transport UI, local badge, About local process status, fa/en strings, Docker tooling + compose env, `docs/HOSTING.md`, `docs/CLOUD-HOSTING.fa.md`, `docs/CONFIGURATION.md`, `docs/DOCKER.md`, CI test list, UI form subtest.
+- Merged with owner approval: PR #2 (`3e60cbe`, feature + CI non-root fix), PR #3 (`08e534d`, v5 `public_port` override for TCP Proxy external port), PR #4 (`faaecfc`, `.json` temp config validation fix + Railway `PORT` docs). CI runs `51796279421`, `51799055919`, `51800539352` all green (test/browser + Docker).
+- Live Railway verification (`faaecfc`): Docker deploy success; panel HTTPS 200; `/data` volume; env `TERMINAL_LOCAL_XRAY=1`, `TERMINAL_LOCAL_XRAY_PORT=24443`, `PORT=8080`; TCP Proxy mapping public 32727 -> internal 24443; local server added with public host/port; AUTO setup installed Xray v26.11.9 and detached process running; VLESS + REALITY traffic through public proxy returned HTTP 204; quota user stats recorded; temp user removed and mode restored to `auto`.
+- Local verification: `npm test` 48 passed, 2 skipped (Chromium unavailable locally; browser tests passed in CI), 0 failed; targeted PR #4 tests 8/8.
+- Remaining/Not run: live Lucity/Render/Fly.io; Railway billing/sleep behavior unexercised. Remote `panel/lib/scripts/xray-apply.sh` still has extensionless `mktemp` config pattern (pre-existing, out of this task scope; see KNOWN-ISSUES).
 
 ## T-027 — Settings About details (Phase 4C)
 

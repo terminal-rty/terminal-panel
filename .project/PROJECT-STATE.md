@@ -1,32 +1,48 @@
 # PROJECT-STATE — verified checkpoint (2026-12-25, pushed + CI green)
 
-## Local host Xray feature branch (2026-12-25, local only)
+## Local host Xray feature (2026-12-25, merged + CI green + live Railway verified)
 
-- Branch: `feature/local-xray-host` (from `main` @ `0104982`). No push, no deploy.
+- Branch `feature/local-xray-host` (from `main` @ `0104982`) was pushed with owner approval and
+  merged to `main` through PRs #2 (`3e60cbe`), #3 (`08e534d`) and #4 (`faaecfc`), all with green CI.
 - Goal: PaaS (Railway/Lucity) self-hosted local node Xray management next to SSH servers.
-- Phase 1 DONE (commit `c0667c9`): schema migration v4 (`servers.transport` default `ssh` / `local`),
-  `ServerService` local transport without SSH credentials, `LocalRunner` allowlisted local exec,
-  and `panel/test/local-runner.test.js` (migration, local server API, runner, exec limits, env flags).
-  Verification: `NODE_ENV=test node --test test/local-runner.test.js` 5/5 pass.
-- Phase 2 DONE (local commit): `ProcessManager` (PID/log/backoff/reattach/reconcile, detached children),
-  local script templates (`xray-install-local.sh`, `xray-apply-local.sh`, `xray-stats-local.sh`),
-  `RunnerService` SSH/local routing, `XrayService` session factory + local preflight/apply/start/stats,
-  app wiring and `/api/meta` local Xray status; `localXrayBin` now derives from `TERMINAL_LOCAL_XRAY_DIR`.
-  Added `panel/test/process-manager.test.js` (4/4 pass) and `panel/test/local-xray.test.js` (3/3 pass:
-  fake xray binary AUTO install/apply/process/stats, PRO apply, panel restart adoption, disabled mode,
-  script validation).
-- Phase 3 DONE (local commit): UI local transport option hiding SSH fields, optional public host,
-  local badge/chips in server cards, About local Xray status/process rows, fa/en strings, browser UI
-  subtest added; Docker image installs `bash`/`curl`/`unzip`/`ca-certificates`, compose exposes
-  `TERMINAL_LOCAL_XRAY`/`TERMINAL_LOCAL_XRAY_PORT`; docs updated (`docs/HOSTING.md`,
-  `docs/CLOUD-HOSTING.fa.md`, `docs/CONFIGURATION.md`, `docs/DOCKER.md`); CI syntax + test list updated.
-- Verification (local, Node v22.13.1): `cd panel && npm test` -> 50 tests, **48 passed, 2 skipped, 0 failed**
-  (the 2 skips are Chromium `ui.test.js`/`responsive.test.js`; `npx playwright install chromium`
-  failed locally with server connection error). Backend test command including all new local suites
-  passed 48/48. `node --check` for `lib/*.js` and `public/*.js` and `bash -n` for local scripts passed.
-- Not run / unverified: browser UI + responsive tests locally (Chromium download failed), GitHub CI
-  for this branch (no push; owner approval needed), live Railway/Lucity deployment and real TCP Proxy.
-- Status: `READY_FOR_REVIEW` on `feature/local-xray-host`; no push, no deploy.
+- Phase 1: schema migration v4 (`servers.transport` default `ssh` / `local`), `ServerService` local
+  transport without SSH credentials, `LocalRunner` allowlisted local exec; `local-runner.test.js`.
+- Phase 2: `ProcessManager` (PID/log/backoff/reattach/reconcile, detached children, isolated child
+  env + `XRAY_LOCATION_ASSET`), local script templates without systemd, `RunnerService` SSH/local
+  routing, `XrayService` session factory + local preflight/apply/start/stats, `/api/meta` status;
+  `process-manager.test.js` (4/4) and `local-xray.test.js` (3/3).
+- Phase 3: UI local transport option hiding SSH fields, local badge/chips, About local process
+  rows, fa/en strings, UI subtest; Docker image tools (`bash`/`curl`/`unzip`/`ca-certificates`),
+  compose env, docs (`HOSTING`, `CLOUD-HOSTING.fa`, `CONFIGURATION`, `DOCKER`), CI test/syntax list.
+- Follow-up fixes found during live verification:
+  - PR #3 (`08e534d`): migration v5 adds optional `servers.public_port`; local server form/API
+    accepts public TCP Proxy port so VLESS links use the external port while Xray keeps its
+    internal listen port; tests updated.
+  - PR #4 (`faaecfc`): local apply script writes the validation temp config as `config.json`
+    (Xray infers format from extension; extensionless `mktemp` failed with exit 23 on real Xray);
+    fake Xray test rejects extensionless config; docs explain Railway `PORT`/TCP Proxy port separation
+    (set explicit `PORT=8080` so Railway does not move the panel onto the Xray port and cause 502).
+- CI: `TERMINAL panel CI` green on all PR runs: `51796279421`, `51799055919`, `51800539352`
+  (both `Test and build check` including Chromium UI/responsive and `Docker build, startup, health
+  and persistence check`).
+- Live Railway verification (owner account/service, 2026-12-25, deploy of `faaecfc`):
+  - Docker deploy SUCCESS; panel HTTPS domain returns 200; `/data` volume persists DB/key/binaries.
+  - Env `TERMINAL_LOCAL_XRAY=1`, `TERMINAL_LOCAL_XRAY_PORT=24443`, `PORT=8080`; Railway TCP Proxy
+    public endpoint maps to internal port 24443.
+  - Local server "Railway Local" (`transport=local`, TCP Proxy host, public port 32727) created;
+    connection test online; AUTO setup installed Xray v26.11.9, validated config, started detached
+    Xray; local process reported running in `/api/meta`.
+  - Real VLESS + REALITY client over the public TCP Proxy fetched `generate_204` successfully
+    (HTTP 204), confirming end-to-end data plane.
+  - Temporary quota user + PRO mode apply added stats API; real traffic recorded by enforcer
+    (`usedBytes > 0`); temp user deleted, default config restored, mode returned to `auto`.
+  - Panel login account already existed (`admin`); no credentials were printed or committed.
+- Local verification (Node v22.13.1): `cd panel && npm test` -> 50 tests, 48 passed, 2 skipped
+  (local Chromium unavailable; browser tests passed in CI), 0 failed; PR #4 targeted
+  `local-xray`/`local-runner` tests 8/8 passed; `node --check` and `bash -n` passed.
+- Unverified: live Lucity/Render/Fly.io; Railway free-plan sleep/usage limits and billing behavior
+  were not exercised; remote SSH `xray-apply.sh` has the same extensionless-temp pattern as the
+  fixed local script and is not touched in this task (see KNOWN-ISSUES).
 
 ## Repository
 
@@ -103,7 +119,7 @@ in `docs/VERSIONING.md`.
   setup, restart persistence, cleanup).
 - T-025 private backup remote: DONE (`78b4611`); local archives remain in `exports/`.
 - LICENSE is MIT (`LICENSE`, owner decision 2026-12-25); separate `vps-hunter` repo not created.
-- Live cloud hosting (Railway/Render/Lucity): DOCUMENTED/PARTIALLY_SUPPORTED, not VERIFIED; no accounts,
-  purchases or deployments.
+- Live cloud hosting: Railway panel + local Xray node VERIFIED (2026-12-25, owner service);
+  Render/Lucity/Fly.io remain DOCUMENTED/PARTIALLY_SUPPORTED with no live deployment.
 - No automated installer or one-command installer exists by design; docs only.
 - PWA deferred (`docs/PWA-REVIEW.md`); VPS Hunter `sites-dist/` not rebuilt.
