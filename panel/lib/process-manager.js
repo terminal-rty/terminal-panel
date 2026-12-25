@@ -173,13 +173,20 @@ export class ProcessManager {
     this.ensureServerDir(id);
 
     const logFd = fs.openSync(this.logPath(id), "a", 0o600);
+    // Keep panel secrets out of the long-lived child environment and point
+    // Xray at the geoip/geosite assets installed next to the local binary tree.
+    const childEnv = {
+      PATH: process.env.PATH || "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+      LANG: process.env.LANG || "C.UTF-8",
+      XRAY_LOCATION_ASSET: path.join(path.dirname(path.dirname(this.binPath)), "share"),
+    };
     let child;
     try {
       child = this.spawnImpl(this.binPath, ["run", "-config", cfg], {
         cwd: this.serverDir(id),
         detached: true,
         stdio: ["ignore", logFd, logFd],
-        env: process.env,
+        env: childEnv,
         shell: false,
       });
     } catch {

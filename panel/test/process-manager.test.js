@@ -111,6 +111,8 @@ test("ProcessManager starts, writes PID/log files, reuses, restarts and stops", 
   assert.equal(runtime.spawns[0].opts.detached, true);
   assert.equal(runtime.spawns[0].opts.shell, false);
   assert.equal(runtime.spawns[0].opts.cwd, pm.serverDir("local-1"));
+  assert.equal(runtime.spawns[0].opts.env.TERMINAL_MASTER_KEY, undefined);
+  assert.equal(runtime.spawns[0].opts.env.XRAY_LOCATION_ASSET, path.join(config.localXrayDir, "share"));
 
   // Starting a running server reuses the same process.
   const again = await pm.start("local-1");
