@@ -14,17 +14,19 @@ export const OWNER = { username: "owner", password: "correct-horse-battery" };
  */
 export async function startFixture(options = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "terminal-ui-"));
+  const env = {
+    TERMINAL_MASTER_KEY: Buffer.alloc(32, 7).toString("base64"),
+    NODE_ENV: "test",
+  };
+  if (options.setupMode) env.TERMINAL_SETUP_MODE = options.setupMode;
+  if (options.setupMode !== "open") env.TERMINAL_SETUP_TOKEN = SETUP_CODE;
   const config = loadConfig({
     dataDir,
     dbPath: ":memory:",
     port: 0,
     host: "127.0.0.1",
-    setupToken: SETUP_CODE,
-    env: {
-      TERMINAL_MASTER_KEY: Buffer.alloc(32, 7).toString("base64"),
-      TERMINAL_SETUP_TOKEN: SETUP_CODE,
-      NODE_ENV: "test",
-    },
+    setupToken: options.setupMode === "open" ? "" : SETUP_CODE,
+    env,
   });
   const app = createApp(config);
   await new Promise((resolve) => app.server.listen(0, "127.0.0.1", resolve));

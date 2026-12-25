@@ -510,7 +510,8 @@
   /* ---------- Data loaders ---------- */
   async function loadDashboardData() {
     try {
-      const data = await api("/api/dashboard");
+      // One-click cloud deploys may wait while the local node and Xray install.
+      const data = await api("/api/dashboard", { timeoutMs: 240000 });
       state.stats = data.stats || {};
       state.mode = data.mode || "auto";
       state.servers = data.servers || [];
@@ -548,7 +549,7 @@
 
   async function loadMeta() {
     try {
-      const data = await api("/api/meta");
+      const data = await api("/api/meta", { timeoutMs: 240000 });
       state.meta = data;
       delete state.errors.meta;
     } catch (e) {
@@ -561,7 +562,7 @@
 
   async function loadAllUsers() {
     try {
-      const data = await api("/api/users");
+      const data = await api("/api/users", { timeoutMs: 240000 });
       state.usersAll = data.users || [];
       delete state.errors.usersSummary;
     } catch (e) {

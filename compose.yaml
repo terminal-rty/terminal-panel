@@ -35,6 +35,10 @@ services:
       # Local Xray host management is opt-in and stores binaries/configs under /data/xray.
       TERMINAL_LOCAL_XRAY: "${TERMINAL_LOCAL_XRAY:-0}"
       TERMINAL_LOCAL_XRAY_PORT: "${TERMINAL_LOCAL_XRAY_PORT:-443}"
+      TERMINAL_LOCAL_XRAY_AUTO: "${TERMINAL_LOCAL_XRAY_AUTO:-0}"
+      TERMINAL_LOCAL_PUBLIC_HOST: "${TERMINAL_LOCAL_PUBLIC_HOST:-}"
+      TERMINAL_LOCAL_PUBLIC_PORT: "${TERMINAL_LOCAL_PUBLIC_PORT:-}"
+      TERMINAL_SETUP_MODE: "${TERMINAL_SETUP_MODE:-token}"
     volumes:
       - terminal-data:/data
     healthcheck:

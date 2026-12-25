@@ -13,6 +13,23 @@
   const retryBtn = $("authRetry");
 
   let messageKind = "error";
+  let setupRequiresCode = true;
+
+  const SETUP_CODE_NOTICE = "کد راه‌اندازی هنگام شروع پنل در لاگ‌های سرور چاپ می‌شود. اگر متغیر TERMINAL_SETUP_TOKEN تنظیم شده باشد، همان مقدار است.";
+  const SETUP_OPEN_NOTICE = "این نصب آماده یک‌کلیک است. همین حالا نام کاربری و رمز عبور مدیر را انتخاب کن و حساب را بساز.";
+
+  function updateSetupFields() {
+    const codeField = $("setupCodeField");
+    if (codeField) codeField.hidden = !setupRequiresCode;
+    const codeInput = $("setupCode");
+    if (codeInput) {
+      codeInput.required = setupRequiresCode;
+      if (setupRequiresCode) codeInput.setAttribute("aria-required", "true");
+      else codeInput.removeAttribute("aria-required");
+    }
+    const notice = $("setupNotice");
+    if (notice) notice.textContent = t(setupRequiresCode ? SETUP_CODE_NOTICE : SETUP_OPEN_NOTICE);
+  }
 
   function showMessage(text, kind) {
     messageKind = kind || "error";
@@ -97,9 +114,11 @@
     try {
       const status = await request("/api/setup/status");
       if (status.needsSetup) {
+        setupRequiresCode = status.setupRequiresCode !== false;
         setupBox.hidden = false;
-        const code = $("setupCode");
-        if (code) code.focus();
+        updateSetupFields();
+        const focusTarget = setupRequiresCode ? $("setupCode") : $("setupUsername");
+        if (focusTarget) focusTarget.focus();
       } else {
         loginBox.hidden = false;
         const username = $("loginUsername");
@@ -148,19 +167,30 @@
       const codeInput = $("setupCode");
       const usernameInput = $("setupUsername");
       const passwordInput = $("setupPassword");
-      const setupCode = codeInput.value.trim();
+      const setupCode = codeInput ? codeInput.value.trim() : "";
       const username = usernameInput.value.trim();
       const password = passwordInput.value;
-      markInvalid([codeInput, usernameInput, passwordInput]);
-      if (!setupCode || !username || !password) return showMessage("همه فیلدها را پر کن.", "error");
+      const requiredInputs = [usernameInput, passwordInput];
+      if (setupRequiresCode && codeInput) requiredInputs.unshift(codeInput);
+      markInvalid(requiredInputs);
+      if ((setupRequiresCode && !setupCode) || !username || !password) {
+        return showMessage("همه فیلدها را پر کن.", "error");
+      }
       if (password.length < 10) {
         setFieldError(passwordInput, true);
         return showMessage("رمز عبور باید حداقل ۱۰ نویسه باشد.", "error");
       }
       setLoading(setupForm, true);
       try {
-        await request("/api/auth/setup", { method: "POST", body: { setupCode, username, password } });
+        const body = { username, password };
+        if (setupRequiresCode) body.setupCode = setupCode;
+        const result = await request("/api/auth/setup", { method: "POST", body });
         setupForm.reset();
+        if (result && result.authenticated) {
+          showMessage("ورود موفق بود. در حال باز کردن پنل...", "ok");
+          window.location.href = "/";
+          return;
+        }
         setupBox.hidden = true;
         loginBox.hidden = false;
         showMessage("حساب مدیر ساخته شد. حالا وارد شو.", "ok");
@@ -178,6 +208,8 @@
     if (!message.hidden && message.textContent) {
       message.textContent = t(message.textContent);
     }
+    const notice = $("setupNotice");
+    if (notice) notice.textContent = t(setupRequiresCode ? SETUP_CODE_NOTICE : SETUP_OPEN_NOTICE);
     if (loginForm) loginForm.dataset.loadingLabel = t("در حال ورود…");
     if (setupForm) setupForm.dataset.loadingLabel = t("در حال ساخت حساب…");
   });

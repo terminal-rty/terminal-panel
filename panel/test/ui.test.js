@@ -119,6 +119,30 @@ test("ui: login, setup, dashboard, navigation, mobile drawer, themes, languages,
     }
   });
 
+  await t.test("one-click setup: no code field, account creation enters the panel", async () => {
+    const fresh = await startFixture({ setup: false, setupMode: "open" });
+    try {
+      const { context, page, errors } = await newPage({ auth: false });
+      await page.goto(fresh.base + "/login.html");
+      await page.waitForSelector("#setupBox:not([hidden])");
+      assert.equal(await page.locator("#setupCodeField").isHidden(), true);
+      assert.equal(await page.locator("#setupCode").isHidden(), true);
+      assert.match(await page.textContent("#setupNotice"), /یک‌کلیک/);
+      await page.click("#langBtn");
+      await page.waitForFunction(() => document.documentElement.lang === "en");
+      const setupPersian = (await page.locator("#setupBox").innerText()).split("\n").filter((line) => PERSIAN_RE.test(line));
+      assert.deepEqual(setupPersian, [], "Untranslated Persian text on one-click setup screen:");
+      await page.fill("#setupUsername", OWNER.username);
+      await page.fill("#setupPassword", OWNER.password);
+      await Promise.all([page.waitForURL(fresh.base + "/"), page.click("#setupSubmit")]);
+      await page.waitForSelector("#page-dashboard:not([hidden])");
+      assert.deepEqual(errors, []);
+      await context.close();
+    } finally {
+      await fresh.cleanup();
+    }
+  });
+
   await t.test("dashboard: real data cards, storage, backup, no fabricated values", async () => {
     const { context, page, errors } = await newPage();
     await page.goto(base + "/#/dashboard");

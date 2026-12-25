@@ -63,12 +63,12 @@
 
       <div id="setupBox" hidden>
         <h2 class="card-title">راه‌اندازی اولیه</h2>
-        <p class="card-sub">هنوز حسابی وجود ندارد. با کد راه‌اندازی، حساب مدیر اصلی را بساز.</p>
+        <p class="card-sub">هنوز حسابی وجود ندارد. حساب مدیر اصلی را بساز.</p>
         <div class="notice notice-info" role="note">
-          <p>کد راه‌اندازی هنگام شروع پنل در لاگ‌های سرور چاپ می‌شود. اگر متغیر TERMINAL_SETUP_TOKEN تنظیم شده باشد، همان مقدار است.</p>
+          <p id="setupNotice">کد راه‌اندازی هنگام شروع پنل در لاگ‌های سرور چاپ می‌شود. اگر متغیر TERMINAL_SETUP_TOKEN تنظیم شده باشد، همان مقدار است.</p>
         </div>
         <form id="setupForm" class="form" novalidate>
-          <label class="field" for="setupCode">
+          <label class="field" id="setupCodeField" for="setupCode">
             <span class="field-label">کد راه‌اندازی <span class="req" aria-hidden="true">*</span></span>
             <input id="setupCode" class="input-mono" name="setupCode" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" dir="ltr" required aria-required="true" aria-describedby="authMessage" />
           </label>

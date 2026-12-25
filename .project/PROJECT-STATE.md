@@ -1,5 +1,27 @@
 # PROJECT-STATE — verified checkpoint (2026-12-25, pushed + CI green)
 
+## One-click Railway deploy (T-040, local implementation + template published; live flow pending)
+
+- User request: clicking one Railway/providers deploy button, generating/opening the domain, and
+  entering the panel without manual Railway/panel/Xray setup.
+- Published railway.com template `terminal-panel` (ID `2228833a-aaf2-4344-b056-1d543114a483`),
+  source `terminal-rty/terminal-panel` branch `main`, root `Dockerfile`; configures `/data` volume,
+  HTTPS domain port `8080`, TCP Proxy `24443`, variables (`PORT=8080`, `TERMINAL_SETUP_MODE=open`,
+  `TERMINAL_LOCAL_XRAY=1`, `TERMINAL_LOCAL_XRAY_PORT=24443`, `TERMINAL_LOCAL_XRAY_AUTO=1`), generated
+  32-byte base64 `TERMINAL_MASTER_KEY` secret, health check `/login.html`.
+- Template provisioning verified on a fresh temporary Railway project using old `main`; temporary
+  project deleted. No change to the live `cooperative-adventure` service.
+- Code in working branch: opt-in open setup mode (first visitor claims fresh instance, auto-login,
+  permanently closed after owner exists; default `token` unchanged), startup auto-provision of one
+  `Local Node` from Railway TCP Proxy env (or `TERMINAL_LOCAL_PUBLIC_HOST`/`TERMINAL_LOCAL_PUBLIC_PORT`)
+  with one-time settings marker, AUTO setup only while local node has no inbound, authenticated
+  node/user endpoints await `localXrayReady`.
+- Docs/READMEs/compose updated with deploy button and beginner flow (EN/FA), security warning, and
+  provider statuses. Local `npm test`: 53 tests, 51 passed, 2 skipped (no local Chromium), 0 failed.
+- Pending: merge PR, verify CI, then deploy published template into a fresh temporary project and
+  verify full one-click runtime flow (open setup login, Local Node auto-provision/AUTO setup/default
+  user link, VLESS + REALITY traffic over TCP Proxy); delete temp project and update memory.
+
 ## Local host Xray feature (2026-12-25, merged + CI green + live Railway verified)
 
 - Branch `feature/local-xray-host` (from `main` @ `0104982`) was pushed with owner approval and

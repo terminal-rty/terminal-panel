@@ -71,10 +71,14 @@ export class AuthService {
       if (this.hasOwner()) {
         throw new AuthError(409, "already_setup", "حساب مدیر قبلاً ساخته شده است.");
       }
-      const expected = String(this.config.setupToken || "");
-      if (expected.length < 8 || !safeEqual(setupCode || "", expected)) {
-        this.audit.log({ action: "auth.setup_failed", ip: meta.ip, details: { reason: "bad_setup_code" } });
-        throw new AuthError(403, "bad_setup_code", "کد راه‌اندازی درست نیست.");
+      // One-click cloud deploys can explicitly allow claiming the fresh
+      // instance without a setup code. The default mode still requires it.
+      if (this.config.setupMode !== "open") {
+        const expected = String(this.config.setupToken || "");
+        if (expected.length < 8 || !safeEqual(setupCode || "", expected)) {
+          this.audit.log({ action: "auth.setup_failed", ip: meta.ip, details: { reason: "bad_setup_code" } });
+          throw new AuthError(403, "bad_setup_code", "کد راه‌اندازی درست نیست.");
+        }
       }
       this.validateCredentials(username, password);
       const passwordHash = await hashPassword(password);

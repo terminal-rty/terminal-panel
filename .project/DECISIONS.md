@@ -104,3 +104,24 @@ fonts (Vazirmatn, Space Grotesk, Space Mono) are SIL OFL 1.1 and stay under OFL;
 
 The Telegram gate accessibility fix and chip `aria-pressed` defaults are in `app.js`/`index.html`.
 `sites-dist/` must be rebuilt with `npm run build:sites` before any future deploy. No deploy was made.
+
+
+## D-017 One-click Railway template with opt-in open setup (2026-12-25)
+
+User requested one-click PaaS deployment: click a deploy button, generate/open the domain, and enter
+the panel without handling Railway/provider/panel details. Implemented as:
+- Published Railway template `terminal-panel` (code `terminal-panel`, URL
+  `https://railway.com/new/template/terminal-panel`) that provisions service, `/data` volume, HTTPS
+  domain on port `8080`, TCP Proxy on `24443`, environment variables, and an auto-generated 32-byte
+  base64 `TERMINAL_MASTER_KEY`.
+- New opt-in `TERMINAL_SETUP_MODE=open`: only before any owner exists, the first visitor can create
+  the owner account without a setup code and is signed in directly. Default `token` mode and the
+  setup-code check are unchanged; once an owner exists open mode returns `409` permanently.
+- New opt-in `TERMINAL_LOCAL_XRAY_AUTO=1`: on startup, when no local server exists and the one-time
+  marker is absent, create `Local Node` using `TERMINAL_LOCAL_PUBLIC_HOST`/`TERMINAL_LOCAL_PUBLIC_PORT`
+  or Railway's `RAILWAY_TCP_PROXY_DOMAIN`/`RAILWAY_TCP_PROXY_PORT`, then run AUTO setup only while
+  that local node has no inbound. Existing/deleted nodes are not overwritten or recreated.
+- D-007 is superseded only for the verified Railway template; production code deploy is still not
+  automated. Local shell installer remains not implemented (D-013). Live template provisioning was
+  verified on a temporary project; full first-run flow on the updated `main` is verified separately
+  and recorded in `.project/TEST-STATUS.md`.

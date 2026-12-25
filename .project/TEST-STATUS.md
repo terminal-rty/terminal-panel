@@ -1,5 +1,20 @@
 # TEST-STATUS (2026-12-25, CI green on GitHub; local pass from 2026-12-24 below)
 
+## 2026-12-25 — One-click Railway deploy (T-040, code/docs local pass)
+
+Environment: Node v22.13.1 (`/opt/node/bin`), Linux sandbox, no Docker, no Chromium locally.
+
+| Check | Result |
+| --- | --- |
+| `cd panel && npm test` | **PASSED with skips**: 53 tests, 51 passed, 2 skipped (`ui.test.js`, `responsive.test.js` skipped locally because Chromium is not installed), 0 failed |
+| Targeted `NODE_ENV=test node --test test/setup.test.js test/local-xray.test.js test/persistence-upgrade.test.js` after final test/i18n edit | **PASSED**: 11 tests, 11 passed, 0 skipped, 0 failed (includes auto-provision restart and deleted-node marker assertions) |
+| `node --check` on changed `panel/**/*.js` and `git diff --check` | PASSED |
+| Railway template provisioning (old `main`) | **VERIFIED 2026-12-25**: fresh temporary project auto-created service, `/data` volume, HTTPS domain on `8080`, TCP Proxy `24443`, variables, generated 44-char base64 master key (32 decoded bytes), built with root `Dockerfile`, passed `/login.html` health check; project deleted |
+| Published template | Code `terminal-panel`, ID `2228833a-aaf2-4344-b056-1d543114a483`; deploy URL `https://railway.com/new/template/terminal-panel` returns 200 |
+| Template runtime flow on updated `main` (open setup + Local Node auto-provision + real VLESS traffic) | **Not run yet**; pending merge and fresh temporary Railway deploy |
+| GitHub Actions CI on T-040 PR | **Not run yet** |
+| Live Lucity / Render / Fly.io | **Not run** |
+
 Environment: Node v24.22.1, Linux sandbox. Panel dependencies installed from lockfile. Chromium:
 Playwright Chromium 161 headless shell with local libraries in `/tmp/syslibs` (`LD_LIBRARY_PATH`)
 and `/tmp/fonts.conf` (not part of the repo). Docker: **not available**.
