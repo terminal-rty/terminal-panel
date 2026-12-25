@@ -96,10 +96,12 @@ test("migration adds transport to an existing v3 database and keeps old servers 
   const db = openDb(dbPath);
   t.after(() => db.close());
   const version = db.prepare("SELECT MAX(version) AS v FROM schema_migrations").get().v;
-  assert.equal(version, 4);
-  const row = db.prepare("SELECT transport FROM servers WHERE id = 'old-server'").get();
+  assert.equal(version, 5);
+  const row = db.prepare("SELECT transport, public_port FROM servers WHERE id = 'old-server'").get();
   assert.equal(row.transport, "ssh");
+  assert.equal(row.public_port, null);
   assert.throws(() => db.prepare("UPDATE servers SET transport = 'telnet' WHERE id = 'old-server'").run());
+  assert.throws(() => db.prepare("UPDATE servers SET public_port = 0 WHERE id = 'old-server'").run());
 });
 
 test("local server is created without SSH credentials and transport is returned", async (t) => {
@@ -128,11 +130,21 @@ test("local server is created without SSH credentials and transport is returned"
   res = await request("/api/servers", {
     method: "POST",
     cookie,
-    json: { name: "Local with host", transport: "local", host: "203.0.113.44" },
+    json: { name: "Local with host", transport: "local", host: "203.0.113.44", publicPort: 32727 },
   });
   assert.equal(res.status, 201);
   const withHost = (await res.json()).server;
   assert.equal(withHost.host, "203.0.113.44");
+  assert.equal(withHost.publicPort, 32727);
+  assert.equal(app.services.servers.get(withHost.id).publicPort, 32727);
+
+  res = await request("/api/servers", {
+    method: "POST",
+    cookie,
+    json: { name: "Bad port", transport: "local", publicPort: 70000 },
+  });
+  assert.equal(res.status, 400);
+  assert.equal((await res.json()).error, "invalid_public_port");
 
   // Normal SSH servers remain the default.
   res = await request("/api/servers", {
@@ -157,7 +169,10 @@ test("local server is created without SSH credentials and transport is returned"
   const list = (await res.json()).servers;
   assert.equal(list.length, 3);
   assert.ok(list.every((s) => s.transport === "ssh" || s.transport === "local"));
+  assert.equal(list.find((s) => s.id === created.id).publicPort, null);
+  assert.equal(list.find((s) => s.id === withHost.id).publicPort, 32727);
   assert.equal(app.services.servers.get(created.id).transport, "local");
+  assert.equal(app.services.servers.get(created.id).publicPort, null);
 
   // Unknown transport is rejected.
   res = await request("/api/servers", {

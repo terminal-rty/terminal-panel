@@ -68,7 +68,8 @@ What changed for local nodes:
    `24443`). Note the public TCP domain and port Railway assigns.
 4. Open the panel → Servers → Add server → choose **This host (local)**. Leave the optional
    public domain/IP empty to use the panel public hostname, or enter the TCP Proxy domain.
-   No SSH credentials are needed.
+   If the TCP Proxy public port differs from the internal listen port, enter it as the optional
+   **Public port**. No SSH credentials are needed.
 5. Run **AUTO setup** on the local server. The panel installs Xray on `/data`, writes the
    config, starts the detached process and creates the VLESS + REALITY inbound. Add users
    and copy their links.
@@ -79,8 +80,9 @@ What changed for local nodes:
 
 Port note: generated VLESS links use the server public host and the inbound listen port.
 If Railway's TCP Proxy assigns a different external port than the internal listener port,
-use the public proxy port in the client link (or set up the mapping so they match); the
-panel does not currently store a separate public-port override for local servers.
+enter that external port in the optional **Public port** field when adding the local server.
+The internal listener keeps using `TERMINAL_LOCAL_XRAY_PORT`; share links then use the public
+port automatically (verified by local tests).
 
 Railway's free plan sleep, usage credit and volume limits from the table above still apply.
 Live deployment on Railway was **not** tested in this repository; only local tests with a

@@ -25,7 +25,9 @@ Or with Compose: `docker compose up -d --build` (ports bound to localhost by def
 - Local Xray host: disabled by default; set `TERMINAL_LOCAL_XRAY=1` and optionally
   `TERMINAL_LOCAL_XRAY_PORT` (default `443`). Binary, configs, PID and logs live under
   `/data/xray` on the mounted volume, and the Xray listener port must be published (for
-  example `-p 443:443/tcp`) or exposed through the provider's TCP proxy. See `docs/HOSTING.md`.
+  example `-p 443:443/tcp`) or exposed through the provider's TCP proxy. If the public port
+  differs from the internal listener port, set the optional **Public port** field on the local
+  server so generated links use the public port. See `docs/HOSTING.md`.
 - Port: `4100`, configurable through `PORT` or `TERMINAL_PORT` at run time.
 - Data directory: `/data` (mode 700), configurable through `TERMINAL_DATA_DIR`.
 - No `VOLUME` instruction (Railway rejects it). Attach a volume in the host settings.

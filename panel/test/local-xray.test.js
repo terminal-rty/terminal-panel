@@ -159,13 +159,14 @@ test("local AUTO setup installs, applies, starts Xray, collects stats and surviv
   let res = await panel.request("/api/servers", {
     method: "POST",
     cookie,
-    json: { name: "Local Railway", transport: "local" },
+    json: { name: "Local Railway", transport: "local", host: "maglev.proxy.rlwy.net", publicPort: 32727 },
   });
   assert.equal(res.status, 201, await res.clone().text());
   const server = (await res.json()).server;
   assert.equal(server.transport, "local");
   assert.equal(server.hasCredential, false);
-  assert.equal(server.host, "127.0.0.1");
+  assert.equal(server.host, "maglev.proxy.rlwy.net");
+  assert.equal(server.publicPort, 32727);
 
   // Connection test runs locally, not over SSH.
   res = await panel.request(`/api/servers/${server.id}/test`, { method: "POST", cookie, json: {} });
@@ -184,7 +185,8 @@ test("local AUTO setup installs, applies, starts Xray, collects stats and surviv
   assert.equal(body.installSkipped, true);
   assert.equal(body.inbound.tag, AUTO_INBOUND_TAG);
   assert.equal(body.inbound.listenPort, 24443);
-  assert.equal(new URL(body.inbound.link).port, "24443");
+  assert.equal(new URL(body.inbound.link).hostname, "maglev.proxy.rlwy.net");
+  assert.equal(new URL(body.inbound.link).port, "32727");
 
   const pm = panel.app.services.processManager;
   const running = pm.status(server.id);

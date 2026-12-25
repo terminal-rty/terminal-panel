@@ -1463,7 +1463,8 @@
     idBox.appendChild(make("span", "dot " + info.cls));
     const idText = make("div", "item-id-text");
     idText.appendChild(make("span", "item-title", server.name));
-    const host = make("span", "item-sub", local ? server.host : server.host + ":" + server.sshPort);
+    const localAddress = local ? server.host + (server.publicPort ? ":" + server.publicPort : "") : server.host + ":" + server.sshPort;
+    const host = make("span", "item-sub", localAddress);
     host.setAttribute("dir", "ltr");
     idText.appendChild(host);
     idBox.appendChild(idText);
@@ -1943,7 +1944,7 @@
     const serverTransport = $("serverTransport");
     if (serverTransport) serverTransport.addEventListener("change", function () {
       hideFormMessage("serverMessage");
-      clearInvalid(["serverName", "serverHost", "serverPort", "serverUser", "serverSecret", "localHost"]);
+      clearInvalid(["serverName", "serverHost", "serverPort", "serverUser", "serverSecret", "localHost", "localPort"]);
       syncServerTransport();
     });
     syncServerTransport();
@@ -1974,7 +1975,7 @@
         const transport = $("serverTransport") ? $("serverTransport").value : "ssh";
         const local = transport === "local";
         const ids = local
-          ? ["serverName", "localHost"]
+          ? ["serverName", "localHost", "localPort"]
           : ["serverName", "serverHost", "serverPort", "serverUser", "serverSecret"];
         clearInvalid(ids);
         let payload;
@@ -1985,6 +1986,17 @@
           };
           const host = $("localHost") ? $("localHost").value.trim() : "";
           if (host) payload.host = host;
+          const localPortRaw = $("localPort") ? $("localPort").value.trim() : "";
+          if (localPortRaw) {
+            const publicPort = Number(localPortRaw);
+            if (!Number.isInteger(publicPort) || publicPort < 1 || publicPort > 65535) {
+              const el = $("localPort");
+              if (el) el.setAttribute("aria-invalid", "true");
+              showFormMessage("serverMessage", "پورت عمومی باید عددی بین ۱ تا ۶۵۵۳۵ باشد.", "error");
+              return;
+            }
+            payload.publicPort = publicPort;
+          }
           if (!payload.name) {
             markFields(["serverName"], true);
             showFormMessage("serverMessage", "نام سرور لازم است و حداکثر ۸۰ نویسه است.", "error");

@@ -135,6 +135,16 @@ const MIGRATIONS = [
         CHECK (transport IN ('ssh', 'local'));
     `,
   },
+  {
+    version: 5,
+    name: "local_public_port",
+    sql: `
+      -- Optional public port for local/PaaS nodes behind a TCP proxy whose external
+      -- port differs from the internal Xray listen port.
+      ALTER TABLE servers ADD COLUMN public_port INTEGER
+        CHECK (public_port IS NULL OR public_port BETWEEN 1 AND 65535);
+    `,
+  },
 ];
 
 export function openDb(dbPath) {

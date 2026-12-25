@@ -37,6 +37,15 @@ function validatePort(raw) {
   return port;
 }
 
+function validatePublicPort(raw) {
+  if (raw === undefined || raw === null || String(raw).trim() === "") return null;
+  const port = Number(raw);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new ServerError(400, "invalid_public_port", "پورت عمومی باید عددی بین ۱ تا ۶۵۵۳۵ باشد.");
+  }
+  return port;
+}
+
 function validateTransport(raw) {
   const transport = String(raw === undefined || raw === null || raw === "" ? "ssh" : raw).trim().toLowerCase();
   if (transport !== "ssh" && transport !== "local") {
@@ -73,7 +82,7 @@ export class ServerService {
   list() {
     const rows = this.db
       .prepare(
-        `SELECT s.id, s.name, s.host, s.ssh_port, s.ssh_user, s.auth_type, s.status, s.transport,
+        `SELECT s.id, s.name, s.host, s.public_port, s.ssh_port, s.ssh_user, s.auth_type, s.status, s.transport,
                 s.created_at, s.updated_at, s.last_checked_at, s.last_error_code,
                 c.kind AS credential_kind, k.algorithm AS host_key_algorithm, k.fingerprint AS host_key_fingerprint
          FROM servers s
@@ -89,6 +98,7 @@ export class ServerService {
         name: r.name,
         host: r.host,
         transport,
+        publicPort: transport === "local" ? (r.public_port || null) : null,
         sshPort: transport === "local" ? null : r.ssh_port,
         sshUser: transport === "local" ? null : r.ssh_user,
         authType: transport === "local" ? null : r.auth_type,
@@ -107,7 +117,7 @@ export class ServerService {
   /** Internal lookup. Throws 404 when the server does not exist. */
   get(serverId) {
     const row = this.db
-      .prepare("SELECT id, name, host, ssh_port, ssh_user, auth_type, status, transport FROM servers WHERE id = ?")
+      .prepare("SELECT id, name, host, public_port, ssh_port, ssh_user, auth_type, status, transport FROM servers WHERE id = ?")
       .get(String(serverId || ""));
     if (!row) throw new ServerError(404, "not_found", "سرور پیدا نشد.");
     const transport = row.transport === "local" ? "local" : "ssh";
@@ -116,6 +126,7 @@ export class ServerService {
       name: row.name,
       host: row.host,
       transport,
+      publicPort: transport === "local" ? (row.public_port || null) : null,
       sshPort: transport === "local" ? null : row.ssh_port,
       sshUser: transport === "local" ? null : row.ssh_user,
       authType: transport === "local" ? null : row.auth_type,
@@ -168,12 +179,13 @@ export class ServerService {
       // the public address clients use in share links (Railway/Lucity domain or TCP proxy host).
       const hostInput = String(data.host || "").trim();
       const host = hostInput ? validateHost(hostInput) : localPublicHost(this.config);
+      const publicPort = validatePublicPort(data.publicPort);
       transaction(this.db, () => {
         this.db
           .prepare(
-            "INSERT INTO servers (id, name, host, ssh_port, ssh_user, auth_type, status, transport, created_by, created_at, updated_at) VALUES (?, ?, ?, 22, 'local', 'password', 'pending', 'local', ?, ?, ?)"
+            "INSERT INTO servers (id, name, host, public_port, ssh_port, ssh_user, auth_type, status, transport, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, 22, 'local', 'password', 'pending', 'local', ?, ?, ?)"
           )
-          .run(id, name, host, actor ? actor.id : null, now, now);
+          .run(id, name, host, publicPort, actor ? actor.id : null, now, now);
       });
       this.audit.log({
         actor,
@@ -181,13 +193,14 @@ export class ServerService {
         targetType: "server",
         targetId: id,
         ip,
-        details: { name, host, transport: "local" },
+        details: { name, host, publicPort, transport: "local" },
       });
       return {
         id,
         name,
         host,
         transport: "local",
+        publicPort,
         sshPort: null,
         sshUser: null,
         authType: null,
