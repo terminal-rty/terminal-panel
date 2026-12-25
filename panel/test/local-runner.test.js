@@ -327,6 +327,11 @@ test("config parses local Xray flags and default port", (t) => {
   assert.equal(on.localXrayEnabled, true);
   assert.equal(on.localXrayPort, 24443);
 
+  const customDir = path.join(dataDir, "custom-xray");
+  const custom = loadConfig({ env: { ...base, TERMINAL_LOCAL_XRAY_DIR: customDir } });
+  assert.equal(custom.localXrayDir, customDir);
+  assert.equal(custom.localXrayBin, path.join(customDir, "bin", "xray"));
+
   const invalidPort = loadConfig({ env: { ...base, TERMINAL_LOCAL_XRAY_PORT: "70000" } });
   assert.equal(invalidPort.localXrayPort, 443);
 });

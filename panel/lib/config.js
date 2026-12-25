@@ -154,6 +154,8 @@ export function loadConfig(overrides = {}) {
   const secureEnv = String(env.TERMINAL_SECURE_COOKIES || "").trim();
   const secureCookies = secureEnv !== "" ? secureEnv === "1" : /^https:\/\//i.test(publicUrl);
 
+  const localXrayDir = overrides.localXrayDir || env.TERMINAL_LOCAL_XRAY_DIR || path.join(dataDir, "xray");
+
   return {
     root: ROOT,
     publicDir: path.join(ROOT, "public"),
@@ -180,10 +182,9 @@ export function loadConfig(overrides = {}) {
       overrides.localXrayEnabled !== undefined
         ? Boolean(overrides.localXrayEnabled)
         : boolFlag(env.TERMINAL_LOCAL_XRAY, false),
-    localXrayDir:
-      overrides.localXrayDir || env.TERMINAL_LOCAL_XRAY_DIR || path.join(dataDir, "xray"),
+    localXrayDir,
     localXrayBin:
-      overrides.localXrayBin || env.TERMINAL_LOCAL_XRAY_BIN || path.join(dataDir, "xray", "bin", "xray"),
+      overrides.localXrayBin || env.TERMINAL_LOCAL_XRAY_BIN || path.join(localXrayDir, "bin", "xray"),
     localXrayPort: portNumber(
       overrides.localXrayPort !== undefined ? overrides.localXrayPort : env.TERMINAL_LOCAL_XRAY_PORT,
       443
