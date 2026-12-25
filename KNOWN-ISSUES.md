@@ -3,8 +3,8 @@
 The full project-memory list is in `.project/KNOWN-ISSUES.md`. This file is the short public view.
 
 - Real VPS behavior (SSH, Xray install and apply) is tested only with a local simulator.
-- Docker image build and GitHub Actions were not executed in the authoring environment (no Docker); the CI workflow is prepared but UNVERIFIED until it runs (`docs/CI.md`).
-- There is no automated installer or one-command installer; installation uses documentation, Dockerfile, Compose or manual Node commands (`docs/INSTALLATION.md`).
+- Linux VPS installer `install.sh` exists and passes local test-root/fake-Docker checks (including a full test-root install from the live GitHub source archive with real Node 22.13.1 download). Real systemd service startup on a VPS, real Docker-mode install and the new CI installer steps are not yet verified; the raw GitHub install URL works only after merge to `main`.
+- Docker image build and GitHub Actions are verified on GitHub CI (runs `51759877196` and `51819398534`); the local authoring sandbox has no Docker. New installer CI steps are pending push/run (`docs/CI.md`).
 - The external private backup repository is still incomplete; verified source-only archives exist locally in `exports/` and need owner upload/push and independent verification.
 - Browser UI and responsive tests pass with Chromium; on a machine without Playwright Chromium they skip automatically.
 - Restore over a live database is not available in the web UI by design. Use `panel/scripts/restore.mjs` with the panel stopped.

@@ -4,6 +4,23 @@
 
 **وضعیت کلی: Railway به‌صورت زنده تست و تأیید شد (2026-12-25؛ پنل، ولوم `/data`، دامنه HTTPS، TCP Proxy، اتصال VLESS + REALITY و ثبت آمار مصرف). قالب یک‌کلیکی Railway هم منتشر شد و علاوه بر ساخت خودکار سرویس، ولوم، دامنه، TCP Proxy، متغیرها و کلید اصلی، جریان کامل یک‌کلیکی روی یک پروژه تازه تأیید شد: ساخت مدیر بدون کد راه‌اندازی، ساخت خودکار `Local Node` و اینباند AUTO، لینک کاربر پیش‌فرض و ترافیک واقعی VLESS + REALITY با پاسخ HTTP 204. پروژه موقت بعد از تست حذف شد. Render و Lucity فقط بر اساس مستندات بررسی شده‌اند و هنوز روی حساب واقعی تست نشده‌اند.**
 
+## اگر VPS لینوکسی داری (نصب یک‌دستوری)
+
+اگر به‌جای سرویس ابری، یک VPS لینوکسی داری، از `install.sh` استفاده کن. این اسکریپت Node.js ثابت و سرویس systemd (یا Docker) را نصب می‌کند، فایل محرمانه `/etc/terminal-panel/terminal-panel.env` با کلید اصلی تصادفی و حالت امن `token` می‌سازد و گره محلی Xray را خودکار فعال می‌کند:
+
+```
+curl -fsSL https://raw.githubusercontent.com/terminal-rty/terminal-panel/main/install.sh -o install.sh
+less install.sh
+sudo bash install.sh --public-host YOUR_SERVER_IP
+```
+
+یا شکل یک‌خطی بعد از بررسی:
+```
+curl -fsSL https://raw.githubusercontent.com/terminal-rty/terminal-panel/main/install.sh | sudo bash -s -- --public-host YOUR_SERVER_IP
+```
+
+فایروال را خود اسکریپت تغییر نمی‌دهد؛ پورت TCP `4100` (پنل) و `24443` (VLESS + REALITY) را در فایروال VPS و پنل سرویس‌دهنده باز کن. برای استفاده روی اینترنت، پنل را پشت HTTPS بگذار (`--bind 127.0.0.1 --public-url https://panel.example.com`). کد راه‌اندازی یک‌بارمصرف در لاگ سرویس چاپ می‌شود (`journalctl -u terminal-panel -n 100 --no-pager` یا `docker logs terminal-panel`)؛ با آن حساب مدیر را با رمز قوی خودت بساز. راهنمای کامل: [docs/INSTALLATION.md](INSTALLATION.md) و خلاصه فارسی در [README.fa.md](../README.fa.md). اجرای واقعی روی VPS و مسیر Docker هنوز در این محیط تأیید نشده است؛ تست‌های محلی اسکریپت در `scripts/test-install.sh` هستند.
+
 ## دیپلوی یک‌کلیکی روی Railway (ساده‌ترین راه)
 
 [![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/new/template/terminal-panel?utm_medium=integration&utm_source=button&utm_campaign=generic)

@@ -1,5 +1,22 @@
 # TEST-STATUS (2026-12-25, CI green on GitHub; local pass from 2026-12-24 below)
 
+## 2026-12-25 — Linux VPS installer (T-041, local branch `feature/vps-installer`, not pushed)
+
+Environment: Node v22.13.1 (`/opt/node/bin`), Linux sandbox, no Docker, no real VPS.
+
+| Check | Result |
+| --- | --- |
+| `bash -n install.sh scripts/test-install.sh scripts/verify-standalone.sh scripts/build-source-archives.sh`; `git diff --check` | PASSED |
+| `cd panel && npm test` | **PASSED with skips**: 53 tests, 51 passed, 2 skipped (`ui.test.js`, `responsive.test.js` — Chromium not installed locally), 0 failed |
+| `PATH=/opt/node/bin:$PATH bash scripts/build-source-archives.sh` | **PASSED**: `terminal-panel-source.zip` 114 files (688K, includes `install.sh`, `scripts/test-install.sh` and docs), `vps-hunter-source.zip` 33 files (544K); manifests/integrity/secret scans clean |
+| `PATH=/opt/node/bin:$PATH bash scripts/verify-standalone.sh` | **PASSED**: extracted archive, `npm ci`, 53 tests (51 pass, 2 Chromium skips), installer test groups passed, isolated startup, setup HTTP 201, SIGTERM exit 0, permissions 700/600, owner persisted after restart |
+| `TEST_NODE_BIN=/opt/node/bin/node bash scripts/test-install.sh` | **PASSED**: syntax/help/negative CLI validation; isolated systemd test root files, modes 600/700, unit, 44-char/32-byte key, key not printed; re-run preserves env; mode switch rejected; ignored config option warns; edited systemd `PORT` read on re-run; installed app serves `/login.html` 200 and setup status (`needsSetup:true`, `setupMode:token`, `setupRequiresCode:true`), setup code logged, clean SIGTERM; fake-Docker mode (env, host/Xray mappings, volume, env-file, health, container replacement, config preservation, mode mismatch); source archive extraction with custom ports and unrelated files excluded |
+| Full test-root systemd install from live GitHub `main` archive (no test Node override) | **PASSED**: downloaded source archive, installed Node.js v22.13.1 arm64 with SHA-256 check, installed production deps (`ssh2` present), created config/unit, exit 0, master key absent from stdout/stderr |
+| Auto public-host detection (test root) | **PASSED**: detected a valid non-empty host from public IP services; value not recorded |
+| Real systemd service start/health on a VPS | **Not run** (no VPS/systemd host in sandbox) |
+| Real Docker-mode installer (`docker build`/`docker run`/volume/health) | **Not run** (Docker absent; fake CLI only) |
+| New CI installer steps (`scripts/test-install.sh` and Docker-mode smoke) | **Not run** (workflow change not pushed; pending owner-approved push) |
+
 ## 2026-12-25 — One-click Railway deploy (T-040, merged PR #8; CI green; live runtime flow verified)
 
 Environment: Node v22.13.1 (`/opt/node/bin`), Linux sandbox, no Docker, no Chromium locally.
@@ -99,7 +116,9 @@ Inside the isolated package `npm test` included:
 
 ## Not run / unverified
 
-- Docker build and compose are verified on GitHub-hosted CI only, not in the local sandbox (no Docker).
+- Docker build and compose are verified on GitHub CI, not in the local sandbox (no Docker).
+- VPS installer `install.sh` real systemd service startup on a VPS and real Docker-mode install
+  (fake CLI and test-root checks only locally); new CI installer steps pending push/run.
 - First CI run on GitHub: green (2026-12-25); docs-only pushes re-run the workflow.
 - Real VPS Xray install/apply and SSH (T-021).
 - Live provider hosting: Railway panel + local Xray node verified 2026-12-25; Render/Lucity/Fly.io

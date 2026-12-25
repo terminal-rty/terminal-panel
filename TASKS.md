@@ -218,8 +218,8 @@ Statuses: TODO, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, DONE, UNVERIFIED
 
 ## T-035 Installation experience review
 - Priority: P2
-- Status: DONE (docs); automated installer NOT_IMPLEMENTED
-- Details: no installer or one-command install exists; `docs/INSTALLATION.md` expanded.
+- Status: DONE (docs); automated installer added later in T-041
+- Details: `docs/INSTALLATION.md` expanded; root `install.sh` added in T-041.
 
 ## T-036 Cloud dashboard compatibility review
 - Priority: P2
@@ -235,6 +235,13 @@ Statuses: TODO, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, DONE, UNVERIFIED
 - Priority: P2
 - Status: DONE
 - Details: `docs/ANDROID-OWNER-GUIDE.fa.md` covering preservation, archives, GitHub, Actions, releases, persistence, backups, license, Freebuff continuation and context recovery.
+
+## T-041 Linux VPS one-command installer
+- Priority: P0
+- Status: IMPLEMENTED_UNVERIFIED (local test-root/fake-Docker checks pass; branch not pushed; real VPS systemd startup and real Docker-mode/CI installer steps not run)
+- Details: root `install.sh` with systemd (pinned Node.js 22.13.1 SHA-256, production deps, hardened service, data `/var/lib/terminal-panel`) and Docker (image build, `terminal-panel-data` volume) modes; root-only env with generated master key and token setup, local Xray auto-setup, config/data preservation, ignored-option warning, mode-switch rejection, no firewall changes, key never printed. `scripts/test-install.sh` covers isolated test roots, fake Docker, installed-app smoke and archive extraction; CI steps added (not yet run); docs/README/acceptance/project memory updated and standalone archive includes installer.
+- Verification: local `scripts/test-install.sh` pass; full test-root install from live GitHub archive with actual Node download/SHA-256/npm ci pass; auto public-host detection pass; `bash -n` and `git diff --check` pass (`.project/TEST-STATUS.md`).
+- Not run: real VPS systemd service startup/health, real Docker-mode install, new CI workflow runs (needs owner-approved push), raw GitHub installer URL (needs merge to `main`), real VPS Xray/SSH traffic (T-021).
 
 ## Phase 2 interaction review summary
 

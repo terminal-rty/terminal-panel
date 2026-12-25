@@ -53,5 +53,12 @@
 - Versions aligned without downgrade: VPS Hunter 1.4.0, TERMINAL Panel 0.1.0 (`docs/VERSIONING.md`).
 - Standalone package verified in a temp folder (`scripts/verify-standalone.sh`): install, 51/51 tests, startup, setup, graceful shutdown, permissions, restart persistence.
 - CI workflow prepared for backend/Chromium/responsive/Docker build/health/restart/persistence; remains UNVERIFIED until it runs (`docs/CI.md`).
-- Installation docs completed; no automated installer exists. Cloud hosting docs completed for Railway/Render/Lucity (Persian guide), no live deploy. Acceptance matrix and Android owner guide added.
+- Installation docs completed; at that time no automated installer existed. Cloud hosting docs completed for Railway/Render/Lucity (Persian guide), no live deploy. Acceptance matrix and Android owner guide added.
 - Remaining: real VPS (T-021), live hosting, external backup archive upload, separate VPS Hunter repo. CI, LICENSE and public merge are done.
+
+## PHASE 8 — Linux VPS one-command installer — LOCAL IMPLEMENTATION 2026-12-25
+
+- Added root `install.sh` (systemd or Docker mode, pinned Node.js 22.13.1, root-only env/master key, local Xray auto-setup, config/data preservation, no firewall changes) and `scripts/test-install.sh`.
+- Local checks pass: test-root systemd install and re-run, installed-app health/setup status, fake-Docker mode, full test-root install from live GitHub source archive with real Node download/SHA-256/npm ci, auto public-host detection, archive extraction; docs and acceptance matrix updated.
+- CI workflow gains installer tests and a real Docker-mode installer smoke step; standalone archive scripts include installer/test.
+- Not verified yet: real systemd service on a VPS, real Docker-mode installer, new CI runs (branch unpushed), raw GitHub installer URL after merge to `main`, real VPS Xray/SSH traffic (T-021).

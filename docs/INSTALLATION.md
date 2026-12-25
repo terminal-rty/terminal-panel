@@ -4,19 +4,30 @@ TERMINAL Panel is an independent Node.js web application. It does not need VPS H
 
 ## Installer status (read this first)
 
-- **There is no local shell installer script in this repository.** The one-click Railway template
-  (Option C below) is the cloud deploy path; local installs use the commands below.
-- The repository contains the application source, a `Dockerfile`, `compose.yaml`,
-  `panel/scripts/backup.mjs`, `panel/scripts/restore.mjs`, tests and these documents.
-- Installation means: choose an environment, install the prerequisites once, copy configuration
-  examples if needed, start the app, and create the owner account on first run.
-- No privileged remote installer, firewall change, network change or automatic download of
-  remote scripts is included or recommended. Never pipe a remote script into a shell.
+- **`install.sh` at the repository root is the Linux VPS installer.** It works on systemd hosts
+  (installs a pinned Node.js runtime and a `terminal-panel.service`) or Docker hosts (builds the
+  root `Dockerfile` and runs a container with a persistent volume).
+- **The one-click Railway template** (Option C below) remains the cloud path.
+- The installer is idempotent: re-running updates the app while preserving the existing
+  configuration and data. It never changes firewall rules, never creates a default admin account
+  and never prints the generated master key.
+- Run the installer as root. Review it first when possible:
+  ```
+  curl -fsSL https://raw.githubusercontent.com/terminal-rty/terminal-panel/main/install.sh -o install.sh
+  less install.sh
+  sudo bash install.sh --public-host YOUR_SERVER_IP
+  ```
+  Or use the one-command form:
+  ```
+  curl -fsSL https://raw.githubusercontent.com/terminal-rty/terminal-panel/main/install.sh | sudo bash -s -- --public-host YOUR_SERVER_IP
+  ```
+  The commands above become live after this installer is merged into `main`.
 
 ## Supported environments
 
 | Environment | Status | Notes |
 | --- | --- | --- |
+| Linux VPS with systemd or Docker (`install.sh`) | Implemented; local test-root checks pass, live VPS run not yet verified | Root required; installs/uses Node 22.13+ or Docker; see "One-command VPS install" below. |
 | Linux or macOS with Node.js 22.13+ | Supported; verified locally with Node 24.22.1 | Easiest for testing. |
 | Windows with Node.js 22.13+ | Supported by Node.js; not tested here | Use the same commands in PowerShell or a terminal. |
 | Docker / Docker Compose (Linux host, VPS, cloud) | Verified in GitHub Actions CI and Railway | Build and compose startup passed in CI; Docker is not installed in the authoring sandbox. |
@@ -64,6 +75,130 @@ Important values:
 
 Never commit `panel/.env`, `.env`, `panel/data/`, databases, keys or logs.
 
+## One-command VPS install (`install.sh`)
+
+Target environment: Ubuntu/Debian-like Linux with `systemd` (installer adds missing base packages
+through `apt-get`, `dnf` or `yum`); other systemd Linux distributions should work too. Docker mode
+needs a working Docker Engine and daemon. The installer must run as root and needs outbound HTTPS
+for the GitHub source archive, Node.js (`nodejs.org`, checksum verified) and npm packages; the panel
+later downloads the pinned Xray release when it starts the Local Node. Real systemd service startup
+and real Docker-mode execution were not run in the authoring sandbox (see the verification note
+below).
+
+Quick install (reviewing first is recommended):
+
+```
+curl -fsSL https://raw.githubusercontent.com/terminal-rty/terminal-panel/main/install.sh -o install.sh
+less install.sh
+sudo bash install.sh --public-host YOUR_SERVER_IP
+```
+
+One-command form:
+
+```
+curl -fsSL https://raw.githubusercontent.com/terminal-rty/terminal-panel/main/install.sh \
+  | sudo bash -s -- --public-host YOUR_SERVER_IP
+```
+
+`--public-host` is the server public IPv4 or domain used in VPN links. It can be omitted when the
+installer can detect the public IPv4 automatically; pass it explicitly if auto-detection fails or
+the server is behind NAT/a domain is preferred. The command `install.sh` is available after this
+branch is merged to `main`; until then use `--source-dir` from a local checkout.
+
+What the installer does:
+
+1. Selects `systemd` mode when systemd is running, otherwise uses Docker if its daemon is reachable
+   (`--mode systemd` or `--mode docker` overrides auto-selection).
+2. Downloads the source archive from GitHub over HTTPS and extracts only the panel/support files.
+3. In systemd mode: installs production dependencies from `panel/package-lock.json` with scripts
+   disabled, downloads pinned Node.js `22.13.1` (or reuses an installed runtime at
+   `/opt/terminal-panel/runtime/node`) with SHA-256 verification, creates the `terminal-panel`
+   system user, installs the app in `/opt/terminal-panel/app`, data in
+   `/var/lib/terminal-panel` (mode 700), creates `/etc/systemd/system/terminal-panel.service` with
+   sandboxing, enables and starts it, and checks `GET /login.html` returns 200.
+4. In Docker mode: builds `terminal-panel:local` from the root `Dockerfile` (production dependencies
+   are installed inside the image), mounts the named volume `terminal-panel-data` at `/data`,
+   publishes the panel and Xray TCP ports, and waits for the health check.
+5. On first install writes `/etc/terminal-panel/terminal-panel.env` (root-only mode 600) with a
+   random 32-byte base64 `TERMINAL_MASTER_KEY`, `NODE_ENV=production`,
+   `TERMINAL_SETUP_MODE=token`, `TERMINAL_LOCAL_XRAY=1`, `TERMINAL_LOCAL_XRAY_AUTO=1`,
+   `TERMINAL_LOCAL_XRAY_PORT=24443`, `TERMINAL_LOCAL_PUBLIC_HOST` and
+   `TERMINAL_LOCAL_PUBLIC_PORT`. It never prints the master key and never creates an admin account.
+6. Prints the panel URL, ports, configuration/data paths, the log command for the one-time setup
+   code, and a reminder that firewall rules were not changed.
+
+Options:
+
+| Option | Default | Purpose |
+| --- | --- | --- |
+| `--public-host HOST` | auto-detected public IPv4 | Public IPv4 or domain for the local VLESS + REALITY node and links. |
+| `--panel-port PORT` | `4100` | Panel HTTP port (1024-65535; must differ from Xray ports and 10085). |
+| `--xray-port PORT` | `24443` | Xray VLESS + REALITY TCP listener inside the host/container. |
+| `--xray-public-port PORT` | same as `--xray-port` | Public port for links when a provider/NAT maps a different external port. |
+| `--bind ADDRESS` | `0.0.0.0` | Panel bind address. Use `127.0.0.1` together with a reverse proxy. |
+| `--public-url URL` | empty | Public base URL such as `https://panel.example.com` (no path or query; a trailing slash is trimmed). Enables secure cookies when it starts with `https://`. |
+| `--mode MODE` | `auto` | `auto`, `systemd` or `docker`. On re-run, `auto` keeps the existing config's mode. |
+| `--source-dir DIR` | empty | Install from a local checkout instead of downloading GitHub. |
+| `--source-url URL` | GitHub `main` archive | Advanced: HTTPS archive URL/mirror. |
+| `-h`, `--help` | | Show all options. |
+
+First run and login:
+
+```
+# systemd mode
+journalctl -u terminal-panel -n 100 --no-pager | grep -F "First-run setup code"
+
+# Docker mode
+docker logs terminal-panel 2>&1 | grep -F "First-run setup code"
+```
+
+Open `http://YOUR_SERVER_IP:4100/login.html` (or the reverse-proxy URL), enter the one-time setup
+code, choose your own owner username and strong password, and sign in. Wait until **Servers**
+shows **Local Node** online; it is created automatically and AUTO setup installs Xray, builds the
+VLESS + REALITY inbound and default user. Then open **Users** and copy the default VLESS link or
+QR code. If the panel already has an owner, the setup code is not printed; sign in normally.
+
+Security and firewall:
+
+- The installer does **not** modify `ufw`, `firewalld`, `iptables`, nftables or cloud security
+  groups. Open TCP `4100` (panel) and TCP `24443` (VLESS + REALITY) in your VPS firewall and
+  provider security group, or change the ports with the options above.
+- The panel listens over plain HTTP by default. For internet-facing use, put HTTPS in front with
+  Caddy/Nginx, set `--bind 127.0.0.1 --public-url https://panel.example.com` (and proxy to
+  `127.0.0.1:4100`), or access it through an SSH tunnel. Plain HTTP sends the login password
+  without transport encryption.
+- `TERMINAL_SETUP_MODE=token` is always used; setup code is printed in the service logs and stops
+  working after the owner exists. There is no default admin/admin account.
+- The master key is stored only in the root-only environment file. Back it up separately from
+  panel backups; without it, encrypted server credentials in backups cannot be decrypted.
+- The local Xray node and its configs/logs live under the data directory (`/var/lib/terminal-panel`
+  in systemd mode or `/data` in the Docker volume).
+
+Updates and removal:
+
+- Re-run the installer to update the application. Existing `/etc/terminal-panel/terminal-panel.env`
+  and all panel data are preserved; port/bind/public-host/public-url options passed on that re-run
+  are ignored with a warning. To change settings, edit the env file: in systemd mode edit
+  `PORT`/`TERMINAL_HOST`/other values and run `systemctl restart terminal-panel`; in Docker mode
+  edit the env file and re-run the installer (the panel container always listens internally on
+  `4100`, so change the host panel port or bind through the `# TERMINAL_INSTALL_PANEL_PORT=` /
+  `# TERMINAL_INSTALL_PANEL_BIND=` lines in the env file). `--mode auto` on a re-run keeps the
+  existing config's mode. Do not switch mode on an existing config; back up data and remove
+  `/etc/terminal-panel` first if you really want to switch modes.
+- Systemd removal: `sudo systemctl disable --now terminal-panel`, remove
+  `/etc/systemd/system/terminal-panel.service`, `/opt/terminal-panel` and
+  `/etc/terminal-panel` after backing up. Keep `/var/lib/terminal-panel` if you may restore data.
+- Docker removal: `docker rm -f terminal-panel && docker image rm terminal-panel:local`;
+  `docker volume rm terminal-panel-data` permanently deletes the database, master key and backups,
+  so only run it after a verified backup.
+- The installer was checked locally with isolated test roots, CLI validation, configuration
+  preservation, permissions, an installed-app startup/no-Xray smoke test, a full systemd-mode
+  test-root install (GitHub source archive + Node 22.13.1 runtime checksum + dependency install)
+  and a Docker-mode flow with a fake Docker CLI (`scripts/test-install.sh`). A live VPS systemd
+  run and a real Docker-mode install are not verified in the authoring environment; they should
+  be run once on a disposable VPS (and the CI Docker-installer step) before relying on them for
+  production.
+
 ## Option A — Local Node.js (verified standalone flow)
 
 1. Get the source: unzip `terminal-panel-source.zip` (or clone the repository when available).
@@ -87,6 +222,9 @@ To use a separate data directory:
 TERMINAL_DATA_DIR=/var/lib/terminal-panel node server.js
 ```
 Make sure the current user owns that directory. The app creates it with mode 700.
+
+For a Linux VPS, the root `install.sh` automates this flow (systemd or Docker, local Xray node
+and token setup included); see `docs/INSTALLATION.md`. Manual methods remain available below.
 
 ## Option B — Docker (recommended for a server)
 
@@ -169,11 +307,11 @@ persistent disk or volume mounted at `/data`. Read `docs/CLOUD-HOSTING.fa.md` (P
 ## Update guidance
 
 See `docs/UPGRADE.md`. Summary: read `CHANGELOG.md` (check the database schema note), create a
-backup, copy backup and master key to safe places, replace the source (new release archive or
-git pull), run `npm ci` or `docker compose build`, start the app, check the dashboard version
-and create a new backup. Version numbers: TERMINAL Panel uses `VERSION` and
-`panel/package.json` (`0.1.0` now); Free VPS Hunter has its own version (`1.4.0`), see
-`docs/VERSIONING.md`.
+backup, copy backup and master key to safe places, replace the source or re-run `install.sh`
+(which updates `/opt/terminal-panel/app` or rebuilds the Docker image while keeping
+`/etc/terminal-panel/terminal-panel.env` and data), check the dashboard version and create a new
+backup. Version numbers: TERMINAL Panel uses `VERSION` and `panel/package.json` (`0.1.0` now);
+Free VPS Hunter has its own version (`1.4.0`), see `docs/VERSIONING.md`.
 
 ## Recovery guidance
 
@@ -201,3 +339,7 @@ See `docs/TROUBLESHOOTING.md` for details. Quick checks:
 | Browser tests skip | Run `cd panel && npx playwright install chromium` (add `--with-deps` on Linux). |
 | Docker build not checked | Run `docker build -t terminal-panel .` on a machine with Docker or trigger CI (`docs/CI.md`). |
 | Local package check | `bash scripts/verify-standalone.sh` extracts `exports/terminal-panel-source.zip` and tests it in a temp folder. |
+| Installer checks | `sudo bash scripts/test-install.sh` runs syntax, argument, permission, idempotency and installed-app smoke checks in temporary roots without touching the host. |
+| Installer did not detect public IP | Re-run with `--public-host YOUR_SERVER_IP`. |
+| Panel health check failed after install | Inspect `journalctl -u terminal-panel -n 100 --no-pager` or `docker logs terminal-panel`; check ports and that `/login.html` returns 200. |
+| Local Node stays offline | Wait for the Xray download; check service logs and that outbound HTTPS to GitHub releases works. Open the Xray TCP port in the firewall. |

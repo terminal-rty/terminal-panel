@@ -39,6 +39,8 @@ jobs:
           for f in public/*.js; do node --check "$f"; done
           for f in scripts/*.mjs; do node --check "$f"; done
           for f in lib/scripts/xray-*-local.sh; do bash -n "$f"; done
+          bash -n ../install.sh
+          bash -n ../scripts/test-install.sh
 
       - name: Run backend, setup, persistence and upgrade tests
         working-directory: panel
@@ -59,6 +61,10 @@ jobs:
           test/storage.test.js
           test/users.test.js
           test/xray.test.js
+
+      - name: Test VPS installer in isolated test roots
+        run: |
+          sudo env TEST_NODE_BIN="$(command -v node)" bash scripts/test-install.sh
 
       - name: Install Playwright Chromium
         working-directory: panel
@@ -139,3 +145,37 @@ jobs:
       - name: Stop stack and remove CI data
         if: always()
         run: docker compose down -v
+
+      - name: Test VPS installer (Docker mode), health and config preservation
+        run: |
+          sudo bash install.sh --mode docker \
+            --source-dir "$PWD" \
+            --public-host 203.0.113.10 \
+            --panel-port 14100 \
+            --xray-port 24444 \
+            >"$RUNNER_TEMP/install.out" 2>"$RUNNER_TEMP/install.err"
+          grep -q 'TERMINAL Panel installed successfully (mode: docker)' "$RUNNER_TEMP/install.out"
+          test "$(stat -c '%a' /etc/terminal-panel/terminal-panel.env)" = "600"
+          key="$(awk '/^TERMINAL_MASTER_KEY=/ { sub(/^TERMINAL_MASTER_KEY=/, ""); print; exit }' /etc/terminal-panel/terminal-panel.env)"
+          test "${#key}" = "44"
+          if grep -qF "$key" "$RUNNER_TEMP/install.out" "$RUNNER_TEMP/install.err"; then
+            echo "master key leaked to installer output" >&2
+            exit 1
+          fi
+          test "$(docker inspect -f '{{.State.Running}}' terminal-panel)" = "true"
+          curl -fsS http://127.0.0.1:14100/login.html >/dev/null
+          curl -fsS http://127.0.0.1:14100/api/setup/status | grep -q '"setupMode":"token"'
+          before="$(sha256sum /etc/terminal-panel/terminal-panel.env)"
+          sudo bash install.sh --mode docker --source-dir "$PWD" \
+            >"$RUNNER_TEMP/install-rerun.out" 2>"$RUNNER_TEMP/install-rerun.err"
+          grep -q 'Existing configuration kept' "$RUNNER_TEMP/install-rerun.out"
+          after="$(sha256sum /etc/terminal-panel/terminal-panel.env)"
+          test "$before" = "$after"
+
+      - name: Clean up installer test artifacts
+        if: always()
+        run: |
+          docker rm -f terminal-panel 2>/dev/null || true
+          docker volume rm terminal-panel-data 2>/dev/null || true
+          docker image rm -f terminal-panel:local 2>/dev/null || true
+          sudo rm -rf /opt/terminal-panel /etc/terminal-panel /var/lib/terminal-panel

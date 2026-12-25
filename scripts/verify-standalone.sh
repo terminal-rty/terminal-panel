@@ -28,9 +28,16 @@ if [ -f /tmp/fonts.conf ]; then export FONTCONFIG_FILE=/tmp/fonts.conf; fi
 echo "== syntax check =="
 node --check server.js
 for f in lib/*.js public/*.js scripts/*.mjs; do node --check "$f"; done
+bash -n ../install.sh
+bash ../install.sh --help | grep -q -- '--public-host'
 
 echo "== test suite against the isolated package =="
 npm test
+if [ "$(id -u)" -eq 0 ]; then
+  bash ../scripts/test-install.sh
+else
+  echo "== skipping installer test-root checks (requires root) =="
+fi
 
 echo "== isolated startup smoke test =="
 export TERMINAL_DATA_DIR="$WORK/data" TERMINAL_SETUP_TOKEN="standalone-verify-setup-code"

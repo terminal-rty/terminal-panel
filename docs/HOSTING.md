@@ -26,7 +26,8 @@ Web dashboards are hosted here. Panel SSH/Xray features target your own VPS, not
 
 | Provider | Dashboard hosting | Persistent storage | Status | Notes |
 | --- | --- | --- | --- | --- |
-| Docker on your own host | Yes | Named volume `/data` | DOCUMENTED | `docker compose up -d --build`; build itself unverified here. |
+| Docker on your own Linux VPS (`install.sh`) | Yes, systemd + pinned Node or Docker | Host data dir `/var/lib/terminal-panel` or Docker volume `terminal-panel-data` at `/data` | IMPLEMENTED_UNVERIFIED (local test-root checks pass; live VPS/Docker-installer run not recorded) | `curl -fsSL .../main/install.sh \| sudo bash -s -- --public-host YOUR_SERVER_IP`; writes a root-only env file + generated master key, enables Local Node/AUTO, does not change firewall rules. See `docs/INSTALLATION.md`. |
+| Docker on your own host | Yes | Named volume `/data` | VERIFIED by CI (build/compose); manual and `install.sh` Docker paths documented | `docker compose up -d --build`; the `install.sh --mode docker` path is covered by local script tests and a CI step pending its first run. |
 | Railway | Yes, root `Dockerfile` | Volume at `/data` | VERIFIED (2026-12-25, panel + local Xray node + one-click template) | `RAILWAY_PUBLIC_DOMAIN` is detected. Live test covered Docker deploy, `/data` volume, HTTPS panel domain, TCP Proxy, VLESS + REALITY traffic and quota stats. The published template `terminal-panel` provisions the volume, domain, TCP Proxy, environment and generated master key automatically. Official docs (2026-12-24): Free plan has $5 monthly usage credit, services sleep when idle, and 1 volume of 0.5 GB; Hobby/Pro are paid (5 GB / 50 GB volumes). Volumes mount at runtime, not build time. See https://docs.railway.com/volumes and https://docs.railway.com/pricing/free-plan. |
 | Render | Yes, Docker or Node | Persistent disk at `/data` (paid) | PARTIALLY_SUPPORTED | Free web services spin down after 15 minutes idle and have an ephemeral disk. SQLite data is lost on redeploy without a persistent disk. `RENDER_EXTERNAL_URL` is detected. Persistent disks are for paid services only. See https://render.com/docs/disks and https://render.com/docs/free. |
 | Fly.io | Yes, Docker | Volume at `/data` | DOCUMENTED | Needs a volume and `TERMINAL_HOST=0.0.0.0`. |
@@ -37,6 +38,20 @@ Web dashboards are hosted here. Panel SSH/Xray features target your own VPS, not
 Minimum requirements for any host: Node 22.13+, port from `PORT`, persistent disk mounted at
 `/data`, HTTPS domain, health check path `/login.html`. Set `TERMINAL_MASTER_KEY` as a secret
 on any host where the disk may be replaced.
+
+### Linux VPS with `install.sh`
+
+For a normal Ubuntu/Debian or other systemd Linux VPS, the root `install.sh` is the shortest path:
+it installs a pinned Node.js runtime and a systemd service (or uses Docker if selected/available),
+creates a root-only environment file with a random master key and `TERMINAL_SETUP_MODE=token`,
+enables `TERMINAL_LOCAL_XRAY=1` with `TERMINAL_LOCAL_XRAY_AUTO=1` and the auto-detected or supplied
+public host, and leaves firewall rules unchanged. Open the panel port (default `4100`) and the
+Xray TCP port (default `24443`) in the VPS firewall/security group, read the one-time setup code
+from the service logs and create the owner account. Put HTTPS in front for internet-facing use
+(`--bind 127.0.0.1 --public-url https://panel.example.com`). Re-running updates the app while
+preserving the env file and data. Full commands, options and security notes are in
+`docs/INSTALLATION.md`; Persian summary is in `README.fa.md`. Real VPS execution is not yet
+recorded in this repository's verification status (local test-root checks only).
 
 Persian beginner guide with provider limits and costs: `docs/CLOUD-HOSTING.fa.md`.
 

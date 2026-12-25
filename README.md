@@ -5,6 +5,38 @@ and plain JavaScript, HTML and CSS. No framework.
 
 [فارسی](README.fa.md)
 
+## Install on a Linux VPS (one command)
+
+Run this on a fresh Ubuntu/Debian (or another systemd Linux) VPS as root. It installs a pinned
+Node.js runtime and starts TERMINAL Panel as a systemd service; if Docker is installed and systemd
+is not, it uses Docker instead.
+
+Review first (recommended):
+```
+curl -fsSL https://raw.githubusercontent.com/terminal-rty/terminal-panel/main/install.sh -o install.sh
+less install.sh
+sudo bash install.sh --public-host YOUR_SERVER_IP
+```
+Or the one-command form after reviewing:
+```
+curl -fsSL https://raw.githubusercontent.com/terminal-rty/terminal-panel/main/install.sh | sudo bash -s -- --public-host YOUR_SERVER_IP
+```
+`--public-host` is optional only when the server public IP can be auto-detected. The installer:
+- writes a root-only `/etc/terminal-panel/terminal-panel.env` with a generated master key and
+  `TERMINAL_SETUP_MODE=token` (no default password, no open setup);
+- installs the app under `/opt/terminal-panel` and keeps data in `/var/lib/terminal-panel`
+  (or a Docker volume `terminal-panel-data` at `/data` in Docker mode);
+- enables the built-in Local Node (VLESS + REALITY on TCP port `24443` by default);
+- never changes firewall rules. Open TCP `4100` (panel) and TCP `24443` (VPN) yourself.
+
+For an internet-facing panel, put HTTPS in front (Caddy/Nginx) or bind the panel to localhost with
+`--bind 127.0.0.1 --public-url https://panel.example.com`. Read the setup code from
+`journalctl -u terminal-panel -n 100 --no-pager` (or `docker logs terminal-panel`), open
+`http://YOUR_SERVER_IP:4100/login.html`, create your own owner account, wait for **Local Node**
+and **AUTO** setup, then copy the default VLESS link or QR code from **Users**. Re-run the
+installer to update; existing configuration and data are preserved. Full guide and options:
+[docs/INSTALLATION.md](docs/INSTALLATION.md).
+
 ## One-click deploy on Railway
 
 [![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/new/template/terminal-panel?utm_medium=integration&utm_source=button&utm_campaign=generic)
@@ -75,11 +107,13 @@ Browser tests skip automatically when Playwright Chromium is not installed.
 ## Version
 
 TERMINAL Panel version: `0.1.0` (`VERSION`, `panel/package.json`). Free VPS Hunter in the workspace
-root is a separate product with its own version (`1.4.0`). There is no local shell installer script
-(`docs/INSTALLATION.md` lists local methods); the Railway deploy button above is the one-click cloud path.
+root is a separate product with its own version (`1.4.0`). For a VPS, use the `install.sh` command
+above; local Node/Docker methods and the Railway one-click cloud path are alternatives.
 
 ## Limits
 
+- The VPS `install.sh` script is checked locally with test roots and syntax/argument tests; a live
+  run on a real VPS and its Docker path are not yet verified here (`scripts/test-install.sh`).
 - The local Xray node and full one-click Railway template flow are verified live on Railway; remote
   VPS Xray install/apply over SSH is tested with a local simulator, not on a real VPS.
 - Docker build and compose startup are verified in GitHub Actions CI and a Railway deployment; Docker

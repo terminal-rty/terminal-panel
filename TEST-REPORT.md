@@ -4,6 +4,32 @@ Environment: Node v24.22.1, Linux sandbox, 2026-12-24. Panel dependencies: `cd p
 Chromium: Playwright Chromium 161 (headless shell) with local system libraries extracted to `/tmp/syslibs`
 (`LD_LIBRARY_PATH`) and a local fontconfig in `/tmp/fonts.conf`. Docker: not available.
 
+## VPS installer local checks (2026-12-25, T-041)
+
+- `bash -n install.sh scripts/test-install.sh scripts/verify-standalone.sh scripts/build-source-archives.sh`
+  and `git diff --check`: passed.
+- `cd panel && npm test`: 53 tests, 51 passed, 2 skipped (Chromium absent locally), 0 failed.
+- `bash scripts/build-source-archives.sh`: passed (`terminal-panel-source.zip` 114 files/688K
+  including installer/test/docs; `vps-hunter-source.zip` 33 files/544K; manifests and secret scan
+  clean).
+- `bash scripts/verify-standalone.sh`: passed (archive install, 53 tests with 2 skips, installer
+  test groups including fake Docker, isolated startup/setup/restart persistence).
+- `TEST_NODE_BIN=/opt/node/bin/node bash scripts/test-install.sh`: passed. Covers invalid CLI
+  arguments, isolated test-root systemd install (unit, mode 600 env, mode 700 data, 44-char/32-byte
+  key, key absent from output), config preservation on re-run, ignored-option warning, reading an
+  edited systemd `PORT` on re-run, mode-switch rejection, installed app `/login.html` 200 and
+  `/api/setup/status` (`needsSetup:true`, `setupMode:token`, `setupRequiresCode:true`) with setup
+  code in app logs, clean SIGTERM, Docker-mode flow with a fake Docker CLI (env, port/volume
+  mappings, health check, container replacement, config preservation, mode mismatch), and source
+  archive extraction with custom ports and unrelated files excluded.
+- Full test-root systemd install from the live GitHub `main` archive with actual Node.js v22.13.1
+  download/SHA-256 verification and `npm ci --omit=dev --ignore-scripts`: passed (exit 0, Node
+  v22.13.1, `ssh2` present, master key absent from stdout/stderr). Auto public-host detection in a
+  test root passed (value not recorded).
+- Not verified: real systemd service startup on a VPS, real Docker-mode install (`docker` absent;
+  fake CLI only), new CI installer steps (workflow not pushed/run), raw GitHub installer URL
+  (requires merge to `main`). No application source or database schema changed.
+
 ## GitHub Actions CI (2026-12-25)
 
 - PR #1: https://github.com/terminal-rty/terminal-panel/pull/1 (branch `feature/phase4-completion`,

@@ -126,8 +126,8 @@ Priority: P0 data loss, P1 essential, P2 install/usability, P3 improvements, P4 
 ## T-035 — Installation experience review
 
 - Priority: P2
-- Status: DONE (documentation); automated installer NOT_IMPLEMENTED
-- Completed: confirmed repository has no installer script or one-command install; expanded `docs/INSTALLATION.md` with supported environments, prerequisites, configuration, first-run, storage, permissions, restart, backup, update, recovery and troubleshooting.
+- Status: DONE (documentation); automated installer added later in T-041
+- Completed: expanded `docs/INSTALLATION.md` with supported environments, prerequisites, configuration, first-run, storage, permissions, restart, backup, update, recovery and troubleshooting; root `install.sh` was later added in T-041 (originally no installer existed).
 
 ## T-036 — Cloud dashboard compatibility review
 
@@ -186,3 +186,15 @@ Priority: P0 data loss, P1 essential, P2 install/usability, P3 improvements, P4 
   - Live-verified complete one-click flow on a fresh temporary Railway project from published template `terminal-panel` at `main` `bb89287`: open setup status required no code, `POST /api/auth/setup` returned 201 + authenticated owner, one online `Local Node` (`transport=local`) auto-provisioned from generated TCP Proxy env with AUTO inbound `auto-vless-reality` + default user link, local Xray process running, real VLESS + REALITY traffic via TCP Proxy returned HTTP 204, second setup returned 409 / `needsSetup:false`. Temporary project and generated credential/link/config/log files deleted; live `cooperative-adventure` untouched.
 - Remaining (optional / out of scope):
   - Render/Lucity/Fly.io remain unverified live; Railway Free plan sleep/usage/billing limits not exercised.
+
+## T-041 — Linux VPS one-command installer (`install.sh`)
+
+- Priority: P0
+- Status: IMPLEMENTED_UNVERIFIED (local test-root/fake-Docker checks pass; branch not pushed; real VPS systemd startup and real Docker-mode/CI installer steps not run)
+- Description: safe one-command Linux VPS install (systemd Node service or Docker), idempotent, preserves config/data, root-only env with generated master key and token setup, local Xray auto-setup, setup code only in logs, no firewall changes, no default admin.
+- Completed:
+  - Root `install.sh` with `--mode auto|systemd|docker`, `--public-host`, `--panel-port`, `--xray-port`, `--xray-public-port`, `--bind`, `--public-url`, `--source-dir`, `--source-url`; test-only root/Node/`file://` hooks; source archive extraction limited to panel/support files; Node 22.13.1 download with SHA-256 verification; production `npm ci --omit=dev --ignore-scripts`; app atomic swap; systemd sandboxed unit; Docker build/run/volume; health checks; setup-code instructions; no firewall edits; key never printed; re-run preserves env/data and rejects mode switching; ignored config options warn.
+  - `scripts/test-install.sh` covering invalid CLI args, isolated systemd test root, config permissions/key length/key redaction, config preservation, ignored-option warning, edited env port reload, installed app login/setup status, fake-Docker container flow/mappings/health/replacement, and source archive extraction.
+  - CI: added installer script tests to `test` job and a real Docker-mode installer smoke test + cleanup to `docker` job (unverified until pushed/run). Updated standalone archive scripts to include installer/test and docs/READMEs/acceptance/project records.
+- Verification: `TEST_NODE_BIN=/opt/node/bin/node bash scripts/test-install.sh` passed all groups; full test-root install from live GitHub `main` archive with real Node 22.13.1 download/SHA-256 and `npm ci` passed with key redaction; auto public-host detection passed; `bash -n` and `git diff --check` passed; see `.project/TEST-STATUS.md`.
+- Not run / remaining: real VPS systemd service start + health via `systemctl`; real Docker-mode install (no Docker in sandbox; fake CLI only); new CI installer steps on GitHub after owner-approved push; raw GitHub install URL after merge to `main`; live VPS Xray/SSH traffic (T-021).

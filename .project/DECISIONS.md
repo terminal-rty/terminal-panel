@@ -69,7 +69,7 @@ Root package and lock are aligned to 1.4.0 without removing 1.0.0-1.3.1 history;
 a `## 1.4.0 (preview)` section. TERMINAL Panel keeps `VERSION` / `panel/package*.json` = 0.1.0. Rules in
 `docs/VERSIONING.md`. VPS Hunter was not downgraded.
 
-## D-013 No automated installer is claimed
+## D-013 No automated installer is claimed (superseded by D-018)
 
 The repository has no installer script or one-command install. Only documentation, Dockerfile, compose and
 manual commands exist. `docs/INSTALLATION.md` states this first; no privileged remote installer, firewall or
@@ -122,8 +122,37 @@ the panel without handling Railway/provider/panel details. Implemented as:
   or Railway's `RAILWAY_TCP_PROXY_DOMAIN`/`RAILWAY_TCP_PROXY_PORT`, then run AUTO setup only while
   that local node has no inbound. Existing/deleted nodes are not overwritten or recreated.
 - D-007 is superseded only for the verified Railway template; production code deploy is still not
-  automated. Local shell installer remains not implemented (D-013). Template provisioning and the
-  full first-run flow on `main` (`bb89287`, PR #8) were verified live on fresh temporary Railway
-  projects on 2026-12-25 (open setup without code, Local Node auto-provision/AUTO setup/default user
-  link, real VLESS + REALITY HTTP 204 via TCP Proxy); temporary projects were deleted and the live
-  `cooperative-adventure` service was not changed. Details are recorded in `.project/TEST-STATUS.md`.
+  automated. At the time of PR #8, no local shell installer existed (D-013, later superseded by
+  D-018). Template provisioning and the full first-run flow on `main` (`bb89287`, PR #8) were
+  verified live on fresh temporary Railway projects on 2026-12-25 (open setup without code, Local
+  Node auto-provision/AUTO setup/default user link, real VLESS + REALITY HTTP 204 via TCP Proxy);
+  temporary projects were deleted and the live `cooperative-adventure` service was not changed.
+  Details are recorded in `.project/TEST-STATUS.md`.
+
+## D-018 Linux VPS one-command installer with systemd and Docker modes (2026-12-25)
+
+Supersedes D-013. Root `install.sh` is now the official Linux VPS installer for TERMINAL Panel:
+- `--mode auto` prefers systemd when systemd is running and the host has it; otherwise it uses a
+  reachable Docker daemon (`--mode systemd|docker` overrides). systemd mode installs pinned Node.js
+  22.13.1 after SHA-256 verification (reusing `/opt/terminal-panel/runtime/node` when valid),
+  installs production dependencies from `panel/package-lock.json` with scripts disabled, and runs
+  a hardened `terminal-panel.service` under the `terminal-panel` system user with data in
+  `/var/lib/terminal-panel` (mode 700). Docker mode builds `terminal-panel:local`, mounts the
+  `terminal-panel-data` volume at `/data`, and maps panel/Xray ports.
+- First install downloads the source archive over HTTPS, extracts only panel/support files, creates
+  root-only `/etc/terminal-panel/terminal-panel.env` (mode 600) with a random 32-byte base64
+  `TERMINAL_MASTER_KEY`, `TERMINAL_SETUP_MODE=token`, `TERMINAL_LOCAL_XRAY=1`,
+  `TERMINAL_LOCAL_XRAY_AUTO=1`, local ports, and an auto-detected or `--public-host` public host.
+  It never creates a default admin account, never prints the master key, never modifies firewall
+  rules, and preserves the env file and data on re-run. Switching mode on an existing config is
+  rejected. Options that would alter an existing config are ignored with a warning; editing the env
+  file is documented.
+- `scripts/test-install.sh` covers CLI validation, isolated test-root systemd installs (test-only
+  `TERMINAL_INSTALL_TEST_ROOT` and `TERMINAL_INSTALL_TEST_NODE_BIN`, with `file://` source URLs
+  allowed only in test mode), config/key/permission checks, re-run preservation, installed-app
+  smoke, fake-Docker mode flow, and source archive extraction. CI runs this test and adds a real
+  Docker-mode installer smoke step.
+- Status: local test-root, full GitHub-source/Node-runtime download, and fake-Docker checks pass.
+  Real systemd service startup on a VPS and a real Docker-mode run are NOT verified yet; the new CI
+  steps have not run on GitHub; the raw GitHub installer URL becomes live only after merge to
+  `main`. Railway one-click behavior and the live `cooperative-adventure` service are unchanged.

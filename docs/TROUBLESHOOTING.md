@@ -54,3 +54,23 @@ The Playwright browser is not installed. Run `cd panel && npx playwright install
 ## Docker build unverified
 
 Run `docker build -t terminal-panel .` and check the output. This environment had no Docker.
+
+## VPS installer (`install.sh`)
+
+- `--public-host` missing/auto-detection failed: re-run with `--public-host YOUR_SERVER_IP`.
+- Panel URL does not open: check firewall/security group allows TCP `4100` (or your
+  `--panel-port`), and check `systemctl status terminal-panel` or `docker ps` and the service logs.
+- Login page loads but redirects loop behind HTTPS proxy: pass
+  `--public-url https://panel.example.com` on install (or set `TERMINAL_PUBLIC_URL` in
+  `/etc/terminal-panel/terminal-panel.env` and restart/re-run).
+- First-run setup code: `journalctl -u terminal-panel -n 100 --no-pager` in systemd mode (or
+  `journalctl -u terminal-panel -f`) or `docker logs terminal-panel`. The code is printed only
+  until the owner account exists.
+- Local Node not online yet: wait for the Xray download in the background; check service logs for
+  `local Xray` errors and make sure outbound HTTPS to GitHub releases works. Open the Xray TCP port
+  (`24443` by default) in the firewall for clients.
+- Health check failed after install: inspect the service logs (above), check port conflicts
+  (`ss -ltnp | grep -E '4100|24443'`), and confirm `GET /login.html` returns 200 on
+  `http://127.0.0.1:<panel-port>/login.html`.
+- Existing installation refuses a different `--mode`: the installer does not convert systemd to
+  Docker or vice versa. Back up data and remove `/etc/terminal-panel` before switching mode.

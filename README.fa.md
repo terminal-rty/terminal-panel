@@ -2,6 +2,39 @@
 
 پنل مدیریت مستقل VPS و VPN. رابط وب با Node.js، SQLite و جاوااسکریپت ساده (بدون فریمورک).
 
+## نصب روی VPS لینوکسی (یک دستور)
+
+این دستور را روی VPS تازه (اوبونتو/دبیان یا هر لینوکس دارای systemd) با کاربر root اجرا کن.
+اسکریپت نسخه ثابت Node.js را نصب می‌کند و پنل را به‌صورت سرویس systemd راه می‌اندازد؛ اگر
+systemd نبود و Docker نصب بود، از Docker استفاده می‌کند.
+
+اول اسکریپت را ببین (پیشنهادی):
+```
+curl -fsSL https://raw.githubusercontent.com/terminal-rty/terminal-panel/main/install.sh -o install.sh
+less install.sh
+sudo bash install.sh --public-host YOUR_SERVER_IP
+```
+یا بعد از بررسی، همان دستور یک‌خطی:
+```
+curl -fsSL https://raw.githubusercontent.com/terminal-rty/terminal-panel/main/install.sh | sudo bash -s -- --public-host YOUR_SERVER_IP
+```
+اگر IP عمومی سرور خودکار تشخیص داده شود، `--public-host` اختیاری است. این نصب‌کننده:
+- فایل محرمانه `/etc/terminal-panel/terminal-panel.env` را فقط برای root با کلید اصلی تصادفی و
+  `TERMINAL_SETUP_MODE=token` می‌سازد (بدون رمز پیش‌فرض و بدون حالت راه‌اندازی باز)؛
+- برنامه را در `/opt/terminal-panel` نصب می‌کند و داده‌ها را در `/var/lib/terminal-panel` نگه
+  می‌دارد (در حالت Docker، ولوم `terminal-panel-data` روی `/data`)؛
+- گره محلی **Local Node** را با VLESS + REALITY روی پورت TCP `24443` فعال می‌کند؛
+- فایروال را تغییر نمی‌دهد؛ خودت پورت TCP `4100` (پنل) و TCP `24443` (VPN) را در فایروال و
+  پنل سرویس‌دهنده باز کن.
+
+برای استفاده روی اینترنت، پنل را پشت HTTPS (مثل Caddy یا Nginx) بگذار یا با
+`--bind 127.0.0.1 --public-url https://panel.example.com` فقط روی localhost باز کن. کد راه‌اندازی
+را از `journalctl -u terminal-panel -n 100 --no-pager` (یا در حالت Docker از
+`docker logs terminal-panel`) بخوان، `http://YOUR_SERVER_IP:4100/login.html` را باز کن، حساب
+مدیر را با رمز قوی خودت بساز، کمی صبر کن تا Local Node و AUTO آماده شوند، بعد از صفحه **کاربران**
+لینک VLESS یا QR کاربر پیش‌فرض را کپی کن. برای به‌روزرسانی، همین اسکریپت را دوباره اجرا کن؛
+تنظیمات و داده‌های قبلی حفظ می‌شوند. راهنمای کامل و گزینه‌ها: [docs/INSTALLATION.md](docs/INSTALLATION.md).
+
 ## دیپلوی یک‌کلیکی روی Railway
 
 [![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/new/template/terminal-panel?utm_medium=integration&utm_source=button&utm_campaign=generic)
@@ -70,10 +103,11 @@ cd panel && npm test
 
 ## نسخه و نصب
 
-نسخه TERMINAL Panel برابر `0.1.0` است (`VERSION` و `panel/package.json`). Free VPS Hunter در ریشه پروژه محصول جداست و نسخه مستقل `1.4.0` دارد. این پروژه نصب‌کننده اسکریپتی محلی ندارد؛ برای نصب محلی از روش‌های `docs/INSTALLATION.md` و برای دیپلوی ابری یک‌کلیکی از دکمه Railway بالا استفاده کن.
+نسخه TERMINAL Panel برابر `0.1.0` است (`VERSION` و `panel/package.json`). Free VPS Hunter در ریشه پروژه محصول جداست و نسخه مستقل `1.4.0` دارد. برای VPS از دستور `install.sh` بالا استفاده کن؛ روش‌های محلی Node/Docker و مسیر ابری یک‌کلیکی Railway جایگزین‌های آن هستند.
 
 ## محدودیت‌ها
 
+- اسکریپت نصب VPS (`install.sh`) با تست‌های محلی و پوشه آزمایشی بررسی شده است؛ اجرای واقعی روی VPS و مسیر Docker آن هنوز در این محیط تأیید نشده است (`scripts/test-install.sh`).
 - گره محلی Xray و جریان کامل قالب یک‌کلیکی Railway به‌صورت زنده روی Railway تأیید شده‌اند؛ نصب و اعمال
   Xray روی VPS واقعی از طریق SSH فقط با شبیه‌ساز محلی تست شده است.
 - ساخت ایمیج و اجرای داکر در GitHub Actions CI و یک دیپلوی Railway تأیید شده‌اند؛ Docker روی سیستم

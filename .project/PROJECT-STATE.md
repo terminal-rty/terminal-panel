@@ -1,5 +1,39 @@
 # PROJECT-STATE — verified checkpoint (2026-12-25, pushed + CI green)
 
+## Linux VPS installer (T-041, branch `feature/vps-installer`, local only, not pushed)
+
+- Added root `install.sh`: Linux VPS installer with `--mode auto|systemd|docker`. Auto prefers
+  systemd and falls back to Docker. systemd mode installs pinned Node.js 22.13.1 with SHA-256
+  verification (or reuses `/opt/terminal-panel/runtime/node`), production deps from the lockfile
+  with scripts disabled, app in `/opt/terminal-panel/app`, data in `/var/lib/terminal-panel` (700,
+  `terminal-panel` service user), sandboxed `terminal-panel.service`, health check. Docker mode
+  builds `terminal-panel:local`, mounts `terminal-panel-data` at `/data`, maps panel/Xray ports,
+  and health-checks the container. Source archive extraction selects only panel/support files.
+- First install writes root-only `/etc/terminal-panel/terminal-panel.env` (600) with a generated
+  44-char base64 (32-byte) master key, `NODE_ENV=production`, `TERMINAL_SETUP_MODE=token`,
+  `TERMINAL_LOCAL_XRAY=1`, `TERMINAL_LOCAL_XRAY_AUTO=1`, Xray ports, and supplied/auto-detected
+  public host. No default admin, no key output, no firewall changes. Re-run preserves config/data
+  (and warns that port/bind/public options were ignored); mode switch is rejected. Docker panel
+  host port is stored in env metadata while the container listens on 4100.
+- Added `scripts/test-install.sh` and wired it into CI; added real Docker-mode installer smoke to
+  the CI `docker` job; included `install.sh`/`scripts/test-install.sh` in the standalone archive
+  and docs (`README`, `README.fa`, `INSTALLATION`, `CONFIGURATION`, `DOCKER`, `HOSTING`,
+  `CLOUD-HOSTING.fa`, `TROUBLESHOOTING`, `UPGRADE`, `CI`, `ACCEPTANCE-MATRIX`, `panel/README`).
+- Verified locally: `bash -n install.sh scripts/*.sh`, `git diff --check`; `scripts/test-install.sh`
+  (syntax/negative args, isolated systemd test root, env mode 600/data 700/unit/key checks,
+  re-run config preservation, ignored-option warning, edited env port on re-run, installed app
+  serving `/login.html` 200 + `setup/status` token/needsSetup true, fake-Docker config/mappings/
+  health/replacement/preservation, source archive extraction). Full test-root systemd install from
+  the live GitHub `main` source archive with actual Node.js 22.13.1 download/SHA-256/npm ci passed
+  (exit 0, Node v22.13.1, `ssh2` present, key absent from output); auto public-host detection
+  passed. `cd panel && npm test` passed with 2 Chromium skips (53 tests, 51 passed); source archive
+  rebuild and `scripts/verify-standalone.sh` passed (panel archive now 114 files). Linux sandbox has
+  no Docker, so the real Docker path was covered only by a fake CLI.
+- Not verified / not run: real systemd service startup on a VPS; real Docker-mode install; new CI
+  workflow run on GitHub (branch not pushed, waiting for owner approval); public raw install URL
+  (works after merge to `main`); real VPS Xray/SSH T-021 remains blocked. No push, no Railway
+  service change, no deploy.
+
 ## One-click Railway deploy (T-040, merged PR #8, CI green, live runtime verified)
 
 - User request: clicking one Railway/providers deploy button, generating/opening the domain, and
@@ -145,7 +179,7 @@ in `docs/VERSIONING.md`.
 - Scripts: `scripts/build-source-archives.sh`, `scripts/verify-standalone.sh`.
 - CI: `.github/workflows/terminal-panel-ci.yml` (backend, Chromium, responsive, Docker build, non-root,
   compose health, setup, restart + persistence, cleanup; `workflow_dispatch`).
-- Docs: `docs/INSTALLATION.md` (expanded, explicitly no installer/one-command install), `docs/CI.md`
+- Docs (at that time): `docs/INSTALLATION.md` (expanded; installer added later in T-041), `docs/CI.md`
   (owner trigger steps), `docs/CLOUD-HOSTING.fa.md` (Persian; Railway/Render/Lucity verified sources),
   `docs/ACCEPTANCE-MATRIX.md` (all requirements, honest statuses), `docs/ANDROID-OWNER-GUIDE.fa.md`,
   `docs/VERSIONING.md`; updated `docs/HOSTING.md`, `docs/VPS-HUNTER.md`, `docs/GITHUB.md`,
@@ -162,5 +196,7 @@ in `docs/VERSIONING.md`.
 - Live cloud hosting: Railway panel + local Xray node VERIFIED (2026-12-25, owner service) and
   full one-click template runtime flow VERIFIED on a fresh temporary Railway project (deleted
   afterward); Render/Lucity/Fly.io remain DOCUMENTED/PARTIALLY_SUPPORTED with no live deployment.
-- No automated installer or one-command installer exists by design; docs only.
+- Linux VPS installer `install.sh` exists and is locally checked (test-root systemd + fake-Docker
+  + full GitHub-source/Node-runtime test-root); real VPS systemd startup, real Docker mode and the
+  new CI installer steps are not yet verified.
 - PWA deferred (`docs/PWA-REVIEW.md`); VPS Hunter `sites-dist/` not rebuilt.

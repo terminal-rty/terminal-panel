@@ -1,3 +1,27 @@
+# 0.1.0 release candidate — Linux VPS one-command installer — 2026-12-25 (local, unreleased)
+
+- Added root `install.sh`: safe one-command Linux VPS installer with `--mode auto|systemd|docker`
+  (auto prefers systemd, falls back to Docker). systemd mode installs pinned Node.js 22.13.1 with
+  SHA-256 verification, production deps from `panel/package-lock.json` with scripts disabled, app
+  in `/opt/terminal-panel/app`, data in `/var/lib/terminal-panel` (700, `terminal-panel` service
+  user), sandboxed `terminal-panel.service`, and health check. Docker mode builds
+  `terminal-panel:local`, mounts `terminal-panel-data` at `/data`, maps panel/Xray ports and checks
+  health. First install creates root-only `/etc/terminal-panel/terminal-panel.env` (600) with a
+  generated 32-byte base64 master key, `TERMINAL_SETUP_MODE=token`, `TERMINAL_LOCAL_XRAY=1`,
+  `TERMINAL_LOCAL_XRAY_AUTO=1` and an auto-detected or supplied `--public-host`. Re-runs update the
+  app while preserving config/data (and warn if config options are ignored); mode switching is
+  rejected. No default admin, no key printed, no firewall changes.
+- Added `scripts/test-install.sh` (isolated test roots, CLI validation, config/key/permission and
+  key-redaction checks, re-run preservation, installed-app setup smoke, fake-Docker flow, archive
+  extraction). CI runs this test and adds a real Docker-mode installer smoke step (workflow changes
+  not yet run on GitHub). Source archive scripts include `install.sh` and the test script; docs,
+  READMEs, acceptance matrix and project memory updated. Railway one-click template is unchanged.
+- Verification: local installer tests passed; a test-root issue from the live GitHub `main` archive
+  with actual Node.js 22.13.1 download/SHA-256/npm ci passed and auto public-host detection passed.
+  NOT verified yet: real systemd service startup on a VPS, real Docker-mode install, new CI runs,
+  and the raw GitHub install link (available only after merge to `main`). Branch not pushed.
+- No application source, dependency or database schema change.
+
 # 0.1.0 release candidate — pushed, CI green — 2026-12-25
 
 - Pushed `feature/phase4-completion` to `terminal-rty/terminal-panel` and opened PR #1 (not merged).

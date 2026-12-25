@@ -29,8 +29,12 @@
    and the published `terminal-panel` one-click template runtime flow verified on a fresh temporary
    project (deleted afterward). Render/Lucity/Fly.io remain DOCUMENTED/PARTIALLY_SUPPORTED based on
    official docs and were not tested live; Railway pricing/sleep/usage limits were not exercised.
-5. No local shell installer script exists; local installs use documented commands/Dockerfile/compose
-   (`docs/INSTALLATION.md`). The one-click cloud path is the Railway template button in README/docs.
+5. Linux VPS installer `install.sh` is implemented with systemd and Docker modes and passes local
+   test-root/fake-Docker checks, including config preservation, permissions, installed-app health
+   and a full GitHub-source/Node-runtime test-root install. Real systemd service startup on a VPS
+   and a real Docker-mode installer run are NOT verified yet; the new CI installer steps have not
+   run on GitHub, and the raw GitHub install URL only works after merge to `main`. The one-click
+   cloud path remains the Railway template button in README/docs.
 6. Restore from a backup is not available in the web UI by design. Use `panel/scripts/restore.mjs` with
    the panel stopped. The restore/rollback flow is covered by `panel/test/persistence-upgrade.test.js`
    and the standalone verification.

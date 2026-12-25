@@ -1,8 +1,15 @@
 # CI — GitHub Actions
 
-Status: **VERIFIED** on 2026-12-25. Run `51759877196` on PR #1 (`feature/phase4-completion`) is green:
-both `Test and build check` and `Docker build, startup, health and persistence check` passed.
+Status: **VERIFIED** on 2026-12-25 for run `51759877196` on PR #1
+(`feature/phase4-completion`): both `Test and build check` and
+`Docker build, startup, health and persistence check` passed.
 https://github.com/terminal-rty/terminal-panel/actions/runs/51759877196
+
+Later runs `51819398534` (main after PR #8) also passed both jobs. The installer checks added to
+the workflow for the VPS installer have **not yet run on GitHub** at the time of writing; the
+local fake-Docker test passes, but push the branch and run the workflow before marking the
+installer Docker path verified. The systemd service path is only test-root simulated locally and is
+not covered by CI.
 
 The workflow runs on `pull_request` to `main`/`master`, on push to `main`/`master`/`dev/*`, and
 manually. The fine-grained token used for pushes has no `workflow` scope, so a push that changes this
@@ -18,8 +25,12 @@ Job `test` (Node.js 22, `panel/`):
 2. JavaScript syntax check of server, library, public and script files.
 3. Backend tests with `node --test`: setup, login/session, users, SSH policy, Xray flows,
    storage, backup, audit pagination/filters, persistence and upgrade/rollback.
-4. Playwright Chromium install (`npx playwright install --with-deps chromium`) and `test/ui.test.js`.
-5. Responsive test `test/responsive.test.js` (320-1920px, fa/en, dark/light).
+4. VPS installer checks in isolated temporary roots: `bash scripts/test-install.sh` validates
+   syntax/arguments, generates a test config with mode 600 and key length, preserves config on
+   re-run, starts the installed app once (Xray disabled for the smoke test), runs a Docker-mode
+   flow against a fake Docker CLI, and tests source archive extraction.
+5. Playwright Chromium install (`npx playwright install --with-deps chromium`) and `test/ui.test.js`.
+6. Responsive test `test/responsive.test.js` (320-1920px, fa/en, dark/light).
 
 Job `docker`:
 
@@ -32,6 +43,10 @@ Job `docker`:
    returns `"needsSetup":false` (owner persisted), and check `/data/terminal.db`,
    `/data/master.key` exist inside the container with data directory mode 700.
 7. Stop the stack and remove the CI volume (`docker compose down -v`, always runs).
+8. Run `sudo bash install.sh --mode docker --source-dir "$PWD"` on isolated test ports, check
+   health and `setupMode:token`, verify the env file is mode 600, re-run and verify the env file
+   is preserved, then remove the test container/volume and installed files. This tests the real
+   Docker mode installer path; systemd service startup on a live VPS is still not covered by CI.
 
 The workflow uses only isolated test data, sets `permissions: contents: read`, never deploys
 and never uses real remote servers or secrets.

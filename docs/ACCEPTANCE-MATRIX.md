@@ -1,6 +1,6 @@
 # Acceptance matrix — TERMINAL Panel + Free VPS Hunter
 
-Date: 2026-12-24. Based on `.project/MASTER-PLAN.md` and the release candidate 0.1.0.
+Date: 2026-12-25. Based on `.project/MASTER-PLAN.md` and the release candidate 0.1.0.
 Statuses used: `VERIFIED`, `IMPLEMENTED_UNVERIFIED`, `PARTIAL`, `BLOCKED`, `NOT_IMPLEMENTED`, `DEFERRED`.
 
 A passing test with a simulator or mock is marked `PARTIAL` when the original requirement needs a
@@ -32,7 +32,7 @@ real server, real browser host or live provider. Documentation alone is not mark
 | GitHub Actions CI (deps, backend, Chromium UI, responsive, Docker build, startup, health, restart persistence) | VERIFIED | VERIFIED | Runs `51796279421`, `51799055919`, `51800539352`, `51819398534` both jobs green | Keep workflow protected on `main` |
 | Reproducible standalone application package | VERIFIED | VERIFIED | Zip extracted, installed from lockfile, tests and smoke passed in temp folder; Docker image verified separately in CI | None |
 | Installation documentation (environments, prerequisites, config, first-run, storage, restart, backup, update, recovery, troubleshooting) | VERIFIED | VERIFIED | Documentation only | None |
-| Local automated installer script | NOT_IMPLEMENTED | NOT_IMPLEMENTED | No local shell installer; local methods are documented in `docs/INSTALLATION.md` | None required unless owner wants a local installer later |
+| Linux VPS one-command installer (`install.sh`: systemd or Docker, pinned Node runtime, local Xray auto-setup, config/master-key generation, setup code in logs, no firewall changes) | IMPLEMENTED_UNVERIFIED | PARTIAL | Local isolated test-root checks, argument validation, config preservation, permissions and installed-app smoke passed (`scripts/test-install.sh`); systemd live run on a real VPS not executed and Docker-mode CI step pending first run | Run once on a disposable VPS and confirm Docker CI step after push |
 | One-click Railway template provisioning (service, `/data` volume, HTTPS domain, TCP Proxy, variables, generated master key, health check) | VERIFIED | VERIFIED | Deployed into a fresh temporary Railway project 2026-12-25 on template code `terminal-panel` | Keep template published and linked |
 | One-click first-run flow (open admin setup + automatic Local Node/AUTO setup from Railway TCP Proxy env) | VERIFIED | VERIFIED | Live verified 2026-12-25 on a fresh temporary Railway project from published template `terminal-panel` at `main` `bb89287`: setup without code signed the owner in, Local Node auto-provisioned from TCP Proxy env with AUTO inbound and default user link, local Xray ran, and real VLESS + REALITY traffic through TCP Proxy returned HTTP 204; second setup returned 409; temporary project deleted. Open setup is intentionally limited to a fresh instance with no owner | Create the admin account immediately after deploy |
 | Cloud dashboard compatibility (Railway, Render, Lucity) | PARTIAL | PARTIAL | Railway verified live 2026-12-25 (panel HTTPS, `/data` volume, TCP Proxy, VLESS + REALITY, quota stats, full one-click template runtime flow); Render/Lucity documentation only | Optional: live-test Render/Lucity on owner account |
@@ -51,7 +51,8 @@ real server, real browser host or live provider. Documentation alone is not mark
 
 ## Overall release readiness
 
-- **Local release candidate:** 0.1.0, tests pass locally (panel 51/51, VPS Hunter UI 12/12, Worker tests pass, standalone package verified).
+- **Local release candidate:** 0.1.0, tests pass locally (panel suite, VPS Hunter UI 12/12, Worker tests pass, standalone package verified).
+- **VPS installer:** `install.sh` added for Linux VPS (systemd/Docker); local test-root checks (including full test-root install from the GitHub archive and a fake-Docker CLI flow) pass, while real VPS systemd startup, real Docker-mode install and the new CI installer step are not yet verified.
 - **Release candidate with live Railway verification.** Remaining verification gaps:
   1. Docker build and compose health/persistence are verified by GitHub CI and live Railway deploy (local sandbox still has no Docker).
   2. Real VPS Xray/SSH behavior is `PARTIAL` (simulator only, T-021); remote `xray-apply.sh` temp-extension fix is separate.

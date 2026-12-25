@@ -18,6 +18,21 @@ The application follows semantic versioning. The version appears in:
 
 ## Upgrade
 
+VPS installed with `install.sh`:
+```
+curl -fsSL https://raw.githubusercontent.com/terminal-rty/terminal-panel/main/install.sh -o install.sh
+less install.sh
+sudo bash install.sh
+```
+Create a backup first. Re-running keeps `/etc/terminal-panel/terminal-panel.env` and all data,
+replaces `/opt/terminal-panel/app` (systemd) or rebuilds the container (Docker), and restarts the
+service. Do not pass different ports/host flags expecting them to update the existing config; edit
+`/etc/terminal-panel/terminal-panel.env` instead (`systemctl restart terminal-panel` in systemd
+mode, or re-run the installer to recreate the Docker container; in Docker mode the panel container
+listens internally on 4100, so change the host panel port/bind through the env file's
+`TERMINAL_INSTALL_PANEL_PORT` / `TERMINAL_INSTALL_PANEL_BIND` metadata lines). Re-running with
+`--mode auto` keeps the existing mode.
+
 Docker Compose:
 ```
 # get the new source first (git pull or a new release archive)

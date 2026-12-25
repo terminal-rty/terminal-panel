@@ -130,7 +130,15 @@ SSH settings (all optional):
 
 Run `npm install` in `panel/` once before the first start. `ssh2` is the only runtime dependency.
 
-## Deploy on Railway, Render or Docker
+## Deploy on a VPS, Railway, Render or Docker
+
+- **Linux VPS (one command):** run the root installer on an Ubuntu/Debian-like VPS with systemd or
+  Docker: `curl -fsSL https://raw.githubusercontent.com/terminal-rty/terminal-panel/main/install.sh -o install.sh && less install.sh && sudo bash install.sh --public-host YOUR_SERVER_IP`.
+  It installs a pinned Node.js runtime or builds the Docker image, writes a root-only env file at
+  `/etc/terminal-panel/terminal-panel.env` with a generated master key and `TERMINAL_SETUP_MODE=token`,
+  enables the local Xray node (`TERMINAL_LOCAL_XRAY=1`, `TERMINAL_LOCAL_XRAY_AUTO=1`), opens no
+  firewall ports, prints the setup-code log command and preserves config/data on re-run. Full
+  options and security notes: `docs/INSTALLATION.md`.
 
 The repository has a root `Dockerfile` that runs the panel with Node 22 and stores data in `/data`.
 
