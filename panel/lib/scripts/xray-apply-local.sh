@@ -15,8 +15,10 @@ fi
 
 mkdir -p "$CONFIG_DIR"
 chmod 700 "$CONFIG_DIR" 2>/dev/null || true
-TMP_CONFIG="$(mktemp "$CONFIG_DIR/.config.XXXXXX")"
-trap 'rm -f "$TMP_CONFIG"' EXIT
+# Xray infers the config format from the file extension, so keep a .json suffix.
+TMP_DIR="$(mktemp -d "$CONFIG_DIR/.config.XXXXXX")"
+TMP_CONFIG="$TMP_DIR/config.json"
+trap 'rm -rf "$TMP_DIR"' EXIT
 
 cat > "$TMP_CONFIG" <<'TERMINAL_CONFIG_EOF'
 @@CONFIG@@
