@@ -479,6 +479,38 @@ test("ui: login, setup, dashboard, navigation, mobile drawer, themes, languages,
     await context.close();
   });
 
+  await t.test("local server form hides SSH fields, shows local badge and About status", async () => {
+    const { context, page, errors } = await newPage();
+    await page.goto(base + "/#/servers");
+    await page.waitForSelector("#serversList .server-card");
+    assert.equal(await page.locator("#sshFields").isVisible(), true);
+    assert.equal(await page.locator("#localFields").isHidden(), true);
+    await page.selectOption("#serverTransport", "local");
+    assert.equal(await page.locator("#sshFields").isHidden(), true);
+    assert.equal(await page.locator("#localFields").isVisible(), true);
+    await page.fill("#serverName", "Local Railway");
+    await page.click("#addServerBtn");
+    await page.waitForFunction(() => {
+      const list = document.getElementById("serversList");
+      return list && list.textContent.includes("Local Railway");
+    });
+    const card = page.locator("#serversList .server-card", { hasText: "Local Railway" });
+    assert.match(await card.innerText(), /محلی/);
+    assert.match(await card.innerText(), /میزبان محلی بدون SSH/);
+    // The form resets back to the default SSH transport.
+    assert.equal(await page.inputValue("#serverTransport"), "ssh");
+    assert.equal(await page.locator("#sshFields").isVisible(), true);
+    // About card shows local Xray status and the registered local process.
+    await page.goto(base + "/#/settings");
+    await page.waitForSelector("#settingsMeta dl.facts");
+    const about = await page.textContent("#settingsMeta");
+    assert.match(about, /وضعیت Xray محلی/);
+    assert.match(about, /پروسه Xray/);
+    assert.match(about, /Local Railway/);
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
   await t.test("accessibility basics: labels, live regions, account menu, sidebar collapse", async () => {
     const { context, page, errors } = await newPage();
     await page.goto(base + "/#/settings");

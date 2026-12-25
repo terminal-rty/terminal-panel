@@ -455,38 +455,54 @@
             </div>
           </div>
           <form id="serverForm" class="form" novalidate>
+            <label class="field" for="serverTransport">
+              <span class="field-label">نوع سرور</span>
+              <select id="serverTransport" aria-describedby="serverMessage">
+                <option value="ssh">سرور SSH (راه دور)</option>
+                <option value="local">این میزبان (محلی)</option>
+              </select>
+            </label>
             <label class="field" for="serverName">
               <span class="field-label">نام سرور <span class="req" aria-hidden="true">*</span></span>
               <input id="serverName" type="text" maxlength="80" required aria-required="true" placeholder="مثلاً سرور فرانکفورت" aria-describedby="serverMessage" />
             </label>
-            <div class="field-row">
-              <label class="field" for="serverHost">
-                <span class="field-label">آدرس یا IP <span class="req" aria-hidden="true">*</span></span>
-                <input id="serverHost" class="input-mono" type="text" dir="ltr" maxlength="253" required aria-required="true" autocapitalize="none" spellcheck="false" placeholder="203.0.113.10" aria-describedby="serverMessage" />
+            <div id="localFields" hidden>
+              <label class="field" for="localHost">
+                <span class="field-label">دامنه یا IP عمومی (اختیاری)</span>
+                <input id="localHost" class="input-mono" type="text" dir="ltr" maxlength="253" autocapitalize="none" spellcheck="false" placeholder="panel.up.railway.app" aria-describedby="serverMessage" />
               </label>
-              <label class="field narrow" for="serverPort">
-                <span class="field-label">پورت SSH <span class="req" aria-hidden="true">*</span></span>
-                <input id="serverPort" class="input-mono" type="number" dir="ltr" inputmode="numeric" min="1" max="65535" value="22" required aria-required="true" aria-describedby="serverMessage" />
-              </label>
+              <p class="form-note">میزبان محلی بدون SSH و systemd مدیریت می‌شود و Xray در همین سرویس اجرا می‌شود. اگر آدرس عمومی خالی باشد، دامنه پنل یا 127.0.0.1 استفاده می‌شود.</p>
             </div>
-            <div class="field-row">
-              <label class="field" for="serverUser">
-                <span class="field-label">کاربر SSH <span class="req" aria-hidden="true">*</span></span>
-                <input id="serverUser" class="input-mono" type="text" dir="ltr" maxlength="64" value="root" required aria-required="true" autocapitalize="none" spellcheck="false" aria-describedby="serverMessage" />
+            <div id="sshFields">
+              <div class="field-row">
+                <label class="field" for="serverHost">
+                  <span class="field-label">آدرس یا IP <span class="req" aria-hidden="true">*</span></span>
+                  <input id="serverHost" class="input-mono" type="text" dir="ltr" maxlength="253" required aria-required="true" autocapitalize="none" spellcheck="false" placeholder="203.0.113.10" aria-describedby="serverMessage" />
+                </label>
+                <label class="field narrow" for="serverPort">
+                  <span class="field-label">پورت SSH <span class="req" aria-hidden="true">*</span></span>
+                  <input id="serverPort" class="input-mono" type="number" dir="ltr" inputmode="numeric" min="1" max="65535" value="22" required aria-required="true" aria-describedby="serverMessage" />
+                </label>
+              </div>
+              <div class="field-row">
+                <label class="field" for="serverUser">
+                  <span class="field-label">کاربر SSH <span class="req" aria-hidden="true">*</span></span>
+                  <input id="serverUser" class="input-mono" type="text" dir="ltr" maxlength="64" value="root" required aria-required="true" autocapitalize="none" spellcheck="false" aria-describedby="serverMessage" />
+                </label>
+                <label class="field" for="serverAuth">
+                  <span class="field-label">روش ورود</span>
+                  <select id="serverAuth">
+                    <option value="password">رمز عبور</option>
+                    <option value="key">کلید خصوصی</option>
+                  </select>
+                </label>
+              </div>
+              <label class="field" for="serverSecret">
+                <span class="field-label" id="secretLabel">رمز SSH <span class="req" aria-hidden="true">*</span></span>
+                <textarea id="serverSecret" rows="3" dir="ltr" autocomplete="off" spellcheck="false" autocapitalize="none" required aria-required="true" aria-describedby="serverMessage"></textarea>
               </label>
-              <label class="field" for="serverAuth">
-                <span class="field-label">روش ورود</span>
-                <select id="serverAuth">
-                  <option value="password">رمز عبور</option>
-                  <option value="key">کلید خصوصی</option>
-                </select>
-              </label>
+              <p class="form-note">رمز یا کلید فقط رمزنگاری‌شده در پایگاه داده ذخیره می‌شود و دیگر نمایش داده نمی‌شود.</p>
             </div>
-            <label class="field" for="serverSecret">
-              <span class="field-label" id="secretLabel">رمز SSH <span class="req" aria-hidden="true">*</span></span>
-              <textarea id="serverSecret" rows="3" dir="ltr" autocomplete="off" spellcheck="false" autocapitalize="none" required aria-required="true" aria-describedby="serverMessage"></textarea>
-            </label>
-            <p class="form-note">رمز یا کلید فقط رمزنگاری‌شده در پایگاه داده ذخیره می‌شود و دیگر نمایش داده نمی‌شود.</p>
             <div class="action-group">
               <button class="btn btn-primary" id="addServerBtn" type="submit"><span class="btn-label">ثبت سرور</span></button>
             </div>

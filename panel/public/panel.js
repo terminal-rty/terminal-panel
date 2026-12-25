@@ -1457,31 +1457,42 @@
     const info = STATUS[server.status] || { label: server.status, cls: "warn" };
     const card = make("article", "item-card server-card");
 
+    const local = server.transport === "local";
     const head = make("header", "item-head");
     const idBox = make("div", "item-id");
     idBox.appendChild(make("span", "dot " + info.cls));
     const idText = make("div", "item-id-text");
     idText.appendChild(make("span", "item-title", server.name));
-    const host = make("span", "item-sub", server.host + ":" + server.sshPort);
+    const host = make("span", "item-sub", local ? server.host : server.host + ":" + server.sshPort);
     host.setAttribute("dir", "ltr");
     idText.appendChild(host);
     idBox.appendChild(idText);
     head.appendChild(idBox);
-    head.appendChild(badge(info.label, info.cls));
+    const badges = make("div", "item-badges");
+    if (local) badges.appendChild(badge("محلی", "neutral"));
+    badges.appendChild(badge(info.label, info.cls));
+    head.appendChild(badges);
     card.appendChild(head);
 
     const meta = make("div", "item-meta");
-    const userChip = make("span", "chip");
-    userChip.appendChild(make("span", "", t("کاربر SSH")));
-    const userVal = make("span", "mono", server.sshUser || "—");
-    userVal.setAttribute("dir", "ltr");
-    userChip.appendChild(userVal);
-    meta.appendChild(userChip);
+    if (local) {
+      const localChip = make("span", "chip");
+      localChip.appendChild(make("span", "", t("نوع مدیریت")));
+      localChip.appendChild(make("span", "", t("میزبان محلی بدون SSH")));
+      meta.appendChild(localChip);
+    } else {
+      const userChip = make("span", "chip");
+      userChip.appendChild(make("span", "", t("کاربر SSH")));
+      const userVal = make("span", "mono", server.sshUser || "—");
+      userVal.setAttribute("dir", "ltr");
+      userChip.appendChild(userVal);
+      meta.appendChild(userChip);
 
-    const authChip = make("span", "chip");
-    authChip.appendChild(make("span", "", t("روش ورود")));
-    authChip.appendChild(make("span", "", t(server.authType === "key" ? "کلید خصوصی" : "رمز عبور")));
-    meta.appendChild(authChip);
+      const authChip = make("span", "chip");
+      authChip.appendChild(make("span", "", t("روش ورود")));
+      authChip.appendChild(make("span", "", t(server.authType === "key" ? "کلید خصوصی" : "رمز عبور")));
+      meta.appendChild(authChip);
+    }
 
     const testChip = make("span", "chip");
     if (server.lastCheckedAt) {
@@ -1792,6 +1803,19 @@
       const info = STORAGE_STATUS[state.storage.status] || { label: "—", cls: "neutral" };
       dl.appendChild(factRow("وضعیت ذخیره‌سازی", badge(info.label, info.cls)));
     }
+    if (state.meta.localXray) {
+      const lx = state.meta.localXray;
+      dl.appendChild(factRow("وضعیت Xray محلی", badge(lx.enabled ? "فعال" : "غیرفعال", lx.enabled ? "ok" : "neutral")));
+      dl.appendChild(factRow("پورت پیش‌فرض Xray", factValue(String(lx.port || "—"), true)));
+      dl.appendChild(factRow("باینری Xray", badge(lx.binaryInstalled ? "نصب است" : "نصب نیست", lx.binaryInstalled ? "ok" : "warn")));
+      (lx.processes || []).forEach(function (proc) {
+        const wrap = make("span", "fact-value-wrap");
+        wrap.appendChild(make("span", "", proc.name || proc.serverId));
+        wrap.appendChild(badge(proc.running ? "در حال اجرا" : "متوقف", proc.running ? "ok" : "neutral"));
+        if (proc.running && proc.pid) wrap.appendChild(make("span", "mono", "PID " + proc.pid));
+        dl.appendChild(factRow("پروسه Xray", wrap));
+      });
+    }
     let tz = "";
     try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) { tz = ""; }
     if (tz) {
@@ -1910,6 +1934,19 @@
     });
 
     /* Server form */
+    function syncServerTransport() {
+      const transport = $("serverTransport") ? $("serverTransport").value : "ssh";
+      const local = transport === "local";
+      if ($("sshFields")) $("sshFields").hidden = local;
+      if ($("localFields")) $("localFields").hidden = !local;
+    }
+    const serverTransport = $("serverTransport");
+    if (serverTransport) serverTransport.addEventListener("change", function () {
+      hideFormMessage("serverMessage");
+      clearInvalid(["serverName", "serverHost", "serverPort", "serverUser", "serverSecret", "localHost"]);
+      syncServerTransport();
+    });
+    syncServerTransport();
     const serverAuth = $("serverAuth");
     if (serverAuth) {
       serverAuth.addEventListener("change", function () {
@@ -1934,26 +1971,46 @@
         event.preventDefault();
         if (serverForm.dataset.busy) return;
         hideFormMessage("serverMessage");
-        const ids = ["serverName", "serverHost", "serverPort", "serverUser", "serverSecret"];
+        const transport = $("serverTransport") ? $("serverTransport").value : "ssh";
+        const local = transport === "local";
+        const ids = local
+          ? ["serverName", "localHost"]
+          : ["serverName", "serverHost", "serverPort", "serverUser", "serverSecret"];
         clearInvalid(ids);
-        const payload = {
-          name: $("serverName").value.trim(),
-          host: $("serverHost").value.trim(),
-          sshPort: Number($("serverPort").value),
-          sshUser: $("serverUser").value.trim(),
-          authType: $("serverAuth").value,
-          secret: $("serverSecret").value,
-        };
-        if (!payload.name || !payload.host || !payload.sshUser || !payload.secret.trim()) {
-          markFields(ids, true);
-          showFormMessage("serverMessage", "همه فیلدها را پر کن.", "error");
-          return;
-        }
-        if (!Number.isFinite(payload.sshPort) || payload.sshPort < 1 || payload.sshPort > 65535) {
-          const el = $("serverPort");
-          if (el) el.setAttribute("aria-invalid", "true");
-          showFormMessage("serverMessage", "پورت SSH باید عددی بین ۱ تا ۶۵۵۳۵ باشد.", "error");
-          return;
+        let payload;
+        if (local) {
+          payload = {
+            name: $("serverName").value.trim(),
+            transport: "local",
+          };
+          const host = $("localHost") ? $("localHost").value.trim() : "";
+          if (host) payload.host = host;
+          if (!payload.name) {
+            markFields(["serverName"], true);
+            showFormMessage("serverMessage", "نام سرور لازم است و حداکثر ۸۰ نویسه است.", "error");
+            return;
+          }
+        } else {
+          payload = {
+            name: $("serverName").value.trim(),
+            transport: "ssh",
+            host: $("serverHost").value.trim(),
+            sshPort: Number($("serverPort").value),
+            sshUser: $("serverUser").value.trim(),
+            authType: $("serverAuth").value,
+            secret: $("serverSecret").value,
+          };
+          if (!payload.name || !payload.host || !payload.sshUser || !payload.secret.trim()) {
+            markFields(ids, true);
+            showFormMessage("serverMessage", "همه فیلدها را پر کن.", "error");
+            return;
+          }
+          if (!Number.isFinite(payload.sshPort) || payload.sshPort < 1 || payload.sshPort > 65535) {
+            const el = $("serverPort");
+            if (el) el.setAttribute("aria-invalid", "true");
+            showFormMessage("serverMessage", "پورت SSH باید عددی بین ۱ تا ۶۵۵۳۵ باشد.", "error");
+            return;
+          }
         }
         const btn = $("addServerBtn");
         serverForm.dataset.busy = "1";
@@ -1961,10 +2018,12 @@
         try {
           await api("/api/servers", { method: "POST", body: payload });
           serverForm.reset();
+          if ($("serverTransport")) $("serverTransport").value = "ssh";
           if ($("serverPort")) $("serverPort").value = "22";
           if ($("serverUser")) $("serverUser").value = "root";
           if ($("serverAuth")) { $("serverAuth").value = "password"; $("serverAuth").dispatchEvent(new Event("change")); }
-          toast("سرور ثبت شد و اطلاعات محرمانه رمزنگاری شد.", "ok");
+          syncServerTransport();
+          toast(local ? "میزبان محلی ثبت شد." : "سرور ثبت شد و اطلاعات محرمانه رمزنگاری شد.", "ok");
           await refreshAll(true);
         } catch (e) {
           showFormMessage("serverMessage", errText(e), "error");
