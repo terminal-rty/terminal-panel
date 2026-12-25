@@ -50,7 +50,8 @@ What changed for local nodes:
 - Per-server files live under `/data/xray/<serverId>/`: `config.json`, `xray.pid`, `xray.log`.
   The process is started detached, restarted with exponential backoff after crashes, and
   adopted through its PID file (verified against this server's config path) after a panel
-  restart. The state is shown in Settings → About.
+  restart. If the container itself was replaced and the old process is gone, panel startup
+  restarts the node from the persisted `config.json`. The state is shown in Settings → About.
 - Traffic stats are read from the local Xray stats API (`xray api statsquery`), so user
   volume, expiry enforcement and traffic reset work the same way as for SSH servers.
 - The feature is off by default (`TERMINAL_LOCAL_XRAY=0`). Optional settings:
@@ -82,8 +83,8 @@ What changed for local nodes:
    and copy their links.
 6. Redeploy/restart: `/data` keeps the database, master key, local Xray binary and configs.
    The new panel process adopts the still-running Xray process from `/data/xray/<id>/xray.pid`;
-   if the container restarted everything, applying the config or running AUTO setup again
-   restarts Xray.
+   if the container replaced everything, panel startup restarts Xray automatically from the
+   persisted config.
 
 Port note: generated VLESS links use the server public host and the inbound listen port.
 If Railway's TCP Proxy assigns a different external port than the internal listener port,

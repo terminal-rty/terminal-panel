@@ -142,16 +142,27 @@ export function createApp(config) {
   const users = new UserService(db, config, audit, core);
   xray.users = users;
   users.backfill();
-  // Adopt local Xray processes left running by a previous panel run.
-  try {
-    const localIds = servers
-      .list()
-      .filter((server) => server.transport === "local")
-      .map((server) => server.id);
-    if (localIds.length) processManager.reconcile(localIds);
-  } catch (err) {
-    console.error("[panel] local Xray reconcile failed:", err && err.message ? err.message : err);
-  }
+  // Adopt running local Xray processes, or restart configured nodes after a
+  // full container replacement (for example a PaaS redeploy).
+  const localXrayReady = (async () => {
+    try {
+      const localIds = servers
+        .list()
+        .filter((server) => server.transport === "local")
+        .map((server) => server.id);
+      if (!localIds.length) return [];
+      const results = await processManager.reconcileOrStart(localIds);
+      for (const result of results) {
+        if (result && result.error) {
+          console.error(`[panel] local Xray startup failed for ${result.serverId}: ${result.error}`);
+        }
+      }
+      return results;
+    } catch (err) {
+      console.error("[panel] local Xray reconcile failed:", err && err.message ? err.message : err);
+      return [];
+    }
+  })();
   const enforcer = new Enforcer({ users, xray, config, audit });
   enforcer.start();
   const setupToken = config.setupToken || randomToken(24);
@@ -658,6 +669,7 @@ export function createApp(config) {
     db,
     config,
     setupToken,
+    localXrayReady,
     hasOwner: () => auth.hasOwner(),
     services: { auth, servers, ssh, localRunner, processManager, runner, xray, audit, core, users, enforcer },
     close: () => {
