@@ -33,6 +33,90 @@ on any host where the disk may be replaced.
 No deploy button was added. Add one only after its URL and behavior are verified.
 Persian beginner guide with provider limits and costs: `docs/CLOUD-HOSTING.fa.md`.
 
+## Using the panel host itself as a local Xray node (PaaS)
+
+Normally the panel manages remote VPS servers over SSH. With `TERMINAL_LOCAL_XRAY=1`,
+the same container/host can also be registered as a **local node** and run Xray without
+SSH or systemd. Existing SSH servers keep working; local transport is just another option
+in the Add server form (`transport: "local"`).
+
+What changed for local nodes:
+
+- No SSH host, port, username or secret is required or stored for a local server.
+- The panel installs the pinned Xray release (`v26.11.9`) into `<dataDir>/xray/bin/xray`
+  (`/data/xray/bin/xray` in Docker) and validates every config with `xray run -test`.
+- Per-server files live under `/data/xray/<serverId>/`: `config.json`, `xray.pid`, `xray.log`.
+  The process is started detached, restarted with exponential backoff after crashes, and
+  adopted through its PID file (verified against this server's config path) after a panel
+  restart. The state is shown in Settings → About.
+- Traffic stats are read from the local Xray stats API (`xray api statsquery`), so user
+  volume, expiry enforcement and traffic reset work the same way as for SSH servers.
+- The feature is off by default (`TERMINAL_LOCAL_XRAY=0`). Optional settings:
+  `TERMINAL_LOCAL_XRAY_PORT` (default inbound port for local AUTO setup, default `443`),
+  `TERMINAL_LOCAL_XRAY_DIR`, `TERMINAL_LOCAL_XRAY_BIN`,
+  `TERMINAL_LOCAL_XRAY_MAX_RESTARTS`, `TERMINAL_LOCAL_XRAY_RESTART_DELAY_MS` and
+  `TERMINAL_LOCAL_XRAY_START_CHECK_MS`.
+
+### Railway
+
+1. Deploy the repository with the root `Dockerfile` and attach a Volume mounted at `/data`.
+2. Set service variables: `TERMINAL_MASTER_KEY` (a base64 32-byte secret, kept outside
+   backups), `TERMINAL_LOCAL_XRAY=1`, and if the Xray listener should use a port other than
+   `443`, set `TERMINAL_LOCAL_XRAY_PORT` to that port (for example `24443`).
+3. In Railway Networking, generate a public domain for the panel (HTTPS), then add a
+   **TCP Proxy** whose target port is the local Xray listen port (for example `443` or
+   `24443`). Note the public TCP domain and port Railway assigns.
+4. Open the panel → Servers → Add server → choose **This host (local)**. Leave the optional
+   public domain/IP empty to use the panel public hostname, or enter the TCP Proxy domain.
+   No SSH credentials are needed.
+5. Run **AUTO setup** on the local server. The panel installs Xray on `/data`, writes the
+   config, starts the detached process and creates the VLESS + REALITY inbound. Add users
+   and copy their links.
+6. Redeploy/restart: `/data` keeps the database, master key, local Xray binary and configs.
+   The new panel process adopts the still-running Xray process from `/data/xray/<id>/xray.pid`;
+   if the container restarted everything, applying the config or running AUTO setup again
+   restarts Xray.
+
+Port note: generated VLESS links use the server public host and the inbound listen port.
+If Railway's TCP Proxy assigns a different external port than the internal listener port,
+use the public proxy port in the client link (or set up the mapping so they match); the
+panel does not currently store a separate public-port override for local servers.
+
+Railway's free plan sleep, usage credit and volume limits from the table above still apply.
+Live deployment on Railway was **not** tested in this repository; only local tests with a
+fake Xray binary and script validation were run. Treat Railway/Lucity TCP Proxy behavior as
+provider-side and check current provider docs and pricing before relying on it.
+
+### Lucity and plain Docker hosts
+
+The same flow works on Lucity (Node or Docker with a volume mounted at `/data`) or a plain
+Docker host:
+
+```sh
+# compose.yaml sets TERMINAL_LOCAL_XRAY / TERMINAL_LOCAL_XRAY_PORT from these variables.
+TERMINAL_MASTER_KEY="$(cat /path/to/master.key)" \
+TERMINAL_LOCAL_XRAY=1 \
+TERMINAL_LOCAL_XRAY_PORT=443 \
+docker compose up -d --build
+```
+
+For a plain Docker host, publish the Xray port in addition to the panel port (for example
+`-p 443:443/tcp -p 127.0.0.1:4100:4100 -v terminal-data:/data`) or put a TCP reverse proxy
+in front of the local listener. On Lucity, mount a volume at `/data`, set the same
+environment variables and expose the Xray listener through the provider's TCP/port mapping.
+Do not expose the panel admin port publicly without HTTPS and a strong admin account.
+
+Security and persistence notes:
+
+- The container runs as the non-root `node` user; the local installer never needs systemd and
+  only writes under `/data`. The Docker image includes `bash`, `curl`, `unzip` and
+  `ca-certificates` for the pinned release download and checksum verification.
+- Set `TERMINAL_MASTER_KEY` so the database and stored secrets survive a lost disk; still keep
+  off-host backups and the key separate.
+- Only allowlisted commands are executed locally (`uname -s`, `uname -m`, `id -u`, `bash -s`
+  with a fixed script), with timeouts and output limits; no shell interpolation of user input
+  and no SSH credentials for local servers.
+
 ## VPS Hunter (static site + serverless search API)
 
 VPS Hunter is a separate product. It is a static HTML/CSS/JS site plus a small search handler.

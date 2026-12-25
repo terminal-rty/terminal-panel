@@ -20,6 +20,13 @@ All environment variables are optional for local runs. Never commit real values.
 | `TERMINAL_SSH_COMMAND_TIMEOUT_MS` | `10000` | SSH command timeout. |
 | `TERMINAL_SSH_MAX_OUTPUT_BYTES` | `65536` | Maximum command output. |
 | `TERMINAL_XRAY_INSTALL_TIMEOUT_MS` | `180000` | Xray install/apply timeout. |
+| `TERMINAL_LOCAL_XRAY` | `0` (false) | Enable the "this host (local)" Xray node without SSH/systemd. |
+| `TERMINAL_LOCAL_XRAY_DIR` | `<dataDir>/xray` | Local Xray binary, configs, PID and log files (`/data/xray` in Docker). |
+| `TERMINAL_LOCAL_XRAY_BIN` | `<localXrayDir>/bin/xray` | Local Xray binary path. |
+| `TERMINAL_LOCAL_XRAY_PORT` | `443` | Default inbound port for local AUTO setup. |
+| `TERMINAL_LOCAL_XRAY_MAX_RESTARTS` | `3` | Maximum backoff restarts for a crashing local Xray process. |
+| `TERMINAL_LOCAL_XRAY_RESTART_DELAY_MS` | `1000` | Base restart delay (exponential backoff) for local Xray. |
+| `TERMINAL_LOCAL_XRAY_START_CHECK_MS` | `150` | Wait after spawn before reporting the local process as running. |
 | `TERMINAL_ENFORCE_INTERVAL_MS` | `60000` | Quota/expiry enforcement timer. `0` disables it. |
 | `RAILWAY_PUBLIC_DOMAIN` | empty | Public URL detected automatically on Railway. |
 | `RENDER_EXTERNAL_URL` | empty | Public URL detected automatically on Render. |

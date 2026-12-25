@@ -38,6 +38,7 @@ jobs:
           for f in lib/*.js; do node --check "$f"; done
           for f in public/*.js; do node --check "$f"; done
           for f in scripts/*.mjs; do node --check "$f"; done
+          for f in lib/scripts/xray-*-local.sh; do bash -n "$f"; done
 
       - name: Run backend, setup, persistence and upgrade tests
         working-directory: panel
@@ -47,8 +48,11 @@ jobs:
           node --test
           test/audit-backup.test.js
           test/backup.test.js
+          test/local-runner.test.js
+          test/local-xray.test.js
           test/panel.test.js
           test/persistence-upgrade.test.js
+          test/process-manager.test.js
           test/pro.test.js
           test/setup.test.js
           test/ssh.test.js
