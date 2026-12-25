@@ -119,7 +119,7 @@ async function createPanel(dataDir, envOverrides = {}) {
     app.close();
   }
 
-  return { ...panel, request, setupAndLogin, login, stop };
+  return { ...panel, localXrayReady: app.localXrayReady, request, setupAndLogin, login, stop };
 }
 
 test("local AUTO setup installs, applies, starts Xray, collects stats and survives panel restart", async (t) => {
@@ -357,6 +357,107 @@ test("local server is rejected safely when TERMINAL_LOCAL_XRAY is disabled", asy
   assert.equal(meta.localXray.processes[0].running, false);
   assert.equal(panel.app.db.prepare("SELECT COUNT(*) AS n FROM inbounds").get().n, 0);
   assert.equal(fs.existsSync(panel.app.services.processManager.configPath(server.id)), false);
+});
+
+test("one-click PaaS deploy auto-provisions the local node and runs AUTO setup", async (t) => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "terminal-local-auto-"));
+  const fakeBinDir = fs.mkdtempSync(path.join(os.tmpdir(), "terminal-local-auto-bin-"));
+  const statsFile = path.join(dataDir, "stats.json");
+  const originalPath = process.env.PATH;
+  makeFakeXray(fakeBinDir, statsFile);
+  process.env.PATH = `${fakeBinDir}${path.delimiter}${originalPath}`;
+  let panel;
+  t.after(async () => {
+    if (panel) {
+      try {
+        await panel.app.services.processManager.stopAll();
+      } catch { /* best effort */ }
+      try {
+        await panel.stop();
+      } catch { /* best effort */ }
+    }
+    process.env.PATH = originalPath;
+    fs.rmSync(dataDir, { recursive: true, force: true });
+    fs.rmSync(fakeBinDir, { recursive: true, force: true });
+  });
+
+  const env = {
+    TERMINAL_SETUP_MODE: "open",
+    TERMINAL_LOCAL_XRAY: "1",
+    TERMINAL_LOCAL_XRAY_PORT: "24443",
+    TERMINAL_LOCAL_XRAY_AUTO: "1",
+    TERMINAL_LOCAL_XRAY_START_CHECK_MS: "25",
+    TERMINAL_LOCAL_XRAY_RESTART_DELAY_MS: "25",
+    TERMINAL_LOCAL_XRAY_MAX_RESTARTS: "1",
+    RAILWAY_PUBLIC_DOMAIN: "panel.example.test",
+    RAILWAY_TCP_PROXY_DOMAIN: "edge.example.test",
+    RAILWAY_TCP_PROXY_PORT: "32727",
+  };
+  panel = await createPanel(dataDir, env);
+  await panel.localXrayReady;
+
+  // The first visitor claims the panel without a setup code and is signed in.
+  let res = await panel.request("/api/setup/status");
+  assert.equal(res.status, 200);
+  let status = await res.json();
+  assert.equal(status.setupRequiresCode, false);
+  assert.equal(status.needsSetup, true);
+
+  res = await panel.request("/api/auth/setup", {
+    method: "POST",
+    json: { username: OWNER.username, password: OWNER.password },
+  });
+  assert.equal(res.status, 201, await res.clone().text());
+  const setupBody = await res.json();
+  assert.equal(setupBody.authenticated, true);
+  const cookie = (res.headers.get("set-cookie") || "").split(";")[0];
+  assert.match(cookie, /terminal_session=/);
+
+  // The local node and its AUTO inbound/default user are ready without any manual setup.
+  res = await panel.request("/api/servers", { cookie });
+  assert.equal(res.status, 200);
+  const servers = (await res.json()).servers;
+  assert.equal(servers.length, 1);
+  const server = servers[0];
+  assert.equal(server.name, "Local Node");
+  assert.equal(server.transport, "local");
+  assert.equal(server.host, "edge.example.test");
+  assert.equal(server.publicPort, 32727);
+  assert.equal(server.status, "online");
+
+  res = await panel.request("/api/users", { cookie });
+  assert.equal(res.status, 200);
+  const users = (await res.json()).users;
+  assert.equal(users.length, 1);
+  const link = new URL(users[0].link);
+  assert.equal(link.hostname, "edge.example.test");
+  assert.equal(link.port, "32727");
+  assert.equal(users[0].inboundTag, AUTO_INBOUND_TAG);
+
+  const pm = panel.app.services.processManager;
+  assert.equal(pm.status(server.id).running, true);
+  res = await panel.request("/api/meta", { cookie });
+  const meta = await res.json();
+  assert.equal(meta.localXray.processes.length, 1);
+  assert.equal(meta.localXray.processes[0].running, true);
+  assert.equal(fs.existsSync(pm.configPath(server.id)), true);
+
+  // A restart keeps the existing local node/inbound and does not duplicate them.
+  await panel.app.services.processManager.stopAll();
+  await panel.stop();
+  panel = await createPanel(dataDir, env);
+  await panel.localXrayReady;
+  assert.equal(panel.app.services.servers.list().length, 1);
+  assert.equal(panel.app.services.core.listInbounds(server.id).length, 1);
+  assert.equal(panel.app.services.users.list({}, panel.base).length, 1);
+
+  // The one-time marker prevents recreating a local node that was deleted later.
+  await panel.app.services.processManager.stopAll();
+  panel.app.db.prepare("DELETE FROM servers WHERE id = ?").run(server.id);
+  await panel.stop();
+  panel = await createPanel(dataDir, env);
+  await panel.localXrayReady;
+  assert.equal(panel.app.services.servers.list().length, 0);
 });
 
 test("local script builders validate inputs and contain no systemd", () => {

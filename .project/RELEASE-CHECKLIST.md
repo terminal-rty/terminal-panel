@@ -44,7 +44,8 @@ private backup at `d5fcc93`, LICENSE MIT added.
       permissions, restart, backup, update, recovery, troubleshooting.
 - [x] Installer review: repository has no automated installer or one-command install (documented honestly).
 - [x] Hosting docs updated with official provider sources (Railway, Render, Lucity verified; limits/costs);
-      Railway panel + local Xray node live-verified 2026-12-25; Render/Lucity remain docs-only; no deploy button.
+      Railway panel + local Xray node live-verified 2026-12-25; Railway one-click template `terminal-panel`
+      published and provisioning verified; Render/Lucity remain docs-only.
 - [x] Acceptance matrix lists every requirement with honest statuses (`docs/ACCEPTANCE-MATRIX.md`).
 
 ## Release

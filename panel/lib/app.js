@@ -142,10 +142,39 @@ export function createApp(config) {
   const users = new UserService(db, config, audit, core);
   xray.users = users;
   users.backfill();
-  // Adopt running local Xray processes, or restart configured nodes after a
-  // full container replacement (for example a PaaS redeploy).
+  // Adopt running local Xray processes, restart configured nodes after a full
+  // container replacement, and optionally provision a one-click local node.
   const localXrayReady = (async () => {
     try {
+      if (config.localXrayEnabled && config.localXrayAutoProvision) {
+        const hasLocal = servers.list().some((server) => server.transport === "local");
+        const provisioned = db
+          .prepare("SELECT value FROM settings WHERE key = 'local_xray_auto_provisioned_v1'")
+          .get();
+        if (!hasLocal && !provisioned) {
+          if (!config.localXrayPublicHost) {
+            console.error(
+              "[panel] local Xray auto-provision skipped: no public TCP host (set TERMINAL_LOCAL_PUBLIC_HOST or attach a Railway TCP proxy)."
+            );
+          } else {
+            const created = servers.create(
+              {
+                name: "Local Node",
+                transport: "local",
+                host: config.localXrayPublicHost,
+                publicPort: config.localXrayPublicPort,
+              },
+              null,
+              "startup"
+            );
+            db.prepare(
+              "INSERT INTO settings (key, value, updated_at) VALUES ('local_xray_auto_provisioned_v1', ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at"
+            ).run(created.id, new Date().toISOString());
+            console.log(`[panel] local Xray node provisioned: ${created.id}`);
+          }
+        }
+      }
+
       const localIds = servers
         .list()
         .filter((server) => server.transport === "local")
@@ -155,6 +184,26 @@ export function createApp(config) {
       for (const result of results) {
         if (result && result.error) {
           console.error(`[panel] local Xray startup failed for ${result.serverId}: ${result.error}`);
+        }
+      }
+
+      if (config.localXrayEnabled && config.localXrayAutoProvision) {
+        for (const server of servers.list().filter((item) => item.transport === "local")) {
+          // Only bootstrap an empty local node. Once it has an inbound (AUTO or
+          // PRO), later restarts must not add or overwrite configuration.
+          if (core.listInbounds(server.id).length > 0) continue;
+          try {
+            const setup = await xray.autoSetup(server.id, { port: config.localXrayPort }, null, "startup");
+            if (!setup || !setup.ok) {
+              const code = setup && setup.error && setup.error.code ? setup.error.code : "xray_error";
+              console.error(`[panel] local Xray auto-setup failed for ${server.id}: ${code}`);
+            }
+          } catch (err) {
+            console.error(
+              `[panel] local Xray auto-setup failed for ${server.id}:`,
+              err && err.message ? err.message : err
+            );
+          }
         }
       }
       return results;
@@ -314,7 +363,12 @@ export function createApp(config) {
     if (method !== "GET" && method !== "HEAD") requireCsrf(req);
 
     if (method === "GET" && route === "/api/setup/status") {
-      return sendJson(res, 200, { needsSetup: !auth.hasOwner() });
+      const setupMode = config.setupMode === "open" ? "open" : "token";
+      return sendJson(res, 200, {
+        needsSetup: !auth.hasOwner(),
+        setupMode,
+        setupRequiresCode: setupMode !== "open",
+      });
     }
 
     if (method === "POST" && route === "/api/auth/setup") {
@@ -327,6 +381,18 @@ export function createApp(config) {
       const body = await readJson(req);
       const user = await auth.setup(body, { ip });
       setupAttempts.delete(ip);
+      if (config.setupMode === "open") {
+        const result = await auth.login(
+          { username: body.username, password: body.password },
+          { ip, userAgent: req.headers["user-agent"] }
+        );
+        return sendJson(
+          res,
+          201,
+          { user, authenticated: true, expiresInSec: result.maxAgeSec },
+          { "Set-Cookie": sessionCookie(result.token, result.maxAgeSec) }
+        );
+      }
       return sendJson(res, 201, { user });
     }
 
@@ -351,6 +417,13 @@ export function createApp(config) {
     }
 
     const user = requireUser(req);
+    // A one-click deployment provisions and installs the local node in the
+    // background. Wait for that work before serving node/user data so the first
+    // dashboard load already includes the node instead of an empty state. Keep
+    // storage, system, audit and backup endpoints responsive while it runs.
+    if (/^\/api\/(dashboard|servers|inbounds|users|meta)(\/|$)/.test(route)) {
+      await localXrayReady;
+    }
 
     if (method === "GET" && route === "/api/dashboard") {
       return sendJson(res, 200, {

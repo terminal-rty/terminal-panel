@@ -63,6 +63,11 @@ function boolFlag(value, fallback = false) {
   return fallback;
 }
 
+function setupMode(value) {
+  const mode = String(value || "").trim().toLowerCase();
+  return mode === "open" ? "open" : "token";
+}
+
 function hostList(value) {
   const items = Array.isArray(value) ? value : String(value || "").split(",");
   return items.map((item) => String(item || "").trim()).filter(Boolean);
@@ -155,6 +160,17 @@ export function loadConfig(overrides = {}) {
   const secureCookies = secureEnv !== "" ? secureEnv === "1" : /^https:\/\//i.test(publicUrl);
 
   const localXrayDir = overrides.localXrayDir || env.TERMINAL_LOCAL_XRAY_DIR || path.join(dataDir, "xray");
+  const localXrayPublicHost = String(
+    overrides.localXrayPublicHost !== undefined
+      ? overrides.localXrayPublicHost
+      : env.TERMINAL_LOCAL_PUBLIC_HOST || env.RAILWAY_TCP_PROXY_DOMAIN || ""
+  ).trim();
+  const localXrayPublicPort = portNumber(
+    overrides.localXrayPublicPort !== undefined
+      ? overrides.localXrayPublicPort
+      : env.TERMINAL_LOCAL_PUBLIC_PORT || env.RAILWAY_TCP_PROXY_PORT,
+    null
+  );
 
   return {
     root: ROOT,
@@ -170,6 +186,10 @@ export function loadConfig(overrides = {}) {
     host: overrides.host || env.TERMINAL_HOST || "127.0.0.1",
     sessionTtlMs: positiveInt(env.TERMINAL_SESSION_TTL_MS, 12 * 60 * 60 * 1000),
     setupToken: overrides.setupToken || env.TERMINAL_SETUP_TOKEN || "",
+    // "token" (default) requires the one-time setup code. "open" allows the
+    // first visitor to create the owner account, for one-click cloud deploys.
+    setupMode:
+      overrides.setupMode !== undefined ? setupMode(overrides.setupMode) : setupMode(env.TERMINAL_SETUP_MODE),
     // SSH layer. Private and local addresses are blocked unless listed here.
     sshAllowedHosts: hostList(
       overrides.sshAllowedHosts !== undefined ? overrides.sshAllowedHosts : env.TERMINAL_SSH_ALLOWED_HOSTS
@@ -201,6 +221,14 @@ export function loadConfig(overrides = {}) {
       overrides.localXrayStartCheckMs !== undefined ? overrides.localXrayStartCheckMs : env.TERMINAL_LOCAL_XRAY_START_CHECK_MS,
       150
     ),
+    // Optional one-click provisioning: create the local node from the provider's
+    // public TCP endpoint env vars and run AUTO setup on start.
+    localXrayAutoProvision:
+      overrides.localXrayAutoProvision !== undefined
+        ? Boolean(overrides.localXrayAutoProvision)
+        : boolFlag(env.TERMINAL_LOCAL_XRAY_AUTO, false),
+    localXrayPublicHost,
+    localXrayPublicPort,
     // Xray install and config apply can take a few minutes on a slow server.
     xrayInstallTimeoutMs: positiveInt(overrides.xrayInstallTimeoutMs || env.TERMINAL_XRAY_INSTALL_TIMEOUT_MS, 180000),
     // Public base URL used to build subscription links. Empty means use the request host.

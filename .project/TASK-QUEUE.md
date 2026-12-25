@@ -169,3 +169,19 @@ Priority: P0 data loss, P1 essential, P2 install/usability, P3 improvements, P4 
 - Acceptance: About card shows real app name, version, storage status, device time zone and real date/time format sample; no fake switches.
 - Verification: `node --check panel/public/panel.js`; no Chromium available for a browser check.
 - Related commits: working tree on top of `fed4e97`.
+
+
+## T-040 — One-click Railway deploy (template + open setup + local auto-provision)
+
+- Priority: P1
+- Status: IN_PROGRESS (code/docs complete locally; published template `terminal-panel`; local tests pass; template deploy on updated `main` pending)
+- Description: make cloud deployment one-click: deploy button, no manual Railway/panel/Xray setup, first visitor creates admin without a setup code on fresh instances, local node and AUTO inbound provision from Railway TCP Proxy variables.
+- Completed:
+  - Published Railway template `terminal-panel` (ID `2228833a-aaf2-4344-b056-1d543114a483`) with source `terminal-rty/terminal-panel` `main`, root `Dockerfile`, `/data` volume, domain port `8080`, TCP Proxy `24443`, `PORT=8080`, `TERMINAL_SETUP_MODE=open`, `TERMINAL_LOCAL_XRAY=1`, `TERMINAL_LOCAL_XRAY_PORT=24443`, `TERMINAL_LOCAL_XRAY_AUTO=1`, generated 32-byte base64 `TERMINAL_MASTER_KEY`, health check `/login.html`.
+  - Verified template provisioning mechanics on a fresh temporary Railway project on old `main` (service, volume, domain, TCP Proxy, variables, secret, health check); temporary project deleted.
+  - Code: `TERMINAL_SETUP_MODE=open` (default `token` unchanged; open closes permanently after first owner), `/api/auth/setup` signs in the new owner in open mode, login UI hides the setup-code field, startup auto-provision creates one `Local Node` from `TERMINAL_LOCAL_PUBLIC_HOST`/`TERMINAL_LOCAL_PUBLIC_PORT` or `RAILWAY_TCP_PROXY_DOMAIN`/`RAILWAY_TCP_PROXY_PORT` with one-time `settings` marker, AUTO setup only while the local node has no inbound, authenticated node/user endpoints await `localXrayReady`, dashboard/meta/users fetch timeout raised to 240s.
+  - Tests: `setup.test.js`, `local-xray.test.js`, `persistence-upgrade.test.js`, `ui.test.js` updated; full `npm test` locally 53 tests, 51 passed, 2 skipped (Chromium unavailable locally; CI runs browser tests), 0 failed.
+  - Docs/READMEs/compose updated with deploy button, beginner steps (EN + FA), security/limits, new env vars, and honest provider statuses.
+- Remaining:
+  - Merge PR to `main`, wait for CI green, then deploy published template `terminal-panel` into a fresh temporary Railway project and verify open setup login, Local Node auto-provision/AUTO setup/default user link, domain/TCP Proxy, Xray traffic; delete temporary project and update memory.
+  - Render/Lucity/Fly.io remain unverified live.

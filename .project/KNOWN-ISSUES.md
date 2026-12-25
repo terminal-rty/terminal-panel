@@ -9,24 +9,28 @@
    workflow file changes and PR creation, or extend the token permissions.
 2. Real VPS behavior (Xray install/apply, SSH) is tested only with the local simulator/fake host.
    Not verified on a real server (T-021).
-2a. Local Xray host feature is merged (PRs #2/#3/#4, plus docs #5 and auto-restart fix #6), CI green,
-    and live-verified on Railway (panel HTTPS, `/data` volume, TCP Proxy, VLESS + REALITY traffic,
-    quota stats, and automatic Xray restart after container replacement). Local browser tests still
-    cannot run in the authoring sandbox without Chromium, but pass in GitHub CI.
-    Live Lucity/Render/Fly.io behavior remains unverified. Railway may inject `PORT` equal to the
-    TCP Proxy target port; set `PORT=8080` explicitly for the panel HTTP domain (documented in
-    `docs/HOSTING.md` and `docs/CLOUD-HOSTING.fa.md`).
+2a. Local Xray host feature is merged (PRs #2-#7), CI green, and live-verified on Railway (panel
+    HTTPS, `/data` volume, TCP Proxy, VLESS + REALITY traffic, quota stats, and automatic Xray restart
+    after container replacement). Local browser tests still cannot run in the authoring sandbox
+    without Chromium, but pass in GitHub CI. Live Lucity/Render/Fly.io behavior remains unverified.
+    Railway may inject `PORT` equal to the TCP Proxy target port; set `PORT=8080` explicitly for the
+    panel HTTP domain (documented in `docs/HOSTING.md` and `docs/CLOUD-HOSTING.fa.md`).
+    Railway template `terminal-panel` is published and its provisioning mechanics verified; full
+    one-click runtime flow on updated `main` is tracked in T-040 until verified live.
+    `TERMINAL_SETUP_MODE=open` intentionally lets the first visitor claim a fresh deployment, so the
+    owner must create the account immediately after deploying; default mode stays `token`.
 2b. Remote SSH script `panel/lib/scripts/xray-apply.sh` (not changed in the local-host task) still
     creates an extensionless `mktemp` temp config before `xray run -test`; real Xray v26.11.9 infers
     config format from the file extension and rejects it. The local script was fixed to use
     `config.json`; remote script needs a separate reviewed fix and real-VPS verification.
 3. Docker and GitHub Actions are verified only through CI run `51759877196` (both jobs green). Docker
    is still not installed in the local sandbox (T-023, `docs/CI.md`).
-4. Live provider hosting: Railway panel + local Xray node verified 2026-12-25 on the owner service.
-   Render/Lucity/Fly.io remain DOCUMENTED/PARTIALLY_SUPPORTED based on official docs and were not
-   tested live; Railway pricing/sleep/usage limits were not exercised.
-5. No automated installer or one-command installer exists. Only documentation, Dockerfile, compose and
-   manual commands are provided (`docs/INSTALLATION.md`). This is a limitation, not a hidden feature.
+4. Live provider hosting: Railway panel + local Xray node verified 2026-12-25 on the owner service,
+   and Railway template `terminal-panel` provisioning verified on a temporary project. Render/Lucity/
+   Fly.io remain DOCUMENTED/PARTIALLY_SUPPORTED based on official docs and were not tested live;
+   Railway pricing/sleep/usage limits were not exercised.
+5. No local shell installer script exists; local installs use documented commands/Dockerfile/compose
+   (`docs/INSTALLATION.md`). The one-click cloud path is the Railway template button in README/docs.
 6. Restore from a backup is not available in the web UI by design. Use `panel/scripts/restore.mjs` with
    the panel stopped. The restore/rollback flow is covered by `panel/test/persistence-upgrade.test.js`
    and the standalone verification.

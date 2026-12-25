@@ -12,6 +12,7 @@ All environment variables are optional for local runs. Never commit real values.
 | `TERMINAL_BACKUP_DIR` | `<dataDir>/backups` | Backup folder. |
 | `TERMINAL_MASTER_KEY` | generated file | Base64 of 32 bytes. Separate from backups. |
 | `TERMINAL_SETUP_TOKEN` | random, printed once | One-time first-run setup code. |
+| `TERMINAL_SETUP_MODE` | `token` | `token` requires the setup code; `open` lets the first visitor create the owner on a fresh deployment and signs them in. Open setup closes permanently once an owner exists. Use `open` only for fresh one-click cloud deploys and create the owner immediately. |
 | `TERMINAL_PUBLIC_URL` | request host | Base URL for subscription links. |
 | `TERMINAL_SECURE_COOKIES` | `1` for HTTPS URL | Force secure session cookies (`1`/`0`). |
 | `TERMINAL_SESSION_TTL_MS` | `43200000` (12 h) | Session lifetime. |
@@ -24,11 +25,15 @@ All environment variables are optional for local runs. Never commit real values.
 | `TERMINAL_LOCAL_XRAY_DIR` | `<dataDir>/xray` | Local Xray binary, configs, PID and log files (`/data/xray` in Docker). |
 | `TERMINAL_LOCAL_XRAY_BIN` | `<localXrayDir>/bin/xray` | Local Xray binary path. |
 | `TERMINAL_LOCAL_XRAY_PORT` | `443` | Default inbound port for local AUTO setup. |
+| `TERMINAL_LOCAL_XRAY_AUTO` | `0` (false) | With `TERMINAL_LOCAL_XRAY=1`, create one `Local Node` server on startup and run AUTO setup while the local node has no inbound. |
+| `TERMINAL_LOCAL_PUBLIC_HOST` | empty | Public hostname for the generated local node and links. Falls back to `RAILWAY_TCP_PROXY_DOMAIN` when set. |
+| `TERMINAL_LOCAL_PUBLIC_PORT` | empty | Public port for the generated local node and links. Falls back to `RAILWAY_TCP_PROXY_PORT` when set. |
 | `TERMINAL_LOCAL_XRAY_MAX_RESTARTS` | `3` | Maximum backoff restarts for a crashing local Xray process. |
 | `TERMINAL_LOCAL_XRAY_RESTART_DELAY_MS` | `1000` | Base restart delay (exponential backoff) for local Xray. |
 | `TERMINAL_LOCAL_XRAY_START_CHECK_MS` | `150` | Wait after spawn before reporting the local process as running. |
 | `TERMINAL_ENFORCE_INTERVAL_MS` | `60000` | Quota/expiry enforcement timer. `0` disables it. |
 | `RAILWAY_PUBLIC_DOMAIN` | empty | Public URL detected automatically on Railway. |
+| `RAILWAY_TCP_PROXY_DOMAIN` / `RAILWAY_TCP_PROXY_PORT` | injected by Railway | Public TCP Proxy endpoint read automatically for `TERMINAL_LOCAL_XRAY_AUTO=1`. |
 | `RENDER_EXTERNAL_URL` | empty | Public URL detected automatically on Render. |
 
 ## UI settings (stored in the browser, not in the server config)

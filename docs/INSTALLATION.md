@@ -4,7 +4,8 @@ TERMINAL Panel is an independent Node.js web application. It does not need VPS H
 
 ## Installer status (read this first)
 
-- **There is no automated installer script and no one-command installer in this repository.**
+- **There is no local shell installer script in this repository.** The one-click Railway template
+  (Option C below) is the cloud deploy path; local installs use the commands below.
 - The repository contains the application source, a `Dockerfile`, `compose.yaml`,
   `panel/scripts/backup.mjs`, `panel/scripts/restore.mjs`, tests and these documents.
 - Installation means: choose an environment, install the prerequisites once, copy configuration
@@ -18,8 +19,8 @@ TERMINAL Panel is an independent Node.js web application. It does not need VPS H
 | --- | --- | --- |
 | Linux or macOS with Node.js 22.13+ | Supported; verified locally with Node 24.22.1 | Easiest for testing. |
 | Windows with Node.js 22.13+ | Supported by Node.js; not tested here | Use the same commands in PowerShell or a terminal. |
-| Docker / Docker Compose (Linux host, VPS, cloud) | Configured; **not executed** here | Build is UNVERIFIED until `docker build` or CI passes. |
-| Cloud dashboard hosts (Railway, Render, Lucity) | Documented only; not tested on a live host | See `docs/CLOUD-HOSTING.fa.md` and `docs/HOSTING.md`. |
+| Docker / Docker Compose (Linux host, VPS, cloud) | Verified in GitHub Actions CI and Railway | Build and compose startup passed in CI; Docker is not installed in the authoring sandbox. |
+| Cloud dashboard hosts (Railway, Render, Lucity) | Railway VERIFIED (panel + local Xray node + one-click template); Render/Lucity documented only | See `docs/CLOUD-HOSTING.fa.md` and `docs/HOSTING.md`. |
 | Android phone | Browser access to a running panel only | A phone browser can use the panel, but the server must run on a computer or host. This repo has no Android app. |
 
 The panel is not a static site. Static-only hosts (for example Vercel/Netlify/Cloudflare Pages)
@@ -87,7 +88,7 @@ TERMINAL_DATA_DIR=/var/lib/terminal-panel node server.js
 ```
 Make sure the current user owns that directory. The app creates it with mode 700.
 
-## Option B — Docker (recommended for a server; build UNVERIFIED here)
+## Option B — Docker (recommended for a server)
 
 1. Optional: copy `.env.example` values into your shell environment. Leave empty for defaults.
 2. Build and start:
@@ -105,15 +106,25 @@ Without that volume, the database and master key are lost when the container is 
 redeployed. In Compose, ports bind to `127.0.0.1` by default; put a reverse proxy with HTTPS in
 front before exposing it to the internet.
 
-The Docker build was **not executed** in the authoring environment because Docker was not
-available. Treat the image as unverified until `docker build -t terminal-panel .` or the CI
-workflow passes.
+The image build, non-root runtime user, compose health check, setup and restart persistence pass in
+the GitHub Actions `Docker build, startup, health and persistence check` job. Docker is not
+installed in the authoring sandbox.
 
 ## Option C — Cloud dashboard host
 
-Use the root `Dockerfile` on a host that runs containers and provides a persistent disk or
-volume mounted at `/data`. Read `docs/CLOUD-HOSTING.fa.md` (Persian) and `docs/HOSTING.md`
-before you choose. No deployment was made and no deploy button is provided.
+The fastest path on Railway is the one-click template:
+
+[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/new/template/terminal-panel?utm_medium=integration&utm_source=button&utm_campaign=generic)
+
+It builds the root `Dockerfile`, attaches the `/data` volume, creates the HTTPS domain and TCP
+Proxy, enables the local Xray node, and lets the first visitor create the owner account without a
+setup code. Wait for the deployment, open the generated domain (or click **Generate Domain** with
+target port `8080`), create the admin account immediately, and wait for the first dashboard load
+while Xray is installed.
+
+For other providers, use the root `Dockerfile` on a host that runs containers and provides a
+persistent disk or volume mounted at `/data`. Read `docs/CLOUD-HOSTING.fa.md` (Persian) and
+`docs/HOSTING.md` before you choose; Render, Lucity and Fly.io were not tested live.
 
 ## First-run setup
 

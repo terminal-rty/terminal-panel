@@ -28,7 +28,13 @@ Or with Compose: `docker compose up -d --build` (ports bound to localhost by def
   startup if the previous container's process is gone. The Xray listener port must be published
   (for example `-p 443:443/tcp`) or exposed through the provider's TCP proxy. If the public port
   differs from the internal listener port, set the optional **Public port** field on the local
-  server so generated links use the public port. See `docs/HOSTING.md`.
+  server so generated links use the public port.
+- One-click provisioning (used by the Railway template): set `TERMINAL_LOCAL_XRAY_AUTO=1` together
+  with `TERMINAL_LOCAL_XRAY=1` and either `TERMINAL_LOCAL_PUBLIC_HOST`/`TERMINAL_LOCAL_PUBLIC_PORT`
+  or Railway's `RAILWAY_TCP_PROXY_DOMAIN`/`RAILWAY_TCP_PROXY_PORT`. On startup the panel creates
+  `Local Node` and runs AUTO setup while it has no inbound. `TERMINAL_SETUP_MODE=open` removes the
+  setup code for the first owner account and closes after that account exists; create the owner
+  immediately on a fresh deployment. See `docs/HOSTING.md`.
 - Port: `4100`, configurable through `PORT` or `TERMINAL_PORT` at run time.
 - Data directory: `/data` (mode 700), configurable through `TERMINAL_DATA_DIR`.
 - No `VOLUME` instruction (Railway rejects it). Attach a volume in the host settings.

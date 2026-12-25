@@ -174,4 +174,41 @@ test("hosting detection: PORT, Railway/Render public URL, secure cookies overrid
   assert.equal(local.port, 4100);
   assert.equal(local.publicUrl, "");
   assert.equal(local.secureCookies, false);
+  assert.equal(local.setupMode, "token");
+  assert.equal(local.localXrayAutoProvision, false);
+  assert.equal(local.localXrayPublicHost, "");
+  assert.equal(local.localXrayPublicPort, null);
+
+  const oneClick = loadConfig({
+    env: {
+      ...baseEnv,
+      TERMINAL_SETUP_MODE: "open",
+      TERMINAL_LOCAL_XRAY: "1",
+      TERMINAL_LOCAL_XRAY_AUTO: "1",
+      TERMINAL_LOCAL_XRAY_PORT: "24443",
+      PORT: "8080",
+      RAILWAY_PUBLIC_DOMAIN: "panel.up.railway.app",
+      RAILWAY_TCP_PROXY_DOMAIN: "proxy.up.railway.app",
+      RAILWAY_TCP_PROXY_PORT: "32727",
+    },
+  });
+  assert.equal(oneClick.setupMode, "open");
+  assert.equal(oneClick.port, 8080);
+  assert.equal(oneClick.localXrayEnabled, true);
+  assert.equal(oneClick.localXrayAutoProvision, true);
+  assert.equal(oneClick.localXrayPort, 24443);
+  assert.equal(oneClick.localXrayPublicHost, "proxy.up.railway.app");
+  assert.equal(oneClick.localXrayPublicPort, 32727);
+
+  const explicitLocal = loadConfig({
+    env: {
+      ...baseEnv,
+      TERMINAL_LOCAL_PUBLIC_HOST: "node.example.com",
+      TERMINAL_LOCAL_PUBLIC_PORT: "8443",
+      RAILWAY_TCP_PROXY_DOMAIN: "ignored.example.com",
+      RAILWAY_TCP_PROXY_PORT: "1234",
+    },
+  });
+  assert.equal(explicitLocal.localXrayPublicHost, "node.example.com");
+  assert.equal(explicitLocal.localXrayPublicPort, 8443);
 });

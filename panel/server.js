@@ -15,8 +15,13 @@ app.server.listen(config.port, config.host, async () => {
     }
   } catch {}
   if (!app.hasOwner()) {
-    console.log(`First-run setup code: ${app.setupToken}`);
-    console.log(`Open ${config.publicUrl || "http://" + config.host + ":" + config.port}/login.html and enter this code to create the owner account.`);
+    const loginUrl = config.publicUrl || "http://" + config.host + ":" + config.port;
+    if (config.setupMode === "open") {
+      console.log(`Open ${loginUrl}/login.html to create the owner account.`);
+    } else {
+      console.log(`First-run setup code: ${app.setupToken}`);
+      console.log(`Open ${loginUrl}/login.html and enter this code to create the owner account.`);
+    }
   }
 });
 
