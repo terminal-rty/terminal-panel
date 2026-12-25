@@ -1,0 +1,57 @@
+# Acceptance matrix — TERMINAL Panel + Free VPS Hunter
+
+Date: 2026-12-24. Based on `.project/MASTER-PLAN.md` and the release candidate 0.1.0.
+Statuses used: `VERIFIED`, `IMPLEMENTED_UNVERIFIED`, `PARTIAL`, `BLOCKED`, `NOT_IMPLEMENTED`, `DEFERRED`.
+
+A passing test with a simulator or mock is marked `PARTIAL` when the original requirement needs a
+real server, real browser host or live provider. Documentation alone is not marked as implementation.
+
+| Requirement | Implementation status | Test status | Remaining limitation | Owner action required |
+| --- | --- | --- | --- | --- |
+| Independent TERMINAL identity, green/black dark theme, green/white light theme, system theme | VERIFIED | VERIFIED | Browser tests and earlier visual review; no visual review in this session | None |
+| Mobile-first layout 320-1920px | VERIFIED | VERIFIED | Responsive test passes 320-1920px, fa/en, dark/light | None |
+| Persian RTL and English LTR, no Persian text in English UI | VERIFIED | VERIFIED | Tests check English pages incl. Logs and Settings | None |
+| Local fonts (Vazirmatn, Space Grotesk, Space Mono) and stricter CSP | VERIFIED | VERIFIED | Fonts served locally; no Google Fonts | None |
+| Vanilla JS/HTML/CSS frontend; Node.js 22.13+; SQLite `node:sqlite` | VERIFIED | VERIFIED | Standalone package installs from lockfile and runs tests | None |
+| Secure first-run setup with setup code and owner password; no default admin/admin | VERIFIED | VERIFIED | No email password reset; restore backup for recovery | None |
+| Login, sessions, CSRF, rate limits | VERIFIED | VERIFIED | Session lifetime default 12h | None |
+| Dashboard shows only real API data; unavailable states, no fake statistics/settings | VERIFIED | VERIFIED | None local | None |
+| Activity log pagination, category and date filters (T-020) | VERIFIED | VERIFIED | API backward compatible; schema unchanged | None |
+| Backup management: list, create with confirmation, validate integrity (T-022) | VERIFIED | VERIFIED | No web restore by design; no public download | None |
+| Local restore and rollback with recovery copy; upgrade docs (T-005, Phase 7) | VERIFIED | VERIFIED | Restore requires panel stopped; data after backup is lost | None |
+| Persistent storage across restart with file master key | VERIFIED | VERIFIED | Verified by test and standalone smoke; host must provide persistent disk | Attach persistent `/data` on hosts |
+| Server registry and SSH connection test | PARTIAL | PARTIAL | Tested with local SSH simulator only, not a real VPS | Provide a test VPS (T-021) |
+| AUTO Xray setup and config apply | PARTIAL | PARTIAL | Tested with fake Xray host only; script downloads pinned Xray on a real server | Provide a test VPS (T-021) |
+| PRO VLESS + REALITY inbounds | PARTIAL | PARTIAL | Only VLESS + REALITY supported by design; real host untested | Provide a test VPS (T-021) |
+| VPN users: volume, expiry, subscription links, QR codes | PARTIAL | PARTIAL | API and QR tested locally; real Xray enforcement untested | Provide a test VPS (T-021) |
+| Volume/expiry limit enforcement on Xray core | IMPLEMENTED_UNVERIFIED | PARTIAL | Enforcer uses SSH/Xray stats API; only local simulator tests exist | Provide a test VPS (T-021) |
+| Server secrets encrypted at rest (AES-256-GCM), master key separated | VERIFIED | VERIFIED | Losing master key makes credentials unrecoverable by design | Keep key backed up separately |
+| Settings page with real settings; About shows real version, storage, device time zone | VERIFIED | VERIFIED | Time zone follows device; no separate time-zone switch | None |
+| Accessibility (labels, focus management, dialogs, keyboard, touch targets, reduced motion) | VERIFIED | VERIFIED | Automated assertions + earlier manual review | None |
+| Docker image (`Dockerfile`) and `compose.yaml` with persistent volume and health check | IMPLEMENTED_UNVERIFIED | BLOCKED | Docker not installed in authoring environment; static review only | Run `docker build`/compose or CI (T-023) |
+| GitHub Actions CI (deps, backend, Chromium UI, responsive, Docker build, startup, health, restart persistence) | IMPLEMENTED_UNVERIFIED | BLOCKED | Workflow prepared and statically reviewed; never executed on GitHub | Push branch / run workflow after approval (`docs/CI.md`) |
+| Reproducible standalone application package | VERIFIED | VERIFIED | Zip extracted, installed from lockfile, tests and smoke passed in temp folder; Docker image still unverified | None |
+| Installation documentation (environments, prerequisites, config, first-run, storage, restart, backup, update, recovery, troubleshooting) | VERIFIED | VERIFIED | Documentation only | None |
+| Automated installer / one-command installer | NOT_IMPLEMENTED | NOT_IMPLEMENTED | Repository has no installer script or one-command install; only docs and Compose/Dockerfile | None required unless owner wants an installer later |
+| Cloud dashboard compatibility (Railway, Render, Lucity) | PARTIAL | BLOCKED | Documentation only (`docs/HOSTING.md`, `docs/CLOUD-HOSTING.fa.md`); env detection unit-tested; no live host tested, no accounts/deploy | Optional: deploy on own account and record real result |
+| Version consistency across two products | VERIFIED | VERIFIED | TERMINAL Panel `0.1.0`; VPS Hunter `1.4.0` (package, lock, changelog aligned) | None |
+| PWA installability and offline support (T-024) | DEFERRED | NOT_IMPLEMENTED | Reviewed in `docs/PWA-REVIEW.md`; deferred to avoid caching auth/private data | Decision needed only after verified release |
+| VPS Hunter search: cache, rate limit, coalescing, timeouts, fallback starters | VERIFIED | VERIFIED | Live Tavily and live provider offers not tested; Worker tests pass | None |
+| VPS Hunter frontend: Persian RTL/English, terminal theme, pagination, filters, two-language cards | VERIFIED | VERIFIED | Browser UI test uses mocked search API (12/12 pass) | None |
+| VPS Hunter Telegram gate accessibility and chip `aria-pressed` | VERIFIED | VERIFIED | Source fixed; `sites-dist/` not rebuilt here, no deploy | Run `npm run build:sites` before any future deploy |
+| VPS Hunter as separate repository | NOT_IMPLEMENTED | NOT_IMPLEMENTED | Stays in workspace root; source-only file list documented | Approve creation of `vps-hunter` repo |
+| Source preservation: private backup repository | PARTIAL | PARTIAL | Local source-only archives built and verified; private remote still at old snapshot (78/96 earlier files plus changes); upload not done | Upload archives or run `PUSH=1 bash scripts/sync-private-backup.sh` with GitHub credentials |
+| Public release preparation (README, templates, release docs) | PARTIAL | VERIFIED | Files ready; not pushed to public repo; release tree guidance in `docs/RELEASE.md` | Approve public push and choose LICENSE |
+| LICENSE selection | NOT_IMPLEMENTED | NOT_IMPLEMENTED | No LICENSE file; fonts are SIL OFL 1.1 | Choose a license |
+| Android owner guide and project memory | VERIFIED | VERIFIED | Documents exist in `docs/` and `.project/` | None |
+| No secrets, databases, keys, logs or archives in reviewed source | VERIFIED | VERIFIED | Archive and backup scripts scan and refuse sensitive files; scan clean | Never commit secrets |
+
+## Overall release readiness
+
+- **Local release candidate:** 0.1.0, tests pass locally (panel 51/51, VPS Hunter UI 12/12, Worker tests pass, standalone package verified).
+- **Not production-ready yet.** Critical verification is incomplete:
+  1. Docker image build and compose health/persistence are `BLOCKED` (no Docker here; CI not run).
+  2. Real VPS Xray/SSH behavior is `PARTIAL` (simulator only, T-021).
+  3. Live cloud dashboard hosting is unverified (docs only).
+  4. Private external backup is incomplete until the new archives are uploaded/pushed and verified.
+  5. LICENSE is not selected and the public push is not approved.

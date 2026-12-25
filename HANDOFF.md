@@ -1,0 +1,113 @@
+# HANDOFF — پروژه TERMINAL + Free VPS Hunter
+
+کوتاه و فارسی. قبل از هر تغییر، این فایل را بخوان.
+
+## ساختار
+
+- ریشه: سایت Free VPS Hunter (HTML/CSS/JS + Cloudflare Worker).
+- `panel/`: پنل مدیریت TERMINAL (Node.js، مستقل، پورت 4100).
+- `lib/`, `api/`, `sites/`: بک‌اند VPS Hunter.
+- `scripts/`: بیلد و تست.
+- `panel/lib/`, `panel/public/`, `panel/test/`: بک‌اند و فرانت TERMINAL.
+- `panel/public/fonts/`: فونت‌های محلی (Vazirmatn، Space Grotesk، Space Mono — SIL OFL).
+- `panel/preview/phase2/`: اسکرین‌شات‌های واقعی فاز ۲ (داده ساختگی محلی).
+
+## اجرا و تست
+
+VPS Hunter:
+```
+npm start                 # localhost:3000
+npm run build:sites       # بیلد Worker
+node scripts/test-sites-worker.mjs
+npm run load-test
+```
+
+TERMINAL:
+```
+cd panel && npm install
+cd panel && node server.js   # localhost:4100
+cd panel && npm test
+```
+
+## کارهای انجام‌شده
+
+- VPS Hunter: جستجو، کش، rate limit، FA/EN، تم ترمینال.
+- TERMINAL Stage 1-4: setup، login، SSH، Xray AUTO، PRO inbound.
+- TERMINAL Stage B: کاربران VPN، حجم، انقضا، لینک اشتراک و enforcement.
+
+## فاز ۱ — پایه و امنیت (DONE، شاخه محلی `dev/phase1-foundation`)
+
+- حذف admin/admin پیش‌فرض؛ راه‌اندازی اولیه با کد setup و رمز دلخواه مالک.
+- تشخیص ذخیره‌سازی در `/api/storage`؛ محافظت از master key.
+- بکاپ محلی با `panel/scripts/backup.mjs` و ماژول `panel/lib/backup.js`.
+- تست‌های storage و backup (در `npm test`).
+- CI: `.github/workflows/terminal-panel-ci.yml`.
+
+## فاز ۲ — UI/UX (DONE محلی، شاخه `dev/phase2-ui-ux`، push نشده)
+
+- دیزاین‌سیستم در `panel/public/panel.css` با توکن‌های رنگ، فاصله، گردی، تایپوگرافی، سایه، انیمیشن و بریک‌پوینت. تم تیره (سبز/مشکی)، روشن (سبز/سفید) و پیش‌فرض سیستم؛ ذخیره در `localStorage` و بدون فلش تم اشتباه.
+- چیدمان: تاپ‌بار، سایدبار جمع‌شونده در دسکتاپ (ذخیره وضعیت)، دراور موبایل با focus trap و Escape، breadcrumb، نشانگر صفحه فعال، منوی حساب، دکمه خروج، skip link.
+- داشبورد فقط با داده واقعی: وضعیت سرورها، منابع میزبان، نمودار ترافیک، آمار کاربران، وضعیت ذخیره‌سازی، بکاپ و نسخه (`/api/meta`)، فعالیت‌های اخیر و هشدارها (از جمله هشدار admin/admin قدیمی). اگر داده نبود، حالت «در دسترس نیست» نمایش داده می‌شود.
+- فرم‌ها: برچسب، نشانگر فیلد الزامی، نمایش/پنهان کردن رمز، autocomplete، `aria-invalid`، جلوگیری از ارسال تکراری، حالت بارگذاری.
+- حذف select پروتکل جعلی (بک‌اند فقط VLESS + REALITY می‌سازد) و حذف `window.confirm` به نفع دیالوگ تأیید داخلی.
+- Toast، اسکلتون بارگذاری، حالت خالی و حالت خطا با دکمه تلاش دوباره.
+- ترجمه کامل `fa`/`en` در `panel/public/i18n.js`؛ جهت‌دهی RTL/LTR و مقادیر فنی LTR.
+- فونت‌ها محلی شدند؛ لینک Google Fonts حذف و CSP سخت‌تر شد (`font-src 'self'`).
+- `GET /api/meta` اضافه شد: نسخه، خلاصه بکاپ، پرچم admin ناامن. قراردادهای قبلی API تغییر نکردند.
+- تست‌ها: `test/ui.test.js` (۱۲ تست Playwright)، `test/responsive.test.js` (۱۰ عرض × دو زبان × دو تم × صفحات)، `test/helpers/ui-fixture.js` (فیکسچر محلی ایزوله)، `scripts/screenshots.mjs` (۱۴ اسکرین‌شات واقعی).
+- مستندات: TASKS.md (T-010 تا T-022 و جمع‌بندی بررسی تعامل‌ها)، ROADMAP، CHANGELOG، DEVELOPMENT، panel/README.
+
+## نتایج تأییدشده در این محیط
+
+- `npm test` با Chromium در دسترس: همه تست‌ها پاس (جزئیات در گزارش نهایی).
+- بدون Chromium (مثل محیط بدون کتابخانه‌های سیستمی): تست‌های UI و responsive به‌صورت خودکار skip می‌شوند.
+- کنتراست توکن‌های اصلی با محاسبه نسبت کنتراست بررسی شد (متن اصلی ≥ 16:1، متن کم‌رنگ ≥ 6:1، اکسنت روی سطح روشن ≈ 5:1، دکمه اصلی روی اکسنت ≈ 5:1).
+- اسکرین‌شات‌ها با Chromium واقعی و فیکسچر محلی ساخته شدند و بازبینی چشمی شدند.
+
+## فاز ۴ (دستورالعمل) — تکمیل برنامه، بسته‌بندی و مستندات (۲۰۲۶-۱۲-۲۴، محلی)
+
+- اول از همه `.project/` را بخوان: MASTER-PLAN، PROJECT-STATE، NEXT-ACTION، TASK-QUEUE، KNOWN-ISSUES، DECISIONS، TEST-STATUS، RELEASE-CHECKLIST.
+- لاگ‌ها (T-020): صفحه‌بندی (۲۵/۵۰/۱۰۰)، فیلتر دسته‌بندی و بازه تاریخ، pager. `GET /api/audit` سازگار مانده و `total/page/pageSize/totalPages/hasMore` اضافه شده است.
+- بکاپ (T-022): `GET/POST /api/backups` و `POST /api/backups/:name/validate`؛ کارت «مدیریت بکاپ» در تنظیمات؛ اسکریپت بازگردانی محلی `panel/scripts/restore.mjs`. بازگردانی از وب عمداً وجود ندارد.
+- بسته‌بندی: `compose.yaml`، Dockerfile با کاربر غیر‌root، مستندات `docs/` (نصب، داکر، تنظیمات، عیب‌یابی، بکاپ، بازگردانی، بازیابی، ارتقا، برگشت، هاستینگ، VPS Hunter، انتشار).
+- وضعیت بکاپ خصوصی تغییر نکرده: ۷۸ از ۹۶ فایل تأییدشده؛ ۱۸ فایل بزرگ/باینری منتظر اقدام مالک است.
+- تست‌های جدید: `panel/test/audit-backup.test.js`. در این محیط Docker و Chromium نیست؛ build داکر و تست‌های مرورگر تأییدنشده‌اند.
+
+## فاز ۵ — QA، مرورگر واقعی، کاندید انتشار 0.1.0 (۲۰۲۶-۱۲-۲۴، محلی)
+
+- تست کامل پنل با Chromium واقعی: ۵۱ تست، ۵۱ پاس، ۰ خطا، ۰ skip (`ui.test.js` ۱۴/۱۴، `responsive.test.js` پاس، تست‌های جدید صفحه‌بندی/بکاپ/درباره، `persistence-upgrade.test.js` ۳/۳).
+- «ماندگاری داده پس از راه‌اندازی مجدد»، «بازگردانی/برگشت با کپی recovery» و «تشخیص ENV هاستینگ (PORT، Railway، Render، کوکی امن)» تست شد.
+- VPS Hunter: گیت تلگرام حالا فوکوس را داخل دیالوگ می‌برد، صفحه پشت را inert/aria-hidden می‌کند و بعد از تأیید فوکوس را به دکمه جستجو برمی‌گرداند؛ چیپ‌ها aria-pressed اولیه دارند. CI-less UI test با Chromium: ۱۲/۱۲ چک پاس؛ Worker tests: ALL PASSED. `sites-dist/` بازسازی نشد.
+- `docs/PWA-REVIEW.md` (بررسی PWA؛ پیاده‌سازی نشد)، `scripts/sync-private-backup.sh` (dry-run: ۱۳۵ فایل source-only + اسکن secret؛ PUSH=1 برای ارسال با اعتبارنامه گیت‌هاب).
+- `VERSION` و `panel/package.json` = `0.1.0`؛ اسکیمای دیتابیس تغییری نکرد (۱ تا ۳)؛ CHANGELOG ورودی کاندید انتشار دارد.
+- برای اجرای تست مرورگر در سندباکس بدون کتابخانه سیستمی، Chromium نصب شد و کتابخانه‌ها/فونت‌ها به `/tmp` استخراج شد (در مخزن نیست).
+
+## فاز ۶ — آمادگی نهایی، آرشیو سورس، CI و راهنمای مالک (۲۰۲۶-۱۲-۲۴، محلی)
+
+- آرشیوهای source-only ساخته و بررسی شدند: `exports/terminal-panel-source.zip` (۱۰۱ فایل) و `exports/vps-hunter-source.zip` (۳۲ فایل) با `MANIFEST.sha256` داخل، `.manifest.txt` و `SHA256SUMS.txt`. اسکریپت `scripts/build-source-archives.sh` آن‌ها را می‌سازد و در برابر secret/کلید/دیتابیس/آرشیو محافظت می‌کند. `exports/` در gitignore است و commit نمی‌شود. آپلود به مخزن خصوصی هنوز انجام نشده و بکاپ خارجی کامل نیست.
+- نسخه‌ها: Free VPS Hunter در `package.json` و `package-lock.json` ریشه به `1.4.0` هم‌راستا شد (قبلاً ۱٫۳٫۱ و ۱٫۱٫۰ بود؛ changelog از قبل ۱٫۴٫۰ داشت). TERMINAL Panel روی `0.1.0` است. نسخه‌ها مستقل‌اند: `docs/VERSIONING.md`.
+- بسته مستقل: `scripts/verify-standalone.sh` آرشیو پنل را در پوشه موقت باز کرد، `npm ci` از lockfile، ۵۱ تست از ۵۱ پاس (UI و responsive با Chromium)، دارایی‌های ثابت ۲۰۰، setup با ۲۰۱، خروج تمیز با SIGTERM، دسترسی پوشه داده 700 و `master.key` 600 و ماندگاری مالک بعد از ری‌استارت.
+- CI: ورک‌فلو حالا مرحله‌های بک‌اند، مرورگر Chromium، responsive و job داکر (ساخت، کاربر غیرroot، compose، سلامت `/login.html`، ساخت مالک تستی، ری‌استارت و ماندگاری، پاک‌سازی) دارد؛ `workflow_dispatch` فعال است. Docker/CI هنوز UNVERIFIED است (`docs/CI.md`).
+- نصب: مخزن هیچ نصب‌کننده خودکار یا نصب یک‌دستوری ندارد؛ `docs/INSTALLATION.md` کامل شد.
+- میزبانی ابری: هویت Lucity تأیید شد (`lucity.cloud`)؛ `docs/HOSTING.md` و راهنمای فارسی `docs/CLOUD-HOSTING.fa.md` به‌روز شد. هیچ حساب/خرید/deploy انجام نشد.
+- مستندات جدید: `docs/ACCEPTANCE-MATRIX.md`، `docs/ANDROID-OWNER-GUIDE.fa.md`، `docs/CI.md`، `docs/VERSIONING.md`.
+- commitهای محلی این مرحله: `59d8445`، `579ebf4`، `488a7af` و commit به‌روزرسانی حافظه.
+
+## تأییدنشده / مانده
+
+- تست روی VPS واقعی (Xray install/apply) انجام نشده (T-021).
+- Docker build و GitHub Actions اجرا نشد (Docker موجود نیست؛ push نشده).
+- هاستینگ زنده تست نشده؛ `docs/HOSTING.md` فقط مستند است.
+- بکاپ خصوصی هنوز کامل نیست: ابزار GitHub فایل‌های بزرگ/باینری را نمی‌پذیرد؛ مالک باید از GitHub Web یا `PUSH=1 bash scripts/sync-private-backup.sh` استفاده کند.
+- LICENSE انتخاب نشده و push عمومی / ساخت ریپوی `vps-hunter` منتظر تأیید مالک است.
+
+## قوانین من (باید رعایت شود)
+
+1. سایت VPS Hunter دست نخورد (root files، API، Worker، cache، rate limit).
+2. تم سبز/مشکی هویت اصلی است؛ تم روشن و سیستم اضافه شده‌اند.
+3. دو زبان FA و EN پشتیبانی شود.
+4. نمای موبایل اولویت دارد (320 تا 1920).
+5. قبل از تغییر بزرگ، تأیید بگیر.
+6. کلید API و .env هرگز commit/push/zip نشود.
+7. بدون تغییر backend قرارداد API؛ فقط endpointهای read-only اضافه شوند.
+8. داده جعلی یا وضعیت موفق ساختگی نمایش نده.

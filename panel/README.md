@@ -2,6 +2,21 @@
 
 Independent Node.js management panel. It does not modify or import the VPS Hunter site.
 
+## Phase 2 (done): UI/UX and product polish
+
+- Design system in `public/panel.css`: centralized tokens for colors, spacing, radius, typography, shadows, motion and breakpoints. Themes: dark (green/black), light (green/white) and system default; the choice is saved in `localStorage` and applied before first paint.
+- Layout: sticky topbar, collapsible desktop sidebar (state saved), off-canvas mobile drawer under 1024px with focus trap and Escape handling, breadcrumbs, active page indicator, account menu and skip link.
+- Dashboard uses only real API data: `/api/dashboard`, `/api/system`, `/api/storage`, `/api/meta`, `/api/users` and `/api/audit`. Missing data shows an explicit unavailable state; no fake usage, status or success values.
+- `GET /api/meta` (login required) returns `version`, `backup` (`count`, `latest` file name/time/size from the backup folder) and `unsafeDefaultAdmin` (true only when the legacy admin/admin password still works). It is read-only.
+- Inbound form shows a read-only `VLESS + REALITY` badge because the backend only creates VLESS REALITY inbounds.
+- Forms: required markers, field labels, password visibility toggles, autocomplete attributes, `aria-invalid`, duplicate-submit guards and loading states. Destructive actions use an in-app confirm dialog instead of `window.confirm`.
+- Notifications: toast region with success/error/warning/info styles, dismiss button and live-region roles. Lists and cards have skeleton loading, empty states and error states with retry.
+- Localization: Persian (`fa`) and English (`en`) dictionaries in `public/i18n.js`; RTL/LTR layout and direction-aware values. English mode contains no Persian UI text (checked by tests).
+- Fonts are self-hosted in `public/fonts/` (Vazirmatn, Space Grotesk, Space Mono — SIL OFL 1.1; see `public/fonts/README.md`). Google Fonts is no longer loaded and CSP uses `font-src 'self'`.
+- Accessibility: labels, landmarks, dialog focus management, Escape handling, visible focus outlines, touch targets of at least 44px on coarse pointers, reduced-motion support and status text next to color dots.
+- Mobile-first review covers 320, 360, 375, 390, 412, 430, 768, 1024, 1366 and 1920px. Tables become labeled cards on phones; dialogs adapt to small screens; safe-area insets are respected.
+- Limits: logs show the latest 50 events (no pagination API yet); backup status is read-only (no backup/restore API); real-server actions are not covered by UI tests.
+
 ## Stage B (done): VPN users, volume, expiry and subscriptions
 
 - New `vpn_users` table: several users can share one inbound. Each user has its own UUID, a stats email, optional volume limit (`quota_bytes`), used traffic (`used_bytes`), optional expiry (`expires_at`), enabled state, and a subscription token.
@@ -99,9 +114,9 @@ cd panel
 node server.js
 ```
 
-Open http://127.0.0.1:4100/login.html. On first run, with no `TERMINAL_SETUP_TOKEN` set, the server creates an owner account with username `admin` and password `admin`. Log in and change the password. Set `TERMINAL_SETUP_TOKEN` to use a one-time setup code instead.
+Open http://127.0.0.1:4100/login.html. On first run the server prints a setup code. Use it to create the owner account (choose your own username and password). Set `TERMINAL_SETUP_TOKEN` to use a fixed one-time code instead.
 
-All environment variables are optional. If `TERMINAL_MASTER_KEY` is empty, the server creates a random 32-byte key in `data/master.key` on first start and reuses it. If `TERMINAL_SETUP_TOKEN` is empty, an owner account `admin` / `admin` is created on first run. Set `TERMINAL_SETUP_TOKEN` to require a one-time setup code instead. Never commit the key or the `data/` folder.
+All environment variables are optional. If `TERMINAL_MASTER_KEY` is empty, the server creates a random 32-byte key in `data/master.key` on first start and reuses it. If `TERMINAL_SETUP_TOKEN` is empty, a random one-time setup code is printed in the logs on first start. Set `TERMINAL_SETUP_TOKEN` to use a fixed code instead. Never commit the key or the `data/` folder.
 
 SSH settings (all optional):
 
@@ -122,7 +137,7 @@ The repository has a root `Dockerfile` that runs the panel with Node 22 and stor
 - **Railway / Render:** fork the repository, create a service from it, generate a domain, and let the host use the root `Dockerfile`. No environment variables are required.
   - The master key is created automatically in `/data/master.key` on first start.
   - The public URL is taken from `RAILWAY_PUBLIC_DOMAIN` or `RENDER_EXTERNAL_URL` automatically, and secure cookies turn on for HTTPS.
-  - By default an owner account `admin` / `admin` is created on first start. Set `TERMINAL_SETUP_TOKEN` to use a one-time setup code printed in the deploy logs instead.
+  - On first start a one-time setup code is printed in the deploy logs. Open /login.html and use it to create the owner account with your own username and password. Set `TERMINAL_SETUP_TOKEN` to use a fixed code instead.
   - Optional: `TERMINAL_MASTER_KEY`, `TERMINAL_SETUP_TOKEN`, `TERMINAL_PUBLIC_URL`, `TERMINAL_SECURE_COOKIES=1` override the automatic values.
   - Do not set `PORT` or `TERMINAL_HOST`; the host sets `PORT` and the image already listens on `0.0.0.0`.
 - **Persistent data:** attach a volume mounted at `/data`. Without a volume, the SQLite database, the master key, the owner account and saved servers are lost on every redeploy.
@@ -134,10 +149,16 @@ The repository has a root `Dockerfile` that runs the panel with Node 22 and stor
 
 ```bash
 cd panel
-node --test test/*.test.js
+npm test
 ```
 
-Tests use a temporary database, a fake key and a local simulator only. They do not read `.env` or contact any VPS.
+Tests use a temporary database, a fake key, a local SSH simulator and local Playwright fixtures only. They do not read `.env` or contact any VPS or external server.
+
+- Backend tests: `panel.test.js`, `setup.test.js`, `storage.test.js`, `backup.test.js`, `ssh.test.js`, `xray.test.js`, `pro.test.js`, `users.test.js`.
+- UI tests: `test/ui.test.js` (login, first-run setup, dashboard, navigation, mobile drawer, themes, languages, RTL/LTR, validation, modals, error states, accessibility basics).
+- Responsive tests: `test/responsive.test.js` (all target widths, fa/en, dark/light; slow, 2-3 minutes).
+- UI tests skip automatically when Playwright Chromium is not installed or cannot start.
+- Screenshots: `node scripts/screenshots.mjs` writes real screenshots with fictional fixture data to `preview/phase2/`.
 
 ## Layout
 
@@ -159,15 +180,20 @@ panel/
 │   ├── users.js           VPN users, links, subscriptions and client sync
 │   ├── enforcer.js        volume and expiry enforcement on the Xray core
 │   └── app.js             routes, static files, security headers
-├── public/                TERMINAL panel UI (qr.js is the local QR encoder)
+├── public/                TERMINAL panel UI (qr.js is the local QR encoder; fonts/ holds local WOFF2 files)
+├── preview/phase2/        real UI screenshots generated by scripts/screenshots.mjs (fictional data)
 ├── scripts/ssh-sim.js     manual local simulator (demo only)
 ├── test/panel.test.js     stage 1 tests
 ├── test/ssh.test.js       stage 2 SSH tests (local simulator)
 ├── test/xray.test.js      stage 3 Xray and AUTO tests (fake Xray host)
 ├── test/pro.test.js       stage 4 PRO inbound management tests (fake Xray host)
 ├── test/users.test.js     stage B user, quota, expiry and subscription tests (fake Xray host)
+├── test/ui.test.js        phase 2 Playwright UI tests (isolated local fixture)
+├── test/responsive.test.js  responsive overflow tests at 320-1920px (both themes and languages)
 ├── test/helpers/ssh-sim.js  local SSH simulator for tests
 ├── test/helpers/xray-fake.js  fake Xray host for the simulator
+├── test/helpers/ui-fixture.js  in-memory panel fixture for browser tests and screenshots
+├── scripts/screenshots.mjs  local screenshot generator (fictional data)
 ├── .env.example           empty variable names for local use
 └── data/                  local database and dev key (not committed)
 ```

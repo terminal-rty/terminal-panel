@@ -19,9 +19,12 @@ COPY terminal-logo.webp ./terminal-logo.webp
 
 # SQLite database, master key and local files live here.
 # Mount a persistent volume on /data or the data is lost on redeploy.
-RUN mkdir -p /data && chmod 700 /data
+RUN mkdir -p /data && chmod 700 /data && chown -R node:node /data /app
 # Railway rejects the Dockerfile VOLUME instruction (it fails validation).
 # Attach a Railway Volume with mount path /data in the service settings.
+
+# Run as the non-root user from the base image.
+USER node
 
 EXPOSE 4100
 

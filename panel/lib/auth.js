@@ -1,4 +1,3 @@
-import crypto from "node:crypto";
 import { hashPassword, verifyPassword, randomToken, hashToken, safeEqual } from "./crypto.js";
 
 const USERNAME_RE = /^[a-zA-Z0-9_.-]{3,32}$/;
@@ -32,32 +31,16 @@ export class AuthService {
   }
 
   /**
-   * Create the default owner account (admin / admin) on first run when no
-   * setup code was configured. Returns the created user, or null otherwise.
+   * Detect an account that still uses the unsafe legacy default password
+   * (admin / admin). Used only to warn the administrator; never locks anyone out.
    */
-  ensureDefaultOwner() {
-    if (this.hasOwner()) return null;
-    if (String(this.config.setupToken || "").trim()) return null;
-    const username = "admin";
-    const password = "admin";
-    const now = new Date().toISOString();
-    const salt = crypto.randomBytes(16);
-    const hash = crypto.scryptSync(password, salt, 64, {
-      N: 16384,
-      r: 8,
-      p: 1,
-      maxmem: 64 * 1024 * 1024,
-    });
-    const passwordHash = ["scrypt", 16384, 8, 1, salt.toString("base64"), hash.toString("base64")].join("$");
+  async hasUnsafeDefaultAdmin() {
+    const row = this.db.prepare("SELECT * FROM users WHERE username = 'admin' COLLATE NOCASE").get();
+    if (!row) return false;
     try {
-      const info = this.db
-        .prepare("INSERT INTO users (username, password_hash, role, created_at) VALUES (?, ?, 'owner', ?)")
-        .run(username, passwordHash, now);
-      const user = { id: Number(info.lastInsertRowid), username, role: "owner" };
-      this.audit.log({ actor: user, action: "auth.default_setup", targetType: "user", targetId: user.id });
-      return user;
+      return await verifyPassword("admin", row.password_hash);
     } catch {
-      return null;
+      return false;
     }
   }
 
@@ -76,28 +59,53 @@ export class AuthService {
   }
 
   async setup({ setupCode, username, password }, meta = {}) {
-    if (this.hasOwner()) {
-      throw new AuthError(409, "already_setup", "حساب مدیر قبلاً ساخته شده است.");
-    }
-    const expected = String(this.config.setupToken || "");
-    if (expected.length < 8 || !safeEqual(setupCode || "", expected)) {
-      this.audit.log({ action: "auth.setup_failed", ip: meta.ip, details: { reason: "bad_setup_code" } });
-      throw new AuthError(403, "bad_setup_code", "کد راه‌اندازی درست نیست.");
-    }
-    this.validateCredentials(username, password);
-    const now = new Date().toISOString();
-    const passwordHash = await hashPassword(password);
-    let info;
+    // Serialize concurrent setup attempts within this process.
+    if (!this._setupLock) this._setupLock = Promise.resolve();
+    const previous = this._setupLock;
+    let release;
+    this._setupLock = new Promise((resolve) => {
+      release = resolve;
+    });
+    await previous;
     try {
-      info = this.db
-        .prepare("INSERT INTO users (username, password_hash, role, created_at) VALUES (?, ?, 'owner', ?)")
-        .run(String(username), passwordHash, now);
-    } catch {
-      throw new AuthError(409, "already_setup", "حساب مدیر قبلاً ساخته شده است.");
+      if (this.hasOwner()) {
+        throw new AuthError(409, "already_setup", "حساب مدیر قبلاً ساخته شده است.");
+      }
+      const expected = String(this.config.setupToken || "");
+      if (expected.length < 8 || !safeEqual(setupCode || "", expected)) {
+        this.audit.log({ action: "auth.setup_failed", ip: meta.ip, details: { reason: "bad_setup_code" } });
+        throw new AuthError(403, "bad_setup_code", "کد راه‌اندازی درست نیست.");
+      }
+      this.validateCredentials(username, password);
+      const passwordHash = await hashPassword(password);
+      const now = new Date().toISOString();
+
+      this.db.exec("BEGIN IMMEDIATE");
+      try {
+        if (this.hasOwner()) {
+          this.db.exec("ROLLBACK");
+          throw new AuthError(409, "already_setup", "حساب مدیر قبلاً ساخته شده است.");
+        }
+        let info;
+        try {
+          info = this.db
+            .prepare("INSERT INTO users (username, password_hash, role, created_at) VALUES (?, ?, 'owner', ?)")
+            .run(String(username), passwordHash, now);
+        } catch {
+          this.db.exec("ROLLBACK");
+          throw new AuthError(409, "already_setup", "حساب مدیر قبلاً ساخته شده است.");
+        }
+        const user = { id: Number(info.lastInsertRowid), username: String(username), role: "owner" };
+        this.audit.log({ actor: user, action: "auth.setup", targetType: "user", targetId: user.id, ip: meta.ip });
+        this.db.exec("COMMIT");
+        return user;
+      } catch (err) {
+        try { this.db.exec("ROLLBACK"); } catch {}
+        throw err;
+      }
+    } finally {
+      release();
     }
-    const user = { id: Number(info.lastInsertRowid), username: String(username), role: "owner" };
-    this.audit.log({ actor: user, action: "auth.setup", targetType: "user", targetId: user.id, ip: meta.ip });
-    return user;
   }
 
   checkLoginLimit(key) {

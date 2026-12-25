@@ -1,0 +1,51 @@
+# Docker
+
+The root `Dockerfile` packages only TERMINAL Panel (`panel/`). VPS Hunter is not in the image.
+
+## Build and run
+
+```
+docker build -t terminal-panel .
+docker run -d --name terminal-panel \
+  -p 127.0.0.1:4100:4100 \
+  -v terminal-data:/data \
+  terminal-panel
+```
+
+Or with Compose: `docker compose up -d --build` (ports bound to localhost by default).
+
+## Image properties
+
+- Base: `node:22-bookworm-slim`.
+- Dependencies: `npm ci --omit=dev` installs only `ssh2`. Playwright is not in the image.
+- Runtime user: the image adds a non-root `node` runtime user and switches to it before start.
+- Port: `4100`, configurable through `PORT` or `TERMINAL_PORT` at run time.
+- Data directory: `/data` (mode 700), configurable through `TERMINAL_DATA_DIR`.
+- No `VOLUME` instruction (Railway rejects it). Attach a volume in the host settings.
+- Graceful shutdown: the app stops timers and closes the HTTP server and database on SIGTERM/SIGINT.
+  Compose uses `init: true` and a 20 second stop grace period.
+
+## Stop, restart, remove
+
+```
+docker compose stop            # stops, keeps container and data
+docker compose start           # starts again
+docker compose restart         # restart without removing the container
+docker compose down            # removes container and network; the volume stays
+docker compose down -v         # WARNING: removes the data volume (database, master key, backups)
+```
+
+Do not run `down -v` unless you have a verified backup and the master key.
+
+## Health check
+
+`GET /login.html` returns 200 when the panel is up. The compose health check uses Node's
+built-in `fetch` because the image has no curl or wget.
+
+## Verification status
+
+Verified on GitHub-hosted CI (run `51759877196`, 2026-12-25): image build, non-root runtime user,
+`docker compose up -d --build` with test-only data, `GET /login.html` = 200, isolated owner setup,
+`docker compose restart`, health after restart, `needsSetup:false`, `/data` mode 700,
+`/data/terminal.db` and `/data/master.key` present, then `docker compose down -v`.
+The local authoring sandbox has no Docker, so local Docker commands were not run.

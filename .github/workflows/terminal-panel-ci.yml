@@ -1,0 +1,136 @@
+name: TERMINAL panel CI
+
+on:
+  push:
+    branches: [main, master, dev/*]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test and build check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: panel/package-lock.json
+
+      - name: Install dependencies
+        working-directory: panel
+        run: npm ci
+
+      - name: Check JavaScript syntax
+        working-directory: panel
+        run: |
+          node --check server.js
+          for f in lib/*.js; do node --check "$f"; done
+          for f in public/*.js; do node --check "$f"; done
+          for f in scripts/*.mjs; do node --check "$f"; done
+
+      - name: Run backend, setup, persistence and upgrade tests
+        working-directory: panel
+        env:
+          NODE_ENV: test
+        run: >-
+          node --test
+          test/audit-backup.test.js
+          test/backup.test.js
+          test/panel.test.js
+          test/persistence-upgrade.test.js
+          test/pro.test.js
+          test/setup.test.js
+          test/ssh.test.js
+          test/storage.test.js
+          test/users.test.js
+          test/xray.test.js
+
+      - name: Install Playwright Chromium
+        working-directory: panel
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Chromium browser tests
+        working-directory: panel
+        env:
+          NODE_ENV: test
+        run: node --test test/ui.test.js
+
+      - name: Run responsive tests
+        working-directory: panel
+        env:
+          NODE_ENV: test
+        run: node --test test/responsive.test.js
+
+  docker:
+    name: Docker build, startup, health and persistence check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -t terminal-panel:ci .
+
+      - name: Check the image runs as a non-root user
+        run: |
+          uid="$(docker run --rm --entrypoint id terminal-panel:ci -u)"
+          echo "runtime uid: $uid"
+          test "$uid" != "0"
+
+      - name: Start isolated compose stack with test-only data
+        env:
+          # Test-only setup code; not a production secret.
+          TERMINAL_SETUP_TOKEN: ci-setup-code-not-a-secret
+        run: docker compose up -d --build
+
+      - name: Check application health
+        run: |
+          for i in $(seq 1 30); do
+            code="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4100/login.html || true)"
+            if [ "$code" = "200" ]; then
+              echo "GET /login.html -> 200"
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose logs terminal-panel
+          exit 1
+
+      - name: Create an isolated test owner account
+        run: |
+          curl -fsS -X POST http://127.0.0.1:4100/api/auth/setup \
+            -H 'Content-Type: application/json' \
+            -H 'X-Requested-With: terminal' \
+            -d '{"setupCode":"ci-setup-code-not-a-secret","username":"ci-owner","password":"ci-only-password-2026"}'
+
+      - name: Restart container and verify health and data persistence
+        run: |
+          docker compose restart terminal-panel
+          for i in $(seq 1 30); do
+            code="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4100/login.html || true)"
+            if [ "$code" = "200" ]; then break; fi
+            sleep 2
+          done
+          test "$code" = "200"
+          status="$(curl -fsS http://127.0.0.1:4100/api/setup/status)"
+          echo "$status"
+          echo "$status" | grep -q '"needsSetup":false'
+          docker compose exec -T terminal-panel sh -c 'test -s /data/terminal.db && test -s /data/master.key && test "$(stat -c %a /data)" = "700"'
+          echo "Restart persistence verified in the container volume"
+
+      - name: Stop stack and remove CI data
+        if: always()
+        run: docker compose down -v

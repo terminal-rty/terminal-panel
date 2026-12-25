@@ -1,0 +1,41 @@
+name: Feature request
+description: Suggest an improvement for TERMINAL Panel
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What problem should this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the change in simple words.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Dashboard / UI
+        - Logs
+        - Backups
+        - Servers / SSH / Xray
+        - Users / subscriptions
+        - Settings
+        - Documentation / packaging
+        - Other (separate product or tooling)
+    validations:
+      required: true
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Scope check
+      options:
+        - label: This request does not expand remote control, tunneling or unauthorized access.
+          required: true

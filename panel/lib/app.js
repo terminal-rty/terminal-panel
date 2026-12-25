@@ -11,6 +11,7 @@ import { TerminalCore } from "./core.js";
 import { UserService, UserError } from "./users.js";
 import { Enforcer } from "./enforcer.js";
 import { getSystemMetrics } from "./system.js";
+import { createBackup, validateBackup } from "./backup.js";
 import { randomToken } from "./crypto.js";
 
 const SESSION_COOKIE = "terminal_session";
@@ -23,13 +24,14 @@ const SECURITY_HEADERS = {
   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
   "Cross-Origin-Opener-Policy": "same-origin",
   "Content-Security-Policy":
-    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
 };
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
   ".css": "text/css; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
+  ".woff2": "font/woff2",
   ".webp": "image/webp",
   ".png": "image/png",
   ".svg": "image/svg+xml",
@@ -52,7 +54,7 @@ function setSecurityHeaders(res) {
     "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
     "Cross-Origin-Opener-Policy": "same-origin",
     "Content-Security-Policy":
-      "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors " +
+      "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors " +
       (allowIframe ? "'self'" : "'none'") +
       "; base-uri 'none'; form-action 'self'",
   };
@@ -134,7 +136,6 @@ export function createApp(config) {
   const users = new UserService(db, config, audit, core);
   xray.users = users;
   users.backfill();
-  const defaultAdmin = auth.ensureDefaultOwner();
   const enforcer = new Enforcer({ users, xray, config, audit });
   enforcer.start();
   const setupToken = config.setupToken || randomToken(24);
@@ -148,8 +149,63 @@ export function createApp(config) {
     ["/login.js", path.join(config.publicDir, "login.js")],
     ["/i18n.js", path.join(config.publicDir, "i18n.js")],
     ["/qr.js", path.join(config.publicDir, "qr.js")],
+    ["/fonts.css", path.join(config.publicDir, "fonts.css")],
     ["/assets/terminal-logo.webp", config.logoPath],
   ]);
+
+  // Local, self-hosted WOFF2 fonts (Vazirmatn, Space Grotesk, Space Mono — all SIL OFL).
+  try {
+    const fontsDir = path.join(config.publicDir, "fonts");
+    for (const name of fs.readdirSync(fontsDir)) {
+      if (/^[a-z0-9-]+\.woff2$/.test(name)) staticFiles.set("/fonts/" + name, path.join(fontsDir, name));
+    }
+  } catch { /* fonts folder is optional */ }
+
+  let appVersion = "0.0.0";
+  try {
+    appVersion = JSON.parse(fs.readFileSync(path.join(config.root, "package.json"), "utf8")).version || appVersion;
+  } catch { /* keep default */ }
+
+  function backupDir() {
+    return config.backupDir || path.join(config.dataDir, "backups");
+  }
+
+  const BACKUP_NAME_RE = /^terminal-backup-[0-9A-Za-z-]+\.db$/;
+
+  function backupInfo(name) {
+    const full = path.join(backupDir(), name);
+    let stat;
+    try { stat = fs.statSync(full); } catch { return null; }
+    if (!stat.isFile()) return null;
+    let metadata = null;
+    try { metadata = JSON.parse(fs.readFileSync(full + ".json", "utf8")); } catch { /* metadata optional */ }
+    return {
+      fileName: name,
+      createdAt: (metadata && metadata.createdAt) || stat.mtime.toISOString(),
+      sizeBytes: stat.size,
+      appVersion: metadata && metadata.appVersion ? metadata.appVersion : null,
+      schemaVersion: metadata && metadata.schemaVersion !== undefined ? metadata.schemaVersion : null,
+    };
+  }
+
+  function listBackups() {
+    let names = [];
+    try {
+      names = fs
+        .readdirSync(backupDir())
+        .filter((n) => BACKUP_NAME_RE.test(n))
+        .map((n) => backupInfo(n))
+        .filter(Boolean);
+    } catch { /* no backup folder yet */ }
+    names.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)) || b.fileName.localeCompare(a.fileName));
+    return names;
+  }
+
+  function backupSummary() {
+    const backups = listBackups();
+    const latest = backups[0] || null;
+    return { count: backups.length, latest };
+  }
 
   const setupAttempts = new Map();
 
@@ -405,8 +461,75 @@ export function createApp(config) {
       return sendJson(res, 200, getSystemMetrics());
     }
 
+    if (method === "GET" && route === "/api/storage") {
+      requireUser(req);
+      return sendJson(res, 200, { storage: config.storage || {} });
+    }
+
+    if (method === "GET" && route === "/api/meta") {
+      const unsafeDefaultAdmin = await auth.hasUnsafeDefaultAdmin();
+      return sendJson(res, 200, { version: appVersion, backup: backupSummary(), unsafeDefaultAdmin });
+    }
+
     if (method === "GET" && route === "/api/audit") {
-      return sendJson(res, 200, { logs: audit.list(url.searchParams.get("limit") || 50) });
+      return sendJson(
+        res,
+        200,
+        audit.query({
+          limit: url.searchParams.get("limit") || url.searchParams.get("pageSize") || 25,
+          page: url.searchParams.get("page") || 1,
+          category: url.searchParams.get("category") || "",
+          from: url.searchParams.get("from") || "",
+          to: url.searchParams.get("to") || "",
+        })
+      );
+    }
+
+    if (method === "GET" && route === "/api/backups") {
+      return sendJson(res, 200, { backups: listBackups(), backupDir: backupDir() });
+    }
+
+    if (method === "POST" && route === "/api/backups") {
+      await readJson(req);
+      let created;
+      try {
+        created = createBackup(db, backupDir(), { appVersion });
+      } catch (err) {
+        throw new HttpError(500, "backup_failed", "ساخت بکاپ انجام نشد.");
+      }
+      audit.log({
+        actor: user,
+        action: "backup.create",
+        targetType: "backup",
+        targetId: path.basename(created.path),
+        ip,
+        details: { schemaVersion: created.metadata.schemaVersion },
+      });
+      return sendJson(res, 201, { backup: backupInfo(path.basename(created.path)) });
+    }
+
+    const backupMatch = method === "POST" ? route.match(/^\/api\/backups\/([0-9A-Za-z.-]{1,120})\/validate$/) : null;
+    if (backupMatch) {
+      await readJson(req);
+      const name = backupMatch[1];
+      if (!BACKUP_NAME_RE.test(name)) throw new HttpError(400, "invalid_backup_name", "نام بکاپ درست نیست.");
+      const full = path.join(backupDir(), name);
+      if (!fs.existsSync(full)) throw new HttpError(404, "backup_not_found", "بکاپ پیدا نشد.");
+      let result;
+      try {
+        result = validateBackup(full);
+      } catch {
+        result = { ok: false, schemaVersion: 0 };
+      }
+      audit.log({
+        actor: user,
+        action: "backup.validate",
+        targetType: "backup",
+        targetId: name,
+        ip,
+        details: { ok: !!result.ok, schemaVersion: result.schemaVersion },
+      });
+      return sendJson(res, 200, { fileName: name, ok: !!result.ok, schemaVersion: result.schemaVersion });
     }
 
     throw new HttpError(404, "not_found", "مسیر پیدا نشد.");
@@ -494,7 +617,6 @@ export function createApp(config) {
     db,
     config,
     setupToken,
-    defaultAdminCreated: Boolean(defaultAdmin),
     hasOwner: () => auth.hasOwner(),
     services: { auth, servers, ssh, xray, audit, core, users, enforcer },
     close: () => {

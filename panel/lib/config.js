@@ -14,13 +14,34 @@ function decodeMasterKey(raw) {
 }
 
 /** Load the local development master key, or create it once with mode 0600. */
-function localMasterKey(dataDir) {
+function localMasterKey(dataDir, dbPath) {
   const keyPath = path.join(dataDir, "master.key");
   if (fs.existsSync(keyPath)) {
     return decodeMasterKey(fs.readFileSync(keyPath, "utf8"));
   }
+  // Never generate a replacement key when an existing database depends on one.
+  const dbExists =
+    fs.existsSync(dbPath) ||
+    fs.existsSync(dbPath + "-wal") ||
+    fs.existsSync(dbPath + "-shm") ||
+    fs.existsSync(dbPath + "-journal");
+  if (dbExists) {
+    throw new Error(
+      "TERMINAL_MASTER_KEY is missing but an existing database was found at " +
+        dbPath +
+        ". Provide the original key via TERMINAL_MASTER_KEY or restore master.key. " +
+        "Refusing to generate a replacement key to avoid data loss."
+    );
+  }
   const key = crypto.randomBytes(32);
-  fs.writeFileSync(keyPath, key.toString("base64") + "\n", { mode: 0o600, flag: "wx" });
+  try {
+    fs.writeFileSync(keyPath, key.toString("base64") + "\n", { mode: 0o600, flag: "wx" });
+  } catch (err) {
+    if (err && err.code === "EEXIST") {
+      return decodeMasterKey(fs.readFileSync(keyPath, "utf8"));
+    }
+    throw err;
+  }
   return key;
 }
 
@@ -41,13 +62,65 @@ export function loadConfig(overrides = {}) {
   const dataDir = overrides.dataDir || env.TERMINAL_DATA_DIR || path.join(ROOT, "data");
   fs.mkdirSync(dataDir, { recursive: true, mode: 0o700 });
 
+  // Check data directory accessibility and permissions.
+  let dataDirWritable = false;
+  let dataDirError = "";
+  try {
+    fs.mkdirSync(dataDir, { recursive: true, mode: 0o700 });
+    const probe = path.join(dataDir, ".terminal-write-test");
+    fs.writeFileSync(probe, "ok", { mode: 0o600, flag: "wx" });
+    fs.unlinkSync(probe);
+    dataDirWritable = true;
+  } catch (err) {
+    dataDirError = (err && err.message) || "not writable";
+    try { fs.mkdirSync(dataDir, { recursive: true, mode: 0o700 }); } catch {}
+  }
+
   let masterKey;
+  let masterKeySource = "generated";
   if (env.TERMINAL_MASTER_KEY) {
     masterKey = decodeMasterKey(env.TERMINAL_MASTER_KEY);
+    masterKeySource = "env";
   } else {
     // No key in the environment: create one in the data folder once and reuse it.
     // With a persistent volume at /data the same key survives redeploys.
-    masterKey = localMasterKey(dataDir);
+    masterKey = localMasterKey(dataDir, overrides.dbPath || env.TERMINAL_DB_PATH || path.join(dataDir, "terminal.db"));
+    const keyPath = path.join(dataDir, "master.key");
+    masterKeySource = fs.existsSync(keyPath) ? "file" : "generated";
+  }
+
+  const dbPath = overrides.dbPath || env.TERMINAL_DB_PATH || path.join(dataDir, "terminal.db");
+  const databaseExists =
+    fs.existsSync(dbPath) ||
+    fs.existsSync(dbPath + "-wal") ||
+    fs.existsSync(dbPath + "-shm");
+  const keyExists = fs.existsSync(path.join(dataDir, "master.key"));
+
+  // Storage diagnostics: distinguish verified, unverified and problem states.
+  let storageStatus = "unverified";
+  const storageMessages = [];
+  if (!dataDirWritable) {
+    storageStatus = "problem";
+    storageMessages.push("Data directory is not writable: " + dataDirError);
+  }
+  if (masterKeySource === "env") {
+    storageStatus = "verified";
+    storageMessages.push("Master key is provided by the environment (survives redeployments).");
+  } else if (masterKeySource === "file") {
+    storageStatus = "unverified";
+    storageMessages.push(
+      "Master key is stored in data/master.key. Persistence depends on a mounted volume at the data directory."
+    );
+  } else {
+    storageStatus = databaseExists ? "problem" : "unverified";
+    storageMessages.push(
+      "Master key was generated locally. Mount a persistent volume to keep data across redeployments."
+    );
+  }
+  if (!databaseExists) {
+    storageMessages.push("No existing database found; a new one will be created.");
+  } else {
+    storageMessages.push("Existing database found.");
   }
 
   // Public base URL. Hosts like Railway and Render expose the domain automatically.
@@ -73,7 +146,8 @@ export function loadConfig(overrides = {}) {
     publicDir: path.join(ROOT, "public"),
     logoPath: path.resolve(ROOT, "..", "terminal-logo.webp"),
     dataDir,
-    dbPath: overrides.dbPath || env.TERMINAL_DB_PATH || path.join(dataDir, "terminal.db"),
+    dbPath,
+    backupDir: overrides.backupDir || env.TERMINAL_BACKUP_DIR || path.join(dataDir, "backups"),
     masterKey,
     isProd,
     secureCookies,
@@ -92,6 +166,15 @@ export function loadConfig(overrides = {}) {
     xrayInstallTimeoutMs: positiveInt(overrides.xrayInstallTimeoutMs || env.TERMINAL_XRAY_INSTALL_TIMEOUT_MS, 180000),
     // Public base URL used to build subscription links. Empty means use the request host.
     publicUrl,
+    storage: {
+      status: storageStatus,
+      dataDir,
+      dataDirWritable,
+      masterKeySource,
+      databaseExists,
+      keyExists,
+      messages: storageMessages,
+    },
     // How often expired or over-quota users are enforced on the Xray core. 0 disables the timer.
     enforceIntervalMs:
       overrides.enforceIntervalMs !== undefined

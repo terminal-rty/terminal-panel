@@ -1,0 +1,18 @@
+# Netlify settings for Free VPS Hunter.
+#
+# The site files live in the project root. The search API (api/search.js) is
+# wrapped by netlify/functions/search.js and is reachable at /api/search.
+#
+# The Tavily key is NOT in this file. Add TAVILY_API_KEY in
+# Site settings -> Environment variables, then deploy again.
+
+[build]
+  publish = "."
+  functions = "netlify/functions"
+
+# /api/search -> Netlify Function (internal rewrite, the URL stays /api/search).
+[[redirects]]
+  from = "/api/search"
+  to = "/.netlify/functions/search"
+  status = 200
+  force = true

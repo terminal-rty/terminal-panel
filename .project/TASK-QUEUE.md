@@ -1,0 +1,156 @@
+# TASK-QUEUE
+
+Statuses: TODO, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, DONE.
+Priority: P0 data loss, P1 essential, P2 install/usability, P3 improvements, P4 optional.
+
+## T-020 — Activity log pagination and filters
+
+- Priority: P1
+- Status: DONE (local; browser UI test added and passing this session)
+- Dependencies: none
+- Description: paginate `GET /api/audit`, add category and date filters, show pager, filters, loading/empty/error states on the Logs page.
+- Acceptance criteria: bounded page size (1-100), page navigation, category filter, date range filter, clear labels in fa/en, empty and error states, no credentials in logs.
+- Verification: `panel/test/audit-backup.test.js` (pagination, filters, legacy list) passes; syntax checks pass.
+- Completed work: `panel/lib/audit.js` (`query`, categories), `panel/lib/app.js` `/api/audit`, `panel/public/panel.js` (pager + filters), `panel/public/index.html`, `panel/public/panel.css`, `panel/public/i18n.js`.
+- Remaining work: none local; browser UI test in `ui.test.js` passes (pager, category filter, empty filter state, reset).
+- Related commits: `9f0b1c4`; QA follow-up commit on `feature/phase4-completion`.
+
+## T-022 — Backup management interface
+
+- Priority: P1
+- Status: DONE (local; browser UI test added and passing this session)
+- Dependencies: T-005
+- Description: list backups, create a consistent backup with confirmation, validate integrity, show restore guidance.
+- Acceptance criteria: login + CSRF required, backup name validation, no overwrite, no public exposure, integrity check result shown honestly, separate master-key note.
+- Verification: `panel/test/audit-backup.test.js` backup API test passes (401/403 guards, create, list, validate, traversal rejected, no overwrite, meta count, audit entries).
+- Completed work: `GET/POST /api/backups`, `POST /api/backups/:name/validate`, `panel/lib/backup.js` overwrite guard, `panel/scripts/restore.mjs`, settings backup card UI, i18n, `docs/BACKUP.md`, `docs/RESTORE.md`.
+- Remaining work: none local; browser UI test in `ui.test.js` passes (list, validate, create with confirmation, About fields).
+- Related commits: `9f0b1c4`; QA follow-up commit.
+
+## T-021 — Real VPS verification
+
+- Priority: P2
+- Status: BLOCKED (no real VPS and no owner approval for one)
+- Dependencies: owner test server
+- Verification: manual checklist. Not started.
+
+## T-023 — Docker image build verification
+
+- Priority: P2
+- Status: BLOCKED (Docker is not available in this environment; static review done, CI job prepared)
+- Dependencies: Docker host or CI runner
+- Acceptance: `docker build -t terminal-panel .` succeeds and `GET /login.html` returns 200 in the container.
+- Remaining work: run the build on a machine with Docker or trigger the GitHub Actions workflow after owner push (`docs/CI.md`); verify health, restart and persistence.
+- Verification: build log + health check + CI `docker` job. Static review (2026-12-24): COPY sources exist, non-root user, `/data` volume, port and health path match.
+
+## T-024 — PWA support
+
+- Priority: P3
+- Status: BLOCKED (feasibility reviewed in `docs/PWA-REVIEW.md`; not implemented, decision D-005: deferred until after a verified release)
+- Acceptance: manifest, icons, safe service worker that never caches auth/private API responses, version-aware assets, offline informational page.
+- Verification: browser installability check on Android.
+
+## T-025 — Upload remaining backup files (Phase 3)
+
+- Priority: P0 (source preservation)
+- Status: BLOCKED (owner action; local source-only archives built and verified)
+- Dependencies: owner GitHub session
+- Description: remote `terminal-workspace-backup` still lacks large/binary files and latest changes.
+- Completed 2026-12-24: `exports/terminal-panel-source.zip` (101 files) and `exports/vps-hunter-source.zip` (32 files) with `MANIFEST.sha256`, `.manifest.txt` and `SHA256SUMS.txt`; internally verified. External upload NOT done.
+- Remaining work: owner uploads the archives/files via GitHub web or runs `PUSH=1 bash scripts/sync-private-backup.sh` with GitHub credentials; then verify blob SHAs / archive checksums independently.
+- Verification: remote SHA-256 comparison against local files/archives.
+
+## T-028 — Browser regression, QA and release candidate (this session)
+
+- Priority: P1
+- Status: DONE (local)
+- Completed work: Chromium-based `ui.test.js` (14/14) and `responsive.test.js` pass; new `persistence-upgrade.test.js` (restart persistence, rollback with recovery copy, hosting env detection); full panel suite 51/51 pass; VPS Hunter browser UI test 12/12 pass with real Chromium; release-candidate docs and memory updated.
+- Verification: `TEST-REPORT.md`, `.project/TEST-STATUS.md`.
+- Remaining work: Docker build/compose (T-023), real VPS (T-021), home for live hosting checks.
+
+## T-029 — VPS Hunter website improvements (this session)
+
+- Priority: P3
+- Status: DONE (local source; `sites-dist/` not rebuilt here)
+- Completed work: Telegram gate moves focus into the dialog, sets the page behind `inert`/`aria-hidden`, restores focus to the search button on confirm; filter chips have initial `aria-pressed`. Test script accepts `CHROMIUM_PATH`/`SCREENSHOT_DIR`, falls back to panel Playwright, closes on failure; added gate accessibility assertion.
+- Verification: `scripts/test-sites-worker.mjs` ALL PASSED; `scripts/test-terminal-ui.cjs` 12/12 checks pass.
+- Remaining work: run `npm run build:sites` before any deploy (no deploy made).
+
+## T-030 — Private backup sync helper (this session)
+
+- Priority: P0 (source preservation)
+- Status: DONE (helper) / T-025 still BLOCKED (upload)
+- Completed work: `scripts/sync-private-backup.sh` stages tracked source-only files (excludes runtime, build, archives, media), refuses sensitive files and secret-like matches, and with `PUSH=1` commits and pushes to the private backup repo.
+- Verification: dry run staged 135 files and passed the scan; no push made.
+
+## T-026 — Public release preparation (Phase 10)
+
+- Priority: P2
+- Status: READY_FOR_REVIEW (docs only; no push; LICENSE not chosen)
+- Added 2026-12-24: `docs/CI.md`, `docs/VERSIONING.md`, `docs/ACCEPTANCE-MATRIX.md`, expanded `docs/INSTALLATION.md`, updated hosting/versioning docs. Public push still NOT approved; no LICENSE.
+- Completed work: `README.md`, `README.fa.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `SUPPORT.md`,
+  `KNOWN-ISSUES.md`, `RELEASE-CHECKLIST.md`, `.github/ISSUE_TEMPLATE/*.yml`, `.github/pull_request_template.md`,
+  `docs/GITHUB.md` (labels/milestones), `docs/RELEASE.md`.
+- Remaining work: choose a LICENSE; review the public repo layout; owner approval to push and to mirror the clean
+  standalone panel structure. `docs/PWA-REVIEW.md` and `scripts/sync-private-backup.sh` added this session.
+- Verification: files exist; `VERSION` = `panel/package.json` = 0.1.0; no push made; public repo untouched.
+
+## T-031 — Source-only archives (final readiness pass)
+
+- Priority: P0
+- Status: DONE locally (external backup remains T-025 / BLOCKED)
+- Completed: `scripts/build-source-archives.sh` produces `exports/terminal-panel-source.zip` (101 files, about 621K) and `exports/vps-hunter-source.zip` (32 files, about 540K) with manifests and `exports/SHA256SUMS.txt`; `unzip -t` and SHA-256 verification passed; no secrets/DBs/keys/logs/archives/node_modules; `exports/` git-ignored.
+- Verification: script output + `exports/SHA256SUMS.txt`.
+
+## T-032 — Version consistency
+
+- Priority: P1
+- Status: DONE
+- Completed: Free VPS Hunter root `package.json` and `package-lock.json` set to `1.4.0` (were 1.3.1 / 1.1.0; changelog already 1.4.0). TERMINAL Panel `VERSION`, `panel/package.json`, `panel/package-lock.json` = `0.1.0`. Old changelog entries kept; 1.4.0 bullet formatted as `## 1.4.0 (preview)`. Rules in `docs/VERSIONING.md`.
+- Verification: node consistency check -> CONSISTENT.
+
+## T-033 — Reproducible standalone package verification
+
+- Priority: P1
+- Status: DONE
+- Completed: `scripts/verify-standalone.sh` extracts the panel archive to a temp folder, `npm ci` from lockfile, syntax checks, 51/51 tests pass (Chromium UI and responsive included), static assets 200, setup HTTP 201, SIGTERM exit 0, data dir 700, master.key 600, owner persists after restart.
+- Verification: `STANDALONE VERIFY PASSED` (see `.project/TEST-STATUS.md`).
+
+## T-034 — Docker and CI readiness
+
+- Priority: P2
+- Status: DONE (verified 2026-12-25: CI run `51759877196` green for test and docker jobs)
+- Completed: workflow now has explicit backend, Chromium browser and responsive steps and a Docker job (build, non-root check, compose start with test-only setup code, `/login.html` health, test owner setup, restart + persistence check, cleanup); `workflow_dispatch` added. Static review of Dockerfile/compose done. Owner trigger steps in `docs/CI.md`.
+- Remaining: none for CI; local sandbox still has no Docker.
+
+## T-035 — Installation experience review
+
+- Priority: P2
+- Status: DONE (documentation); automated installer NOT_IMPLEMENTED
+- Completed: confirmed repository has no installer script or one-command install; expanded `docs/INSTALLATION.md` with supported environments, prerequisites, configuration, first-run, storage, permissions, restart, backup, update, recovery and troubleshooting.
+
+## T-036 — Cloud dashboard compatibility review
+
+- Priority: P2
+- Status: DONE (docs); live hosting UNVERIFIED
+- Completed: verified official docs for Railway, Render and Lucity (`lucity.cloud` identity confirmed); updated `docs/HOSTING.md`; added Persian beginner guide `docs/CLOUD-HOSTING.fa.md` separating dashboard hosting, persistent storage, separate VPS infrastructure, limits, free tiers and costs. No accounts, purchases or deployments.
+
+## T-037 — Final acceptance matrix
+
+- Priority: P1
+- Status: DONE
+- Completed: `docs/ACCEPTANCE-MATRIX.md` lists every original requirement with implementation status, test status, limitation and owner action. Overall: local release candidate, not production-ready while Docker/CI, real VPS, live hosting and external backup are unverified.
+
+## T-038 — Android owner guide
+
+- Priority: P2
+- Status: DONE
+- Completed: `docs/ANDROID-OWNER-GUIDE.fa.md` (source preservation, archives, GitHub repos/branches/PRs, Actions, releases, persistence, backups, license choices, Freebuff continuation, context recovery; owner-approval actions marked).
+
+## T-027 — Settings About details (Phase 4C)
+
+- Priority: P2
+- Status: DONE (local; browser UI test not run here)
+- Acceptance: About card shows real app name, version, storage status, device time zone and real date/time format sample; no fake switches.
+- Verification: `node --check panel/public/panel.js`; no Chromium available for a browser check.
+- Related commits: working tree on top of `fed4e97`.
