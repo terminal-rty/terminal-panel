@@ -105,7 +105,7 @@ LIST_PANEL="$WORK/panel.files"
   git -C "$ROOT" ls-files -z -- panel | tr '\0' '\n' | grep -vE '^panel/(preview|screenshots|data|node_modules)/'
   printf '%s\n' Dockerfile compose.yaml .dockerignore .gitignore VERSION \
     README.md README.fa.md CHANGELOG.md CONTRIBUTING.md CODE_OF_CONDUCT.md SECURITY.md \
-    SUPPORT.md KNOWN-ISSUES.md RELEASE-CHECKLIST.md terminal-logo.webp
+    SUPPORT.md KNOWN-ISSUES.md RELEASE-CHECKLIST.md LICENSE terminal-logo.webp
   git -C "$ROOT" ls-files -- docs .github
 } | LC_ALL=C sort -u > "$LIST_PANEL"
 
@@ -114,16 +114,16 @@ LIST_VPS="$WORK/vps.files"
 {
   printf '%s\n' index.html styles.css app.js starters.js server.js package.json package-lock.json \
     .env.example netlify.toml _redirects deploy.json terminal-logo.webp free-vps-hunter-tutorial.mp4 \
-    docs/VPS-HUNTER.md docs/VERSIONING.md CHANGELOG.md
+    docs/VPS-HUNTER.md docs/VERSIONING.md CHANGELOG.md LICENSE
   git -C "$ROOT" ls-files -- api lib netlify scripts sites/worker.js \
     | grep -vE '^scripts/(sync-private-backup|build-source-archives|verify-standalone)\.sh$'
 } | LC_ALL=C sort -u > "$LIST_VPS"
 
 make_archive "terminal-panel-source.zip" "TERMINAL Panel" "0.1.0" "$LIST_PANEL" \
-  "panel/server.js panel/package.json panel/package-lock.json panel/.env.example panel/lib/app.js panel/lib/config.js panel/public/index.html panel/public/panel.js panel/public/panel.css panel/public/fonts.css panel/public/fonts/vazirmatn-400-arabic.woff2 panel/public/fonts/space-grotesk-600-latin.woff2 panel/test/ui.test.js Dockerfile compose.yaml VERSION terminal-logo.webp README.md CHANGELOG.md docs/INSTALLATION.md"
+  "LICENSE panel/server.js panel/package.json panel/package-lock.json panel/.env.example panel/lib/app.js panel/lib/config.js panel/public/index.html panel/public/panel.js panel/public/panel.css panel/public/fonts.css panel/public/fonts/vazirmatn-400-arabic.woff2 panel/public/fonts/space-grotesk-600-latin.woff2 panel/test/ui.test.js Dockerfile compose.yaml VERSION terminal-logo.webp README.md CHANGELOG.md docs/INSTALLATION.md"
 
 make_archive "vps-hunter-source.zip" "Free VPS Hunter" "1.4.0" "$LIST_VPS" \
-  "index.html styles.css app.js starters.js server.js package.json package-lock.json .env.example netlify.toml _redirects terminal-logo.webp api/search.js lib/search-service.js sites/worker.js scripts/build-sites.js scripts/test-sites-worker.mjs docs/VPS-HUNTER.md CHANGELOG.md"
+  "LICENSE index.html styles.css app.js starters.js server.js package.json package-lock.json .env.example netlify.toml _redirects terminal-logo.webp api/search.js lib/search-service.js sites/worker.js scripts/build-sites.js scripts/test-sites-worker.mjs docs/VPS-HUNTER.md CHANGELOG.md"
 
 ( cd "$OUT" && sha256sum terminal-panel-source.zip vps-hunter-source.zip \
     terminal-panel-source.manifest.txt vps-hunter-source.manifest.txt > SHA256SUMS.txt )

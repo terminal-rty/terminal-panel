@@ -41,8 +41,8 @@ real server, real browser host or live provider. Documentation alone is not mark
 | VPS Hunter Telegram gate accessibility and chip `aria-pressed` | VERIFIED | VERIFIED | Source fixed; `sites-dist/` not rebuilt here, no deploy | Run `npm run build:sites` before any future deploy |
 | VPS Hunter as separate repository | NOT_IMPLEMENTED | NOT_IMPLEMENTED | Stays in workspace root; source-only file list documented | Approve creation of `vps-hunter` repo |
 | Source preservation: private backup repository | PARTIAL | PARTIAL | Local source-only archives built and verified; private remote still at old snapshot (78/96 earlier files plus changes); upload not done | Upload archives or run `PUSH=1 bash scripts/sync-private-backup.sh` with GitHub credentials |
-| Public release preparation (README, templates, release docs) | PARTIAL | VERIFIED | Files ready; not pushed to public repo; release tree guidance in `docs/RELEASE.md` | Approve public push and choose LICENSE |
-| LICENSE selection | NOT_IMPLEMENTED | NOT_IMPLEMENTED | No LICENSE file; fonts are SIL OFL 1.1 | Choose a license |
+| Public release preparation (README, templates, release docs) | VERIFIED | VERIFIED | Release files ready; public branch pushed and merged to `main` | None |
+| LICENSE selection | VERIFIED | VERIFIED | MIT `LICENSE` added with owner approval; fonts are SIL OFL 1.1 and keep their own terms | None |
 | Android owner guide and project memory | VERIFIED | VERIFIED | Documents exist in `docs/` and `.project/` | None |
 | No secrets, databases, keys, logs or archives in reviewed source | VERIFIED | VERIFIED | Archive and backup scripts scan and refuse sensitive files; scan clean | Never commit secrets |
 
@@ -54,4 +54,4 @@ real server, real browser host or live provider. Documentation alone is not mark
   2. Real VPS Xray/SSH behavior is `PARTIAL` (simulator only, T-021).
   3. Live cloud dashboard hosting is unverified (docs only).
   4. Private external backup is incomplete until the new archives are uploaded/pushed and verified.
-  5. LICENSE is not selected and the public push is not approved.
+  5. LICENSE is MIT since 2026-12-25; the public release is merged to `main`.

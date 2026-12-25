@@ -43,7 +43,7 @@
 
 ## PHASE 6 — Public release and separate VPS Hunter repo — WAITING FOR OWNER
 
-- Choose LICENSE; approve public push of the clean release tree.
+- LICENSE is MIT; public release merged to `main` (2026-12-25).
 - Complete private backup upload (T-025) or push with credentials via the sync script.
 - Create the separate `vps-hunter` repository with owner approval; run `npm run build:sites` before any deploy.
 
@@ -54,4 +54,4 @@
 - Standalone package verified in a temp folder (`scripts/verify-standalone.sh`): install, 51/51 tests, startup, setup, graceful shutdown, permissions, restart persistence.
 - CI workflow prepared for backend/Chromium/responsive/Docker build/health/restart/persistence; remains UNVERIFIED until it runs (`docs/CI.md`).
 - Installation docs completed; no automated installer exists. Cloud hosting docs completed for Railway/Render/Lucity (Persian guide), no live deploy. Acceptance matrix and Android owner guide added.
-- Remaining: Docker/CI run, real VPS (T-021), live hosting, external backup upload, LICENSE, public push, separate VPS Hunter repo.
+- Remaining: real VPS (T-021), live hosting, external backup archive upload, separate VPS Hunter repo. CI, LICENSE and public merge are done.

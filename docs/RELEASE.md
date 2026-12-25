@@ -15,7 +15,7 @@ VERSION
 .env.example (safe names only; panel/.env.example)
 .gitignore  .dockerignore
 README.md  README.fa.md  CONTRIBUTING.md  CODE_OF_CONDUCT.md  SECURITY.md
-SUPPORT.md  CHANGELOG.md  LICENSE (owner choice)
+SUPPORT.md  CHANGELOG.md  LICENSE
 docs/                       INSTALLATION, DOCKER, CI, CONFIGURATION, TROUBLESHOOTING,
                             UPGRADE, ROLLBACK, BACKUP, RESTORE, RECOVERY, HOSTING,
                             CLOUD-HOSTING.fa, VERSIONING
@@ -37,13 +37,13 @@ Exclude from the public tree: `.project/`, `project.zip`, archives, `.wrangler/`
 - Add `docs/INSTALLATION.md`, `docs/DOCKER.md`, `docs/CONFIGURATION.md`, `docs/TROUBLESHOOTING.md`,
   `docs/BACKUP.md`, `docs/RESTORE.md`, `docs/UPGRADE.md`, `docs/ROLLBACK.md`, `docs/RECOVERY.md`
   to the release tree (they are in the workspace `docs/` folder).
-- Still open: add a `LICENSE` file of the owner's choice (font licenses are SIL OFL 1.1,
-  see `panel/public/fonts/README.md`).
+- LICENSE: MIT (`LICENSE`, owner decision on 2026-12-25); font licenses are SIL OFL 1.1
+  (`panel/public/fonts/README.md`).
 
 Release-candidate status (2026-12-24): `VERSION` = `panel/package.json` = `0.1.0`; database schema unchanged
 (1-3). Panel tests: 51/51 pass with Chromium; isolated package verified from the source archive. Free VPS
 Hunter has its own version `1.4.0` (`docs/VERSIONING.md`). Docker build and CI are still unverified
-(`docs/CI.md`). The owner must approve the public push and choose a LICENSE; nothing was pushed in this session.
+(`docs/CI.md`). The owner must approve the public push. LICENSE is MIT since 2026-12-25.
 
 Do not include `.project/`, `scripts/sync-private-backup.sh`, `.wrangler/`, `downloads/`, zip archives or
 the tutorial video in the public repo unless the owner explicitly wants them.

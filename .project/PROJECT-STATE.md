@@ -74,7 +74,7 @@ in `docs/VERSIONING.md`.
 - T-023 Docker build/compose: VERIFIED by CI run `51759877196` (build, non-root, compose health,
   setup, restart persistence, cleanup).
 - T-025 private backup remote: DONE (`78b4611`); local archives remain in `exports/`.
-- LICENSE not chosen; separate `vps-hunter` repo not created.
+- LICENSE is MIT (`LICENSE`, owner decision 2026-12-25); separate `vps-hunter` repo not created.
 - Live cloud hosting (Railway/Render/Lucity): DOCUMENTED/PARTIALLY_SUPPORTED, not VERIFIED; no accounts,
   purchases or deployments.
 - No automated installer or one-command installer exists by design; docs only.

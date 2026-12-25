@@ -64,4 +64,4 @@ one-command install; `docs/INSTALLATION.md` lists the supported methods.
 
 ## License
 
-License choice is pending the owner. Local fonts are under SIL OFL 1.1; see `panel/public/fonts/README.md`.
+Project code is licensed under the MIT License; see `LICENSE`. Local fonts are under SIL OFL 1.1 and keep their own terms; see `panel/public/fonts/README.md`.

@@ -28,7 +28,7 @@
 - Added `scripts/sync-private-backup.sh`: dry-run source-only staging with a hard secret/sensitive-file scan; `PUSH=1` commits and pushes to the private backup repository. Dry run staged 135 files. No push was made here.
 - Release candidate files: `VERSION` and `panel/package.json` are both `0.1.0`; schema unchanged (versions 1-3).
 - Not verified: Docker build/compose (no Docker in this environment), live provider hosting, real VPS (T-021).
-- Requires owner approval: LICENSE selection, public repo push, separate `vps-hunter` repo, private backup push (or upload of the large/binary files).
+- Requires owner approval: separate `vps-hunter` repo. LICENSE is MIT (`LICENSE`, 2026-12-25); public branch is merged to `main`.
 
 ---
 

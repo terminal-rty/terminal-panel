@@ -10,6 +10,6 @@ Full version: `.project/RELEASE-CHECKLIST.md`. Do not check an item unless it ra
 - [x] No secrets, databases, keys, logs or archives in the release tree or source archives.
 - [x] Source-only archives and manifests built and integrity-verified locally in `exports/` (git-ignored).
 - [x] No automated installer exists; installation documentation completed and says so.
-- [ ] LICENSE chosen by the owner.
+- [x] LICENSE chosen by the owner: MIT (`LICENSE`).
 - [ ] External private backup uploaded and independently verified.
 - [ ] Public release pushed only with owner approval.

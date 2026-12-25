@@ -89,6 +89,17 @@ refuses secrets, databases, keys, logs, archives and node_modules. `exports/` is
 are never committed; the private backup source snapshot is pushed to `terminal-workspace-backup` (2026-12-25). The VPS Hunter archive includes `free-vps-hunter-tutorial.mp4` because `scripts/build-sites.js`
 requires it; `sites/site-id.txt` and `sites-dist/` are excluded.
 
+## D-016 License is MIT, with compatibility check (2026-12-25)
+
+Owner chose MIT. Check before adding: no copied third-party application code was found. Runtime dependencies
+of TERMINAL Panel: `ssh2` (MIT) and transitive `asn1` (MIT), `safer-buffer` (MIT), `nan` (MIT), `bcrypt-pbkdf`
+(BSD-3-Clause), `tweetnacl` (Unlicense) — all permissive and MIT-compatible. Dev dependencies only
+(`playwright` Apache-2.0, root `esbuild` MIT, `wrangler` MIT OR Apache-2.0, with some dev-only transitive
+packages such as LGPL-3.0 libvips) are not part of the distributed app and keep their own licenses. Bundled
+fonts (Vazirmatn, Space Grotesk, Space Mono) are SIL OFL 1.1 and stay under OFL; attribution is in
+`panel/public/fonts/README.md`. `LICENSE` (MIT, Copyright 2026 terminal-rty) added at repo root;
+`package.json` and `panel/package.json` now declare `"license": "MIT"`.
+
 ## D-011 VPS Hunter changes stay source-side; no deploy
 
 The Telegram gate accessibility fix and chip `aria-pressed` defaults are in `app.js`/`index.html`.

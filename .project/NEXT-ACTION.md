@@ -17,9 +17,8 @@ workflow files and cannot create pull requests (403). Use the connected GitHub a
 
 ## Needs owner action
 
-1. Choose a LICENSE (not selected without approval).
-2. PR #1 is merged into `main` (owner approved on 2026-12-25). Release/tag steps in `docs/RELEASE.md`
-   still need owner action.
+2. PR #1 is merged into `main` (owner approved on 2026-12-25); LICENSE is MIT (2026-12-25). Release/tag
+   steps in `docs/RELEASE.md` still need owner action.
 3. Optional: add `Workflows: Read and write` and `Pull requests: Read and write` to the token if
    future workflow or PR changes should go through git/API instead of the GitHub app.
 4. Provide a test VPS for T-021 if real-server verification is wanted.

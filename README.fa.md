@@ -58,4 +58,4 @@ cd panel && npm test
 
 ## مجوز
 
-انتخاب مجوز با مالک پروژه است. فونت‌های محلی تحت SIL OFL 1.1 هستند (به `panel/public/fonts/README.md` نگاه کن).
+کد پروژه تحت مجوز MIT است (`LICENSE`). فونت‌های محلی تحت SIL OFL 1.1 هستند و شرایط خودشان را دارند (به `panel/public/fonts/README.md` نگاه کن).

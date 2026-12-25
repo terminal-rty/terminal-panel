@@ -177,7 +177,7 @@ Statuses: TODO, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, DONE, UNVERIFIED
 
 ## T-026 Public release preparation
 - Priority: P2
-- Status: READY_FOR_REVIEW (release candidate 0.1.0 docs ready; no push; LICENSE not chosen)
+- Status: DONE (LICENSE MIT; branch merged to `main` 2026-12-25)
 
 ## T-028 Browser regression, QA and release candidate
 - Priority: P1

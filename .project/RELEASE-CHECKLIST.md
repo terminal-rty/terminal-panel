@@ -1,8 +1,8 @@
 # RELEASE-CHECKLIST
 
 Use this before any release of TERMINAL Panel. Do not check an item unless it actually ran.
-Last verified: 2026-12-25, pushed `feature/phase4-completion` (tip `4dddedf`), PR #1 open, CI run
-`51759877196` green, private backup at `78b4611`.
+Last verified: 2026-12-25, PR #1 merged into `main` (`2ddd96e`), CI run `51761914862` green on `main`,
+private backup at `d5fcc93`, LICENSE MIT added.
 
 ## Code and data
 
@@ -50,7 +50,7 @@ Last verified: 2026-12-25, pushed `feature/phase4-completion` (tip `4dddedf`), P
 ## Release
 
 - [x] `CHANGELOG.md` has a 0.1.0 release-candidate entry with schema compatibility note and this pass.
-- [ ] LICENSE selected by the owner.
+- [x] LICENSE selected by the owner: MIT (`LICENSE`, 2026-12-25).
 - [x] External private backup pushed (`terminal-workspace-backup` `main` at `78b4611`, 141 source files
       + workflow file); local archives in `exports/` (not uploaded).
 - [x] Public repo branch pushed and PR #1 opened with owner approval; merged into `main` on 2026-12-25
