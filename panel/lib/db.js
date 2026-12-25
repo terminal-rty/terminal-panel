@@ -126,6 +126,15 @@ const MIGRATIONS = [
       CREATE INDEX idx_vpn_users_email ON vpn_users(email);
     `,
   },
+  {
+    version: 4,
+    name: "local_transport",
+    sql: `
+      -- ssh = remote VPS managed over SSH (existing default); local = this panel host.
+      ALTER TABLE servers ADD COLUMN transport TEXT NOT NULL DEFAULT 'ssh'
+        CHECK (transport IN ('ssh', 'local'));
+    `,
+  },
 ];
 
 export function openDb(dbPath) {

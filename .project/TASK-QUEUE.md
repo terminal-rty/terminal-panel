@@ -147,6 +147,15 @@ Priority: P0 data loss, P1 essential, P2 install/usability, P3 improvements, P4 
 - Status: DONE
 - Completed: `docs/ANDROID-OWNER-GUIDE.fa.md` (source preservation, archives, GitHub repos/branches/PRs, Actions, releases, persistence, backups, license choices, Freebuff continuation, context recovery; owner-approval actions marked).
 
+## T-039 — Local host Xray (PaaS/Railway/Lucity)
+
+- Priority: P1
+- Status: IN_PROGRESS (`feature/local-xray-host`)
+- Description: let the panel host itself be managed as a local Xray node (no SSH/systemd) while keeping remote SSH servers.
+- Acceptance: local server creation without SSH credentials; `transport` in list/get; LocalRunner allowlist/timeouts; ProcessManager with PID/log/backoff/reattach; local install/apply/stats scripts; XrayService session factory; UI local option, badge and process status; Docker volume/env and PaaS docs; tests pass.
+- Completed Phase 1: migration v4, ServerService local transport, LocalRunner, `panel/test/local-runner.test.js` (5/5 pass).
+- Remaining: phases 2-3 (ProcessManager, local Xray flow, UI, Docker/docs, integration tests) and final full suite.
+
 ## T-027 — Settings About details (Phase 4C)
 
 - Priority: P2

@@ -1,5 +1,17 @@
 # PROJECT-STATE — verified checkpoint (2026-12-25, pushed + CI green)
 
+## Local host Xray feature branch (2026-12-25, local only)
+
+- Branch: `feature/local-xray-host` (from `main` @ `0104982`). No push, no deploy.
+- Goal: PaaS (Railway/Lucity) self-hosted local node Xray management next to SSH servers.
+- Phase 1 DONE: schema migration v4 (`servers.transport` default `ssh` / `local`),
+  `ServerService` local transport without SSH credentials, `LocalRunner` allowlisted local exec,
+  and `panel/test/local-runner.test.js` (migration, local server API, runner, exec limits, env flags).
+  Verification: `NODE_ENV=test node --test test/local-runner.test.js` 5/5 pass.
+- Phase 2 IN_PROGRESS: ProcessManager, local scripts, XrayService session factory and app wiring.
+- Phase 3 TODO: UI local option/badge/process status, Docker/compose, hosting docs.
+- Known limit: live Railway/Lucity deployment remains UNVERIFIED (no account/deploy).
+
 ## Repository
 
 - Local workspace: `/workspace/chats/1edde70beabcfc50cc03ed13`
