@@ -4,13 +4,29 @@
 
 - Branch: `feature/local-xray-host` (from `main` @ `0104982`). No push, no deploy.
 - Goal: PaaS (Railway/Lucity) self-hosted local node Xray management next to SSH servers.
-- Phase 1 DONE: schema migration v4 (`servers.transport` default `ssh` / `local`),
+- Phase 1 DONE (commit `c0667c9`): schema migration v4 (`servers.transport` default `ssh` / `local`),
   `ServerService` local transport without SSH credentials, `LocalRunner` allowlisted local exec,
   and `panel/test/local-runner.test.js` (migration, local server API, runner, exec limits, env flags).
   Verification: `NODE_ENV=test node --test test/local-runner.test.js` 5/5 pass.
-- Phase 2 IN_PROGRESS: ProcessManager, local scripts, XrayService session factory and app wiring.
-- Phase 3 TODO: UI local option/badge/process status, Docker/compose, hosting docs.
-- Known limit: live Railway/Lucity deployment remains UNVERIFIED (no account/deploy).
+- Phase 2 DONE (local commit): `ProcessManager` (PID/log/backoff/reattach/reconcile, detached children),
+  local script templates (`xray-install-local.sh`, `xray-apply-local.sh`, `xray-stats-local.sh`),
+  `RunnerService` SSH/local routing, `XrayService` session factory + local preflight/apply/start/stats,
+  app wiring and `/api/meta` local Xray status; `localXrayBin` now derives from `TERMINAL_LOCAL_XRAY_DIR`.
+  Added `panel/test/process-manager.test.js` (4/4 pass) and `panel/test/local-xray.test.js` (3/3 pass:
+  fake xray binary AUTO install/apply/process/stats, PRO apply, panel restart adoption, disabled mode,
+  script validation).
+- Phase 3 DONE (local commit): UI local transport option hiding SSH fields, optional public host,
+  local badge/chips in server cards, About local Xray status/process rows, fa/en strings, browser UI
+  subtest added; Docker image installs `bash`/`curl`/`unzip`/`ca-certificates`, compose exposes
+  `TERMINAL_LOCAL_XRAY`/`TERMINAL_LOCAL_XRAY_PORT`; docs updated (`docs/HOSTING.md`,
+  `docs/CLOUD-HOSTING.fa.md`, `docs/CONFIGURATION.md`, `docs/DOCKER.md`); CI syntax + test list updated.
+- Verification (local, Node v22.13.1): `cd panel && npm test` -> 50 tests, **48 passed, 2 skipped, 0 failed**
+  (the 2 skips are Chromium `ui.test.js`/`responsive.test.js`; `npx playwright install chromium`
+  failed locally with server connection error). Backend test command including all new local suites
+  passed 48/48. `node --check` for `lib/*.js` and `public/*.js` and `bash -n` for local scripts passed.
+- Not run / unverified: browser UI + responsive tests locally (Chromium download failed), GitHub CI
+  for this branch (no push; owner approval needed), live Railway/Lucity deployment and real TCP Proxy.
+- Status: `READY_FOR_REVIEW` on `feature/local-xray-host`; no push, no deploy.
 
 ## Repository
 

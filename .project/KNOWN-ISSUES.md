@@ -9,6 +9,11 @@
    workflow file changes and PR creation, or extend the token permissions.
 2. Real VPS behavior (Xray install/apply, SSH) is tested only with the local simulator/fake host.
    Not verified on a real server (T-021).
+2a. Local Xray host feature (`feature/local-xray-host`) is verified locally with a fake Xray binary
+    and unit/integration tests only. Browser UI/responsive tests were not run locally (Chromium
+    download failed), CI on the branch is not run (no push), and live Railway/Lucity deployment plus
+    real TCP Proxy port mapping remain unverified. Local-server links use the internal Xray port;
+    providers that expose a different public TCP port need link port correction or matching mapping.
 3. Docker and GitHub Actions are verified only through CI run `51759877196` (both jobs green). Docker
    is still not installed in the local sandbox (T-023, `docs/CI.md`).
 4. Live provider hosting was not tested. `docs/HOSTING.md` and `docs/CLOUD-HOSTING.fa.md` are based on

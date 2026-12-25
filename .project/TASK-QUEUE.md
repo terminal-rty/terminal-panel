@@ -150,11 +150,14 @@ Priority: P0 data loss, P1 essential, P2 install/usability, P3 improvements, P4 
 ## T-039 — Local host Xray (PaaS/Railway/Lucity)
 
 - Priority: P1
-- Status: IN_PROGRESS (`feature/local-xray-host`)
+- Status: READY_FOR_REVIEW (`feature/local-xray-host`; local tests pass, browser/CI/live deploy not run)
 - Description: let the panel host itself be managed as a local Xray node (no SSH/systemd) while keeping remote SSH servers.
 - Acceptance: local server creation without SSH credentials; `transport` in list/get; LocalRunner allowlist/timeouts; ProcessManager with PID/log/backoff/reattach; local install/apply/stats scripts; XrayService session factory; UI local option, badge and process status; Docker volume/env and PaaS docs; tests pass.
-- Completed Phase 1: migration v4, ServerService local transport, LocalRunner, `panel/test/local-runner.test.js` (5/5 pass).
-- Remaining: phases 2-3 (ProcessManager, local Xray flow, UI, Docker/docs, integration tests) and final full suite.
+- Completed Phase 1 (commit `c0667c9`): migration v4, ServerService local transport, LocalRunner, `panel/test/local-runner.test.js` (5/5 pass).
+- Completed Phase 2: `panel/lib/process-manager.js`, `panel/lib/runner.js`, local install/apply/stats scripts, XrayService session factory + local flow, app wiring/`/api/meta` local status; `panel/test/process-manager.test.js` (4/4) and `panel/test/local-xray.test.js` (3/3) pass; local test asserts panel restart adoption and PRO apply.
+- Completed Phase 3: local transport UI, local badge, About local process status, fa/en strings, Docker tooling + compose env, `docs/HOSTING.md` (PaaS-as-Xray guide incl. Railway TCP Proxy, volume `/data`, `TERMINAL_MASTER_KEY`), `docs/CLOUD-HOSTING.fa.md`, `docs/CONFIGURATION.md`, `docs/DOCKER.md`, CI test list, UI form subtest added.
+- Verification: `cd panel && npm test` -> 48 passed, 2 skipped (Chromium `ui`/`responsive` not installed locally; download failed), 0 failed; all backend suites 48/48; syntax and `bash -n` checks pass.
+- Remaining/Not run: browser UI + responsive tests locally (requires Chromium), CI on branch (no push), live Railway/Lucity deployment (unverified).
 
 ## T-027 — Settings About details (Phase 4C)
 
