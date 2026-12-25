@@ -53,6 +53,7 @@ Last verified: 2026-12-25, pushed `feature/phase4-completion` (tip `4dddedf`), P
 - [ ] LICENSE selected by the owner.
 - [x] External private backup pushed (`terminal-workspace-backup` `main` at `78b4611`, 141 source files
       + workflow file); local archives in `exports/` (not uploaded).
-- [x] Public repo branch pushed and PR #1 opened with owner approval; **not merged** to `main`.
+- [x] Public repo branch pushed and PR #1 opened with owner approval; merged into `main` on 2026-12-25
+      (merge commit `2ddd96e`).
 - [x] Release notes include changes, database compatibility and backup reminder (CHANGELOG, docs/RELEASE.md, docs/UPGRADE.md).
 - [x] Android owner guide available (`docs/ANDROID-OWNER-GUIDE.fa.md`).

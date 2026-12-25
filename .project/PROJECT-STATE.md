@@ -10,7 +10,8 @@
   `579ebf4` (CI workflow + source archive scripts), `488a7af` (installation/CI/cloud/acceptance/Android docs).
   Memory update commit follows on top.
 - Pushed 2026-12-25: branch `feature/phase4-completion` (tip `4dddedf`) on public repo
-  `terminal-rty/terminal-panel`; pull request #1 open (not merged): https://github.com/terminal-rty/terminal-panel/pull/1
+  `terminal-rty/terminal-panel`; pull request #1 merged into `main` with owner approval on 2026-12-25
+  (merge commit `2ddd96e`); main CI run `51761914862` triggered by the merge.
 - History notes: the workflow file was kept out of the git push because the fine-grained token has no
   `workflow` scope; it was added to the branch with the connected GitHub app as commit `63c6049`.
   Merge commit `4dddedf` connects the branch to the old public `main` history (`cc5e79b`) so the PR
@@ -73,7 +74,7 @@ in `docs/VERSIONING.md`.
 - T-023 Docker build/compose: VERIFIED by CI run `51759877196` (build, non-root, compose health,
   setup, restart persistence, cleanup).
 - T-025 private backup remote: DONE (`78b4611`); local archives remain in `exports/`.
-- LICENSE not chosen; PR #1 not merged; separate `vps-hunter` repo not created.
+- LICENSE not chosen; separate `vps-hunter` repo not created.
 - Live cloud hosting (Railway/Render/Lucity): DOCUMENTED/PARTIALLY_SUPPORTED, not VERIFIED; no accounts,
   purchases or deployments.
 - No automated installer or one-command installer exists by design; docs only.
