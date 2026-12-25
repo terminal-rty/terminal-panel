@@ -524,6 +524,8 @@
     state.loaded = true;
     renderMode();
     renderStats();
+    // /api/users may resolve before /api/dashboard; state.loaded is true now.
+    renderUserStats();
     renderProServers();
     renderServers();
     renderInbounds();
