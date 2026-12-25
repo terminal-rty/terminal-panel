@@ -19,13 +19,15 @@ COPY terminal-logo.webp ./terminal-logo.webp
 
 # SQLite database, master key and local files live here.
 # Mount a persistent volume on /data or the data is lost on redeploy.
-RUN mkdir -p /data && chmod 700 /data && chown -R node:node /data /app
+RUN mkdir -p /data && chmod 700 /data
 # Railway rejects the Dockerfile VOLUME instruction (it fails validation).
 # Attach a Railway Volume with mount path /data in the service settings.
 
-# Run as the non-root user from the base image.
-USER node
+# Fix volume ownership at runtime, then run as the non-root "node" user.
+COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 
 EXPOSE 4100
 
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
 CMD ["node", "panel/server.js"]
