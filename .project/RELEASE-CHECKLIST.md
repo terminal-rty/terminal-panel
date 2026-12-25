@@ -1,8 +1,8 @@
 # RELEASE-CHECKLIST
 
 Use this before any release of TERMINAL Panel. Do not check an item unless it actually ran.
-Last verified: 2026-12-24, final readiness pass on `feature/phase4-completion` (local).
-Recorded commits: `59d8445`, `579ebf4`, `488a7af`; memory update on top.
+Last verified: 2026-12-25, pushed `feature/phase4-completion` (tip `4dddedf`), PR #1 open, CI run
+`51759877196` green, private backup at `78b4611`.
 
 ## Code and data
 
@@ -24,12 +24,13 @@ Recorded commits: `59d8445`, `579ebf4`, `488a7af`; memory update on top.
 
 ## Packaging
 
-- [ ] `docker build -t terminal-panel .` succeeds (requires Docker; not available here) — **UNVERIFIED**.
-- [ ] Container starts and `GET /login.html` returns 200 with a mounted `/data` volume — **UNVERIFIED**.
-- [ ] `compose.yaml` starts with `.env.example` values only and restart persistence passes — **UNVERIFIED**.
+- [x] `docker build -t terminal-panel .` succeeds (CI run `51759877196`, job `docker`).
+- [x] Container starts, runs as non-root and `GET /login.html` returns 200 (CI run `51759877196`).
+- [x] `compose.yaml` starts in CI with test-only data; setup, restart and persistence pass (data dir 700,
+      `terminal.db` and `master.key` present, `needsSetup:false`).
 - [x] Static review: Dockerfile COPY sources exist; non-root `USER node`; compose volume `/data`,
       port 4100 and Node `fetch` health check match the app; `.dockerignore` protects secrets.
-- [ ] GitHub Actions workflow run is green (CI is **UNVERIFIED** until owner triggers it; `docs/CI.md`).
+- [x] GitHub Actions workflow run is green: run `51759877196`, both jobs success.
 
 ## UI
 
@@ -50,7 +51,8 @@ Recorded commits: `59d8445`, `579ebf4`, `488a7af`; memory update on top.
 
 - [x] `CHANGELOG.md` has a 0.1.0 release-candidate entry with schema compatibility note and this pass.
 - [ ] LICENSE selected by the owner.
-- [ ] External private backup uploaded/pushed and independently verified (T-025). Local archives ready.
-- [ ] Public repo updated only with owner approval; never merge automatically to main.
+- [x] External private backup pushed (`terminal-workspace-backup` `main` at `78b4611`, 141 source files
+      + workflow file); local archives in `exports/` (not uploaded).
+- [x] Public repo branch pushed and PR #1 opened with owner approval; **not merged** to `main`.
 - [x] Release notes include changes, database compatibility and backup reminder (CHANGELOG, docs/RELEASE.md, docs/UPGRADE.md).
 - [x] Android owner guide available (`docs/ANDROID-OWNER-GUIDE.fa.md`).

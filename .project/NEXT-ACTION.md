@@ -1,33 +1,29 @@
 # NEXT-ACTION
 
-Checkpoint: 2026-12-24, source archives + CI readiness + owner docs on `feature/phase4-completion`
-(local only). Latest recorded code/docs commits: `59d8445`, `579ebf4`, `488a7af`; memory commit on top.
+Checkpoint: 2026-12-25, pushed `feature/phase4-completion` (tip `4dddedf`), PR #1 open,
+CI run `51759877196` green, private backup at `78b4611`.
+Fine-grained token `GITHUB_PUSH_TOKEN`: contents write works on both repos; it cannot change
+workflow files and cannot create pull requests (403). Use the connected GitHub app for those.
 
 ## Next safe steps (no owner permission needed)
 
-1. In an environment with Docker (or after owner-triggered CI): run `docker build -t terminal-panel .`,
-   `docker compose up -d --build`, check `GET /login.html` = 200 and the health status; then update
-   `.project/TEST-STATUS.md`, `KNOWN-ISSUES.md`, `docs/DOCKER.md`, `docs/CI.md`, `TEST-REPORT.md` (T-023).
+1. Wait for owner decision on PR #1 (merge to `main` only with explicit approval).
 2. When VPS Hunter changes are deployed: run `npm ci --ignore-scripts` at root, then `npm run build:sites`
    so `sites-dist/` matches updated `app.js`/`index.html` (no deploy without approval).
-3. After any source change: rebuild archives (`bash scripts/build-source-archives.sh`) and re-run
-   `bash scripts/verify-standalone.sh`; update SHA-256 values in `.project/PROJECT-STATE.md` and
-   `CHANGELOG.md` if the archive changes.
-4. Re-run the secret scan in `scripts/sync-private-backup.sh` only if tracked source changed.
+3. After any source change: rebuild archives (`bash scripts/build-source-archives.sh`), re-run
+   `bash scripts/verify-standalone.sh`, and re-run `PUSH=1 bash scripts/sync-private-backup.sh`
+   (it skips `.github/workflows/`; the workflow file stays in the backup repo through the app).
+   CI runs again automatically on the PR after a push (docs-only pushes also re-run it).
 
 ## Needs owner action
 
 1. Choose a LICENSE (not selected without approval).
-2. External private backup (T-025): upload `exports/terminal-panel-source.zip` and
-   `exports/vps-hunter-source.zip` (plus manifests) to the private repo via GitHub web, or run
-   `PUSH=1 bash scripts/sync-private-backup.sh` on a machine with GitHub credentials; then verify
-   blob SHAs / archive checksums independently. Until then the external backup is incomplete.
-3. Trigger official CI after reviewing the diff: push branch/open a PR to `main`, or Actions ->
-   `TERMINAL panel CI` -> Run workflow (`docs/CI.md`). Review the two job results.
-4. Approve pushing the release candidate to the public repo and preparing the clean release tree
-   (`docs/RELEASE.md`).
-5. Provide a test VPS for T-021 if real-server verification is wanted.
-6. Optional: create a test deployment on Railway/Render/Lucity (costs/trial limits apply), then record
+2. Review and merge PR #1 (https://github.com/terminal-rty/terminal-panel/pull/1) if the release
+   should go to `main`; CI is green. Nothing is merged automatically.
+3. Optional: add `Workflows: Read and write` and `Pull requests: Read and write` to the token if
+   future workflow or PR changes should go through git/API instead of the GitHub app.
+4. Provide a test VPS for T-021 if real-server verification is wanted.
+5. Optional: create a test deployment on Railway/Render/Lucity (costs/trial limits apply), then record
    live results; approve a separate `vps-hunter` repository later (not created).
 
 ## Do not repeat

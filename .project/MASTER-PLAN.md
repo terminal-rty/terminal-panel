@@ -46,7 +46,7 @@ All future sessions must read `.project/` before they change code.
 7. Updates and recovery — documentation, VERSION 0.1.0, restart persistence and rollback/recovery tested.
 8. VPS Hunter review — structure, docs, Telegram gate accessibility improvement; VPS Hunter version aligned to 1.4.0 independently of TERMINAL 0.1.0 (`docs/VERSIONING.md`); no public repo created; no deploy.
 9. Testing and reliability — DONE local: panel 51/51 with Chromium in the isolated standalone package; VPS Hunter Worker and browser UI tests pass; persistence/rollback/hosting-env tests pass.
-10. GitHub preparation — README/release docs, templates, CI workflow (backend/Chromium/responsive/Docker/persistence), `docs/CI.md`, `docs/ACCEPTANCE-MATRIX.md`, `docs/ANDROID-OWNER-GUIDE.fa.md` ready; CI and Docker UNVERIFIED until run; LICENSE and push await owner approval.
+10. GitHub preparation — README/release docs, templates, CI workflow (backend/Chromium/responsive/Docker/persistence), `docs/CI.md`, `docs/ACCEPTANCE-MATRIX.md`, `docs/ANDROID-OWNER-GUIDE.fa.md` ran green on GitHub Actions (run `51759877196`); branch pushed and PR #1 opened; LICENSE and merge await owner approval.
 11. PWA feasibility — reviewed in `docs/PWA-REVIEW.md`; deferred (D-005/D-009), not implemented.
 12. Release candidate — 0.1.0 ready locally; installation docs complete (no automated installer exists); cloud hosting documented (Railway/Render/Lucity, live unverified); blocked for production by Docker/CI verification (T-023/T-034), real-VPS (T-021), external backup upload (T-025) and owner approvals (LICENSE, push, separate repo).
 

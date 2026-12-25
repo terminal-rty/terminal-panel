@@ -1,3 +1,11 @@
+# 0.1.0 release candidate — pushed, CI green — 2026-12-25
+
+- Pushed `feature/phase4-completion` to `terminal-rty/terminal-panel` and opened PR #1 (not merged).
+- GitHub Actions CI run `51759877196`: `Test and build check` and `Docker build, startup, health and persistence check` both passed.
+- Private backup synced to `terminal-rty/terminal-workspace-backup` (`main` at `78b4611`, 141 source-only files plus the CI workflow file).
+- `scripts/sync-private-backup.sh` now skips `.github/workflows/` because the fine-grained token has no `workflow` scope.
+- No source code or database schema change in this pass.
+
 # 0.1.0 release candidate — source archives, CI readiness, version alignment and owner guides — 2026-12-24 (local, unreleased)
 
 - Source-only archives built and verified in `exports/` (git-ignored, not committed): `terminal-panel-source.zip` (101 files) and `vps-hunter-source.zip` (32 files); archive SHA-256 values are in `exports/SHA256SUMS.txt`, each with `MANIFEST.sha256` inside, a `.manifest.txt` next to it and `SHA256SUMS.txt`. `scripts/build-source-archives.sh` rebuilds and verifies them and refuses secrets, databases, keys, logs, archives and dependencies. The external private backup repo is still incomplete until the owner uploads or pushes and verifies it.

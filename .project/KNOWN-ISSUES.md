@@ -2,16 +2,15 @@
 
 ## Open
 
-1. External private backup is incomplete. Local verified source-only archives exist in `exports/`
-   (`terminal-panel-source.zip`, `vps-hunter-source.zip`, manifests, `SHA256SUMS.txt`), but the remote
-   `terminal-rty/terminal-workspace-backup` branch `main` is still at the old snapshot (78/96 earlier
-   files verified). The connected GitHub tool cannot upload large/binary payloads; no git credentials
-   exist in this sandbox. Owner must upload the archives via GitHub web or run
-   `PUSH=1 bash scripts/sync-private-backup.sh` with GitHub credentials, then verify independently.
+1. Private backup is synced (`terminal-workspace-backup` `main` at `78b4611`, 141 source-only files +
+   workflow file), but the two source `.zip` archives in `exports/` are not uploaded there (they are
+   git-ignored build outputs; rebuild with `bash scripts/build-source-archives.sh`). The fine-grained
+   token has no `workflow` scope and cannot create pull requests; use the connected GitHub app for
+   workflow file changes and PR creation, or extend the token permissions.
 2. Real VPS behavior (Xray install/apply, SSH) is tested only with the local simulator/fake host.
    Not verified on a real server (T-021).
-3. Docker build and GitHub Actions have not run. Docker is not installed here; the workflow was
-   reviewed statically only (T-023, `docs/CI.md`).
+3. Docker and GitHub Actions are verified only through CI run `51759877196` (both jobs green). Docker
+   is still not installed in the local sandbox (T-023, `docs/CI.md`).
 4. Live provider hosting was not tested. `docs/HOSTING.md` and `docs/CLOUD-HOSTING.fa.md` are based on
    official docs (Railway/Render/Lucity, checked 2026-12-24); env detection has a passing unit test.
    Lucity identity is now verified (`lucity.cloud`); live support remains DOCUMENTED/PARTIALLY_SUPPORTED.
@@ -36,8 +35,7 @@
 - Free VPS Hunter version aligned to 1.4.0 without downgrade; independent versions documented.
 - Standalone panel package verified from the archive in a temp folder (install, tests, startup,
   first-run setup, graceful shutdown, permissions, restart persistence).
-- CI workflow now explicitly covers backend, Chromium, responsive, Docker build, non-root, compose
-  health, setup and restart persistence; still unverified until it runs.
+- CI workflow ran on GitHub (run `51759877196`): test job and Docker job both green.
 - Installation docs completed; installer vs documentation distinction stated clearly.
 - Lucity identity verified; Persian cloud hosting guide and acceptance matrix added; Android owner guide added.
 - Browser UI and responsive tests pass with Chromium; a previous issue of being unverified is closed.

@@ -119,9 +119,9 @@ Priority: P0 data loss, P1 essential, P2 install/usability, P3 improvements, P4 
 ## T-034 — Docker and CI readiness
 
 - Priority: P2
-- Status: IMPLEMENTED_UNVERIFIED (Docker unavailable; workflow not run)
+- Status: DONE (verified 2026-12-25: CI run `51759877196` green for test and docker jobs)
 - Completed: workflow now has explicit backend, Chromium browser and responsive steps and a Docker job (build, non-root check, compose start with test-only setup code, `/login.html` health, test owner setup, restart + persistence check, cleanup); `workflow_dispatch` added. Static review of Dockerfile/compose done. Owner trigger steps in `docs/CI.md`.
-- Remaining: run on Docker/GitHub Actions and record real results.
+- Remaining: none for CI; local sandbox still has no Docker.
 
 ## T-035 — Installation experience review
 

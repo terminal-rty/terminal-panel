@@ -26,9 +26,11 @@ cd "$ROOT"
 
 # Source-only allowlist: every tracked file minus local runtime/build/large media files.
 # .project/, docs/, tests, fonts and the logo ARE included. Secrets are never tracked.
+# .github/workflows/ is left out because the push token has no `workflow` scope;
+# that file is added to the backup repository separately through the GitHub app.
 LIST_FILE="$STAGE/.files"
 git ls-files -z \
-  | grep -zvE '^(\.wrangler/|downloads/|sites-dist/|screenshots/|panel/preview/|panel/screenshots/)' \
+  | grep -zvE '^(\.github/|\.wrangler/|downloads/|sites-dist/|screenshots/|panel/preview/|panel/screenshots/)' \
   | grep -zvE '\.(zip|mp4|srt)$' \
   | grep -zvE '^sites/site-id\.txt$' \
   > "$LIST_FILE" || true

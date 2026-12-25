@@ -1,6 +1,12 @@
 # CI — GitHub Actions
 
-Status: workflow file prepared, **UNVERIFIED**. It has not run on GitHub yet (nothing was pushed).
+Status: **VERIFIED** on 2026-12-25. Run `51759877196` on PR #1 (`feature/phase4-completion`) is green:
+both `Test and build check` and `Docker build, startup, health and persistence check` passed.
+https://github.com/terminal-rty/terminal-panel/actions/runs/51759877196
+
+The workflow runs on `pull_request` to `main`/`master`, on push to `main`/`master`/`dev/*`, and
+manually. The fine-grained token used for pushes has no `workflow` scope, so a push that changes this
+file is rejected; change it through the GitHub app or a token with `Workflows: Read and write`.
 
 Workflow: `.github/workflows/terminal-panel-ci.yml` (name: `TERMINAL panel CI`).
 
@@ -30,9 +36,9 @@ Job `docker`:
 The workflow uses only isolated test data, sets `permissions: contents: read`, never deploys
 and never uses real remote servers or secrets.
 
-## Minimum owner steps to trigger official CI
+## How CI was triggered (2026-12-25)
 
-Nothing below was done automatically. These steps need owner review and approval.
+The branch `feature/phase4-completion` was pushed, the workflow file was added with the GitHub app, and PR #1 was opened. The `pull_request` event started the run. For future runs:
 
 1. Review the changed files and commit on the local branch (already done locally).
 2. Approve and push the branch to GitHub (or open a pull request from it to `main`).

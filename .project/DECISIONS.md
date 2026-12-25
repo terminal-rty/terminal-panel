@@ -39,7 +39,7 @@ independent `vps-hunter` repo. Creating that repo needs owner approval.
 ## D-007 No deployment buttons or hosting claims without verification
 
 Provider compatibility is documented in `docs/HOSTING.md` with honest statuses.
-Nothing was deployed. Docker build is UNVERIFIED (Docker is not available).
+Nothing was deployed. Docker build was verified on GitHub Actions CI run `51759877196` (2026-12-25); the local sandbox still has no Docker.
 
 ## D-008 Browser QA runs with locally extracted Chromium libraries
 
@@ -86,8 +86,7 @@ volume facts. No account, purchase or deploy was made; live hosting is not VERIF
 
 `scripts/build-source-archives.sh` builds verified source-only zips with per-file SHA-256 manifests and
 refuses secrets, databases, keys, logs, archives and node_modules. `exports/` is in `.gitignore` so archives
-are never committed; the external private backup remains incomplete until the owner uploads/pushes and
-verifies. The VPS Hunter archive includes `free-vps-hunter-tutorial.mp4` because `scripts/build-sites.js`
+are never committed; the private backup source snapshot is pushed to `terminal-workspace-backup` (2026-12-25). The VPS Hunter archive includes `free-vps-hunter-tutorial.mp4` because `scripts/build-sites.js`
 requires it; `sites/site-id.txt` and `sites-dist/` are excluded.
 
 ## D-011 VPS Hunter changes stay source-side; no deploy

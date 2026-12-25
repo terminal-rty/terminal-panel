@@ -4,6 +4,20 @@ Environment: Node v24.22.1, Linux sandbox, 2026-12-24. Panel dependencies: `cd p
 Chromium: Playwright Chromium 161 (headless shell) with local system libraries extracted to `/tmp/syslibs`
 (`LD_LIBRARY_PATH`) and a local fontconfig in `/tmp/fonts.conf`. Docker: not available.
 
+## GitHub Actions CI (2026-12-25)
+
+- PR #1: https://github.com/terminal-rty/terminal-panel/pull/1 (branch `feature/phase4-completion`,
+  tip `4dddedf`).
+- Run `51759877196` (`TERMINAL panel CI`, event `pull_request`): **success**.
+  - Job `Test and build check`: success.
+  - Job `Docker build, startup, health and persistence check`: success (build, non-root uid, compose
+    start, `/login.html` 200, isolated setup, restart, `needsSetup:false`, `/data` mode 700,
+    `terminal.db` and `master.key` present, `down -v`).
+- Private backup: `PUSH=1 bash scripts/sync-private-backup.sh` pushed `b410952` (141 source-only files)
+  to `terminal-rty/terminal-workspace-backup`; the workflow file was added as `78b4611`.
+- Note: the push token has no `workflow` scope and cannot create pull requests; the workflow file and
+  PR #1 were created with the connected GitHub app.
+
 ## Final readiness pass (2026-12-24, local commits `59d8445`, `579ebf4`, `488a7af`)
 
 | Check | Result |
@@ -13,7 +27,7 @@ Chromium: Playwright Chromium 161 (headless shell) with local system libraries e
 | `node scripts/test-sites-worker.mjs` | ALL PASSED. |
 | Version consistency check | CONSISTENT: root package/lock `1.4.0`; `VERSION`, panel package/lock `0.1.0`. |
 | `node --check app.js scripts/test-terminal-ui.cjs` and panel files | passed. |
-| Static Docker/CI review | `docker` command unavailable. Dockerfile COPY sources exist and match the archive layout; workflow YAML reviewed statically (no YAML parser in sandbox); **Docker build and GitHub Actions remain UNVERIFIED**. |
+| Static Docker/CI review | `docker` command unavailable. Dockerfile COPY sources exist and match the archive layout; workflow YAML reviewed statically (no YAML parser in sandbox); **Docker build and GitHub Actions were UNVERIFIED in this local pass** (verified later by CI run `51759877196`, see above). |
 
 Not run in this pass: Docker build/compose, GitHub Actions, live cloud hosting, real VPS, VPS Hunter browser UI (unchanged since 12/12 pass in commit `214b297`), live Tavily search.
 

@@ -44,5 +44,8 @@ built-in `fetch` because the image has no curl or wget.
 
 ## Verification status
 
-The authoring environment had no Docker. Build and runtime checks are **unverified**.
-Run `docker build -t terminal-panel .` and open `/login.html` before you rely on it.
+Verified on GitHub-hosted CI (run `51759877196`, 2026-12-25): image build, non-root runtime user,
+`docker compose up -d --build` with test-only data, `GET /login.html` = 200, isolated owner setup,
+`docker compose restart`, health after restart, `needsSetup:false`, `/data` mode 700,
+`/data/terminal.db` and `/data/master.key` present, then `docker compose down -v`.
+The local authoring sandbox has no Docker, so local Docker commands were not run.

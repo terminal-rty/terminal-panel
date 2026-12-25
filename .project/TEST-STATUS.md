@@ -1,10 +1,17 @@
-# TEST-STATUS (2026-12-24, final readiness pass)
+# TEST-STATUS (2026-12-25, CI green on GitHub; local pass from 2026-12-24 below)
 
 Environment: Node v24.22.1, Linux sandbox. Panel dependencies installed from lockfile. Chromium:
 Playwright Chromium 161 headless shell with local libraries in `/tmp/syslibs` (`LD_LIBRARY_PATH`)
 and `/tmp/fonts.conf` (not part of the repo). Docker: **not available**.
 
-## Commands run in this pass
+## 2026-12-25 — GitHub Actions (official CI)
+
+| Check | Result |
+| --- | --- |
+| `TERMINAL panel CI` run `51759877196` on PR #1 (`feature/phase4-completion`) | **SUCCESS**: job `Test and build check` success; job `Docker build, startup, health and persistence check` success |
+| Private backup sync (`PUSH=1 bash scripts/sync-private-backup.sh`) | Pushed `b410952` (141 files) + workflow file `78b4611` to `terminal-workspace-backup` |
+
+## Commands run in the 2026-12-24 local pass
 
 | Command | Result |
 | --- | --- |
@@ -29,11 +36,11 @@ Inside the isolated package `npm test` included:
 
 ## Not run / unverified
 
-- Docker build (`docker build -t terminal-panel .`), compose startup, health/restart/persistence job.
-- GitHub Actions workflow (no push; `docs/CI.md` has owner steps).
+- Docker build and compose are verified on GitHub-hosted CI only, not in the local sandbox (no Docker).
+- First CI run on GitHub: green (2026-12-25); docs-only pushes re-run the workflow.
 - Real VPS Xray install/apply and SSH (T-021).
 - Live provider hosting (Railway/Render/Lucity); only env detection unit-tested.
-- Private backup repository upload/push (T-025); local archives exist but external copy not verified.
+- Private backup archives (`.zip` files) are not uploaded to the backup repo; source files are.
 - VPS Hunter live Tavily search and provider offers; `sites-dist/` not rebuilt after gate fix.
 
 ## How to reproduce browser tests without system packages
