@@ -125,14 +125,14 @@ export class TerminalCore {
   rawInboundRow(inboundId) {
     return this.db
       .prepare(
-        `SELECT i.*, s.name AS server_name, s.host AS server_host
+        `SELECT i.*, s.name AS server_name, s.host AS server_host, s.public_port AS server_public_port
          FROM inbounds i JOIN servers s ON s.id = i.server_id WHERE i.id = ?`
       )
       .get(String(inboundId || ""));
   }
 
   /** Build the client link from the stored config. Returns null when unsupported. */
-  linkFromRow(row, serverHost, serverName) {
+  linkFromRow(row, serverHost, serverName, publicPort = null) {
     let config;
     try {
       config = this.decryptInboundConfig(row);
@@ -158,7 +158,7 @@ export class TerminalCore {
     if (!sni || !shortId || !serverHost) return null;
     return buildVlessLink({
       host: serverHost,
-      port: inbound.port || row.listen_port,
+      port: publicPort || inbound.port || row.listen_port,
       uuid: client.id,
       publicKey,
       shortId,
@@ -180,14 +180,14 @@ export class TerminalCore {
       tag: row.tag,
       listenPort: row.listen_port,
       enabled: Boolean(row.enabled),
-      link: this.linkFromRow(row, row.server_host, row.server_name),
+      link: this.linkFromRow(row, row.server_host, row.server_name, row.server_public_port),
       createdAt: row.created_at,
       updatedAt: row.updated_at,
     };
   }
 
   inboundRows(serverId = null) {
-    const base = `SELECT i.*, s.name AS server_name, s.host AS server_host
+    const base = `SELECT i.*, s.name AS server_name, s.host AS server_host, s.public_port AS server_public_port
                   FROM inbounds i JOIN servers s ON s.id = i.server_id`;
     if (serverId) {
       return this.db.prepare(`${base} WHERE i.server_id = ? ORDER BY i.created_at ASC`).all(String(serverId));
@@ -207,7 +207,7 @@ export class TerminalCore {
   getInboundByServerTag(serverId, tag) {
     const row = this.db
       .prepare(
-        `SELECT i.*, s.name AS server_name, s.host AS server_host
+        `SELECT i.*, s.name AS server_name, s.host AS server_host, s.public_port AS server_public_port
          FROM inbounds i JOIN servers s ON s.id = i.server_id WHERE i.server_id = ? AND i.tag = ?`
       )
       .get(String(serverId), String(tag));

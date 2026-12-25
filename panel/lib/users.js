@@ -67,7 +67,7 @@ export class UserService {
   _rowsSql() {
     return `SELECT u.*, i.server_id, i.tag AS inbound_tag, i.protocol, i.listen_port,
                    i.enabled AS inbound_enabled, i.mode_origin,
-                   s.name AS server_name, s.host AS server_host
+                   s.name AS server_name, s.host AS server_host, s.public_port AS server_public_port
             FROM vpn_users u
             JOIN inbounds i ON i.id = u.inbound_id
             JOIN servers s ON s.id = i.server_id`;
@@ -100,7 +100,7 @@ export class UserService {
       if (!sni || !shortId || !inboundRow.server_host) return null;
       return buildVlessLink({
         host: inboundRow.server_host,
-        port: inbound.port || inboundRow.listen_port,
+        port: inboundRow.server_public_port || inbound.port || inboundRow.listen_port,
         uuid: row.uuid,
         publicKey,
         shortId,

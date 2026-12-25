@@ -467,11 +467,18 @@
               <input id="serverName" type="text" maxlength="80" required aria-required="true" placeholder="مثلاً سرور فرانکفورت" aria-describedby="serverMessage" />
             </label>
             <div id="localFields" hidden>
-              <label class="field" for="localHost">
-                <span class="field-label">دامنه یا IP عمومی (اختیاری)</span>
-                <input id="localHost" class="input-mono" type="text" dir="ltr" maxlength="253" autocapitalize="none" spellcheck="false" placeholder="panel.up.railway.app" aria-describedby="serverMessage" />
-              </label>
+              <div class="field-row">
+                <label class="field" for="localHost">
+                  <span class="field-label">دامنه یا IP عمومی (اختیاری)</span>
+                  <input id="localHost" class="input-mono" type="text" dir="ltr" maxlength="253" autocapitalize="none" spellcheck="false" placeholder="panel.up.railway.app" aria-describedby="serverMessage" />
+                </label>
+                <label class="field narrow" for="localPort">
+                  <span class="field-label">پورت عمومی (اختیاری)</span>
+                  <input id="localPort" class="input-mono" type="number" dir="ltr" inputmode="numeric" min="1" max="65535" placeholder="32727" aria-describedby="serverMessage" />
+                </label>
+              </div>
               <p class="form-note">میزبان محلی بدون SSH و systemd مدیریت می‌شود و Xray در همین سرویس اجرا می‌شود. اگر آدرس عمومی خالی باشد، دامنه پنل یا 127.0.0.1 استفاده می‌شود.</p>
+              <p class="form-note">اگر TCP Proxy پلتفرم پورت بیرونی متفاوتی از پورت داخلی Xray می‌دهد، آن را در پورت عمومی وارد کن.</p>
             </div>
             <div id="sshFields">
               <div class="field-row">
