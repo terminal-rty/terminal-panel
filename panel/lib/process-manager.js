@@ -148,6 +148,38 @@ export class ProcessManager {
     return serverIds.map((id) => this.reattach(id));
   }
 
+  /**
+   * Adopt running local Xray processes and restart configured nodes whose
+   * process disappeared with a previous container (for example on redeploy).
+   * Servers without a persisted config or installed binary are left alone.
+   */
+  async reconcileOrStart(serverIds = []) {
+    const results = [];
+    for (const serverId of serverIds) {
+      const id = this.assertServerId(serverId);
+      const current = this.reattach(id);
+      if (
+        current.running ||
+        this.closing ||
+        !this.config.localXrayEnabled ||
+        !fs.existsSync(this.binPath) ||
+        !fs.existsSync(this.configPath(id))
+      ) {
+        results.push(current);
+        continue;
+      }
+      try {
+        results.push(await this.start(id));
+      } catch (err) {
+        results.push({
+          ...current,
+          error: err && err.code ? err.code : "xray_service_failed",
+        });
+      }
+    }
+    return results;
+  }
+
   cancelRestart(serverId) {
     const entry = this.restartTimers.get(serverId);
     if (!entry) return;

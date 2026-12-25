@@ -227,6 +227,31 @@ test("ProcessManager reattaches after panel restart and removes stale PID files 
   third.close();
 });
 
+test("ProcessManager restarts configured servers on startup and adopts live ones", async (t) => {
+  const config = makeBaseConfig(t);
+  installFakeBinary(config);
+  const runtime = createFakeRuntime();
+  const first = new ProcessManager(config, runtime);
+  prepareConfigFile(first, "live-1");
+  prepareConfigFile(first, "stopped-1");
+  const live = await first.start("live-1");
+  first.close();
+
+  const second = new ProcessManager(config, runtime);
+  t.after(async () => {
+    await second.stopAll(["live-1", "stopped-1"]);
+    second.close();
+  });
+  const results = await second.reconcileOrStart(["live-1", "stopped-1", "unconfigured-1"]);
+  assert.equal(results[0].running, true);
+  assert.equal(results[0].pid, live.pid);
+  assert.equal(results[1].running, true);
+  assert.notEqual(results[1].pid, live.pid);
+  assert.equal(results[2].running, false);
+  assert.equal(runtime.spawns.length, 2);
+  assert.equal(second.status("stopped-1").running, true);
+});
+
 test("ProcessManager validates ids and reports missing binary, config and disabled mode", async (t) => {
   const config = makeBaseConfig(t);
   const runtime = createFakeRuntime();

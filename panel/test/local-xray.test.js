@@ -304,6 +304,25 @@ test("local AUTO setup installs, applies, starts Xray, collects stats and surviv
   const stopped = await pm2.stop(server.id);
   assert.equal(stopped.running, false);
   await panel.stop();
+
+  // A fresh panel/container starts the persisted local node even when no
+  // previous Xray process survived (for example after a PaaS redeploy).
+  panel = await createPanel(dataDir, env);
+  panels.push(panel);
+  await panel.localXrayReady;
+  ({ cookie } = await panel.login());
+  const pm3 = panel.app.services.processManager;
+  const restored = pm3.status(server.id);
+  assert.equal(restored.running, true);
+  assert.notEqual(restored.pid, finalState.pid);
+  res = await panel.request("/api/meta", { cookie });
+  meta = await res.json();
+  assert.equal(meta.localXray.processes[0].running, true);
+  assert.equal(meta.localXray.processes[0].pid, restored.pid);
+  const restoredConfig = JSON.parse(fs.readFileSync(pm3.configPath(server.id), "utf8"));
+  assert.deepEqual(restoredConfig.inbounds.map((i) => i.port).sort((a, b) => a - b), [24443, 24451]);
+  assert.equal((await pm3.stop(server.id)).running, false);
+  await panel.stop();
 });
 
 test("local server is rejected safely when TERMINAL_LOCAL_XRAY is disabled", async (t) => {
