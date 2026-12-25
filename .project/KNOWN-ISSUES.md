@@ -9,9 +9,10 @@
    workflow file changes and PR creation, or extend the token permissions.
 2. Real VPS behavior (Xray install/apply, SSH) is tested only with the local simulator/fake host.
    Not verified on a real server (T-021).
-2a. Local Xray host feature is merged (PRs #2/#3/#4), CI green, and live-verified on Railway
-    (panel HTTPS, `/data` volume, TCP Proxy, VLESS + REALITY traffic, quota stats). Local browser
-    tests still cannot run in the authoring sandbox without Chromium, but pass in GitHub CI.
+2a. Local Xray host feature is merged (PRs #2/#3/#4, plus docs #5 and auto-restart fix #6), CI green,
+    and live-verified on Railway (panel HTTPS, `/data` volume, TCP Proxy, VLESS + REALITY traffic,
+    quota stats, and automatic Xray restart after container replacement). Local browser tests still
+    cannot run in the authoring sandbox without Chromium, but pass in GitHub CI.
     Live Lucity/Render/Fly.io behavior remains unverified. Railway may inject `PORT` equal to the
     TCP Proxy target port; set `PORT=8080` explicitly for the panel HTTP domain (documented in
     `docs/HOSTING.md` and `docs/CLOUD-HOSTING.fa.md`).
@@ -41,9 +42,12 @@
 
 ## Closed this pass
 
-- Local Xray host feature (T-039): merged via PRs #2/#3/#4, CI green (test/browser + Docker), live
+- Local Xray host feature (T-039): merged via PRs #2-#6, CI green (test/browser + Docker), live
   Railway verified including TCP Proxy public-port override (`servers.public_port`, migration v5),
-  `.json` validation temp config, and Railway `PORT`/`TERMINAL_LOCAL_XRAY_PORT` separation docs.
+  `.json` validation temp config, Railway `PORT`/`TERMINAL_LOCAL_XRAY_PORT` separation docs, and
+  automatic startup restart of configured local Xray nodes after container replacement.
+- Dashboard user-stats race exposed by main CI run `51803799620` fixed in PR #7 (`e2a4930`):
+  `/api/dashboard` completion now re-renders user stats that `/api/users` may have loaded first.
 - Source-only archives now exist with per-file SHA-256 manifests and integrity verification.
 - Free VPS Hunter version aligned to 1.4.0 without downgrade; independent versions documented.
 - Standalone panel package verified from the archive in a temp folder (install, tests, startup,

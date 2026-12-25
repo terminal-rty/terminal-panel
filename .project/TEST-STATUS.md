@@ -7,24 +7,29 @@ and `/tmp/fonts.conf` (not part of the repo). Docker: **not available**.
 ## 2026-12-25 — Local Xray host feature (merged; CI green; live Railway verified)
 
 Environment: Node v22.13.1 (`/opt/node/bin`), Linux sandbox, no Docker, no Chromium locally.
-Branch `feature/local-xray-host` merged to `main` via PRs #2 (`3e60cbe`), #3 (`08e534d`), #4 (`faaecfc`).
+Branch `feature/local-xray-host` merged to `main` via PRs #2 (`3e60cbe`), #3 (`08e534d`), #4 (`faaecfc`);
+docs PR #5 (`8da4f39`) and startup auto-restart fix PR #6 (`6ccd1b7`) followed.
 
 | Check | Result |
 | --- | --- |
 | `NODE_ENV=test node --test test/audit-backup.test.js test/backup.test.js test/local-runner.test.js test/local-xray.test.js test/panel.test.js test/persistence-upgrade.test.js test/process-manager.test.js test/pro.test.js test/setup.test.js test/ssh.test.js test/storage.test.js test/users.test.js test/xray.test.js` | **PASSED**: 48 tests, 48 passed, 0 failed |
-| `cd panel && npm test` | **PASSED with skips**: 50 tests, 48 passed, 2 skipped (`ui.test.js`, `responsive.test.js` skipped locally because Chromium is not installed), 0 failed; same command in CI passed with Chromium |
+| `cd panel && npm test` (PR #6 final) | **PASSED with skips**: 51 tests, 49 passed, 2 skipped (`ui.test.js`, `responsive.test.js` skipped locally because Chromium is not installed), 0 failed; same command in CI passed with Chromium |
 | PR #4 targeted tests (`local-xray.test.js`, `local-runner.test.js`) | **PASSED**: 8 tests, 8 passed, 0 failed |
+| PR #6 targeted tests (`process-manager.test.js`, `local-xray.test.js`) | **PASSED**: 8 tests, 8 passed, 0 failed |
 | `node --check` for `panel/lib/*.js`, `panel/server.js`, `panel/public/*.js`; `bash -n panel/lib/scripts/xray-*-local.sh` | PASSED |
 | `npx playwright install chromium` (local) | **FAILED**: Chrome download server closed connection (network sandbox); browser tests passed in CI instead |
-| GitHub Actions CI on PR #2 (`51796279421`), PR #3 (`51799055919`), PR #4 (`51800539352`) | **SUCCESS** each: `Test and build check` (backend + Chromium UI/responsive) and `Docker build, startup, health and persistence check` both passed |
+| GitHub Actions CI on PR #2 (`51796279421`), PR #3 (`51799055919`), PR #4 (`51800539352`), PR #5 (`51802287271`), PR #6 (`51803375909`), PR #7 (`51804173194`) | **SUCCESS** each: `Test and build check` (backend + Chromium UI/responsive) and `Docker build, startup, health and persistence check` both passed |
+| Main CI run `51803799620` after PR #6 | **FAILED** in Chromium UI test (`#userStatsBody .bar-stack` timeout): `/api/users` completed before `/api/dashboard`, leaving user stats on skeleton; fixed in PR #7 (`e2a4930`) and UI tests passed on rerun |
 | Live Railway deployment (`faaecfc`) + TCP Proxy | **VERIFIED 2026-12-25**: panel HTTPS 200, `/data` volume, local Xray v26.11.9 running, VLESS + REALITY end-to-end HTTP 204 through public proxy, quota stats recorded |
+| Live Railway redeploy (`6ccd1b7`) auto-restart | **VERIFIED 2026-12-25**: container replacement dropped the old Xray process; panel startup automatically restarted it from persisted config (PID 16), VLESS + REALITY HTTP 204 confirmed |
 | Live Lucity / Render / Fly.io deployment | **Not run** (not tested live) |
 
 Local Xray tests cover: migration v3->v5 (`transport`, `public_port`), local server creation without
 SSH credentials, `transport`/`publicPort` in list/get and validation, public-port link generation,
 LocalRunner allowlist/timeouts/locking, ProcessManager PID/log/detached spawn/backoff/reattach/stale
-PID cleanup/minimal child env, fake-Xray AUTO install/apply/process/stats, PRO apply restart, panel
-restart adoption, disabled mode, script builders without systemd, `.json` temp config validation.
+PID cleanup/minimal child env, startup restart when no process survived (container replacement),
+fake-Xray AUTO install/apply/process/stats, PRO apply restart, panel restart adoption, disabled mode,
+script builders without systemd, `.json` temp config validation.
 
 Live Railway verification detail (no credentials/domains recorded): Docker deploy SUCCESS; panel
 domain 200 and `/api/setup/status`; env `PORT=8080`, `TERMINAL_LOCAL_XRAY=1`,
@@ -32,7 +37,8 @@ domain 200 and `/api/setup/status`; env `PORT=8080`, `TERMINAL_LOCAL_XRAY=1`,
 created with public proxy host/port; AUTO setup installed Xray v26.11.9; detached process running
 (confirmed via `/api/meta`); real xray client through public TCP proxy fetched `generate_204` -> 204;
 temporary quota user in PRO mode received stats (`usedBytes > 0`), then deleted, config re-applied,
-mode restored to `auto`.
+mode restored to `auto`. After deploy of `6ccd1b7`, panel startup restarted Xray automatically from
+persisted config (PID 16), and VLESS + REALITY through the public proxy again returned HTTP 204.
 
 ## 2026-12-25 — GitHub Actions (official CI)
 
