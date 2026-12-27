@@ -189,3 +189,54 @@ stack for Oracle Cloud Resource Manager using the Always Free AMD Micro shape, r
   live Let's Encrypt IP certificate issuance/renewal, and no live Oracle VLESS traffic. The stack's
   cloud-init downloads `install.sh` from `main`, which currently returns 404 until the branch is
   pushed/merged. No push, deployment, or production/Railway change was made.
+
+## D-020 No-card provider docs: Selfhost.dev primary, Natbox/Weeny trials; Oracle excluded from no-card list (2026-12-27)
+
+User asked for free providers without a credit card that give credit like Railway and to reject
+card-required options such as Oracle Cloud. Official docs, pricing pages, APIs and terms were
+reviewed on 2026-12-27; no account, payment, or live deployment was created for any provider.
+
+- **Selfhost.dev** is the primary no-card recommendation and closest match to Railway: $5 welcome
+  credit at signup without a card (once per person, may expire, 18+), GitHub `Dockerfile` build from
+  root `Dockerfile`, container port `4100`, generated HTTPS platform URL or custom domain, and
+  public raw TCP ports (e.g. `24443` host→container; reserved ports `22, 80, 443, 6001, 6002, 8000,
+  8080, 8081`). Smallest EU 2 GB `cpx11` was $0.0192/hr ≈ $0.46/day (~10–11 days); EU `cax11` was
+  $0.0224/hr (~$0.54/day); US/Singapore cost more. Project server bills hourly while it exists even
+  if apps are paused; delete the whole project to stop billing; promo-only accounts are deleted at
+  zero balance; servers above $0.08/hr refused for never-paid orgs; terms prohibit crypto mining,
+  multiple promotional-credit accounts and abuse, with no VPN/proxy ban found. **Limitation:**
+  single-container GitHub deploys have no persistent-volume setting in console/API (`update_deployment_build_config`
+  supports only build/env/port fields), so `/data` (SQLite DB, master key, users, Xray binary/config,
+  backups) is lost on container recreate/redeploy. Compose build pack supports named volumes and
+  pre-built images only, rejects `build:` contexts, and the repo publishes no public image. Status:
+  `PARTIALLY_SUPPORTED` / documented, not live-tested.
+- **Natbox.io** is a secondary no-card one-month trial root VPS (limited slots via Telegram drop
+  code, non-disposable email, one per new customer): 256 MB RAM / 0.5 shared core / 3 GB SSD / 100 GB
+  monthly in+out (10 Mbit/s above), 5 forwarded IPv4 ports + IPv6 `/80`, EU, root SSH, no Docker on
+  trial; first forwarded port maps internal SSH 22 and others keep the same port number inside;
+  own-domain HTTPS via Domains tab (A+TXT, up to 2 domains, Caddy works on shared 80/443); private
+  personal VPN allowed, public/open VPN/proxy and mining banned; not renewed, suspended 2 days after
+  month end and deleted 14 days later per terms. Status: `DOCUMENTED`, no trial claimed or live run.
+- **Weeny Cloud** is a third no-card option for short trials: 7-day full-size trial (4 GB per
+  pricing page; stays awake, direct TCP/UDP ports allowed) then free forever 1 vCPU / 1 GB / 10 GiB
+  persistent disk / 50 GB outbound per month, root SSH and HTTPS; free tier sleeps after 30 quiet
+  minutes and closes direct TCP/UDP ports, allowing only authenticated personal proxy over app
+  HTTPS/WebSocket. AUP allows authenticated personal VPN/proxy on trial and paid plans (also
+  friends), bans open proxies/mining. Xray VLESS/REALITY not configured in their recipe and panel
+  setup not live-tested. Status: `DOCUMENTED`.
+- **KmerHosting Free VPS** (1 vCPU / 256 MB / 3 GB disk+traffic monthly, France, approval/waitlist)
+  is no-card free but exposes only one shared IPv4 TCP port (SSH) plus same UDP; web/HTTPS needs
+  own domain, no direct TCP/REALITY, must be used every 30 days or stopped/deleted at 60. Not
+  recommended for built-in Local Node; documented as limited.
+- **Oracle Cloud Always Free** stays in the repo but requires card verification at signup and is
+  explicitly NOT a no-card option. Other ruled-out providers: card requirement, ephemeral storage,
+  sleepers, tiny caps, no public TCP, or VPN/proxy bans (ClawCloud Run shut down, Suga, PikaPods,
+  Light Cloud, Square Cloud, Simafri, Render Free, Koyeb, Back4App, Zeabur, Fly.io without card,
+  SnapDeploy, EthioDeploy, Daki Wiki, Zoho Catalyst AppSail, Northflank Sandbox, Qoddi, Sevalla,
+  Adaptable, static hosts, Zerops, Clever Cloud, Hostless, Lucity, Cloady, Waifly, Blitz.cloud,
+  Altare, DeployVera, Serv00, alwaysdata). MS HOST/CreateOS/ReadyServer/vpsfree.io remain
+  unverified leads and are not documented as usable.
+- Docs updated (EN + FA) with exact steps, prices, expiry/deletion, data-loss, TCP-port and AUP
+  caveats, plus `docs/HOSTING.md`, `docs/CLOUD-HOSTING.fa.md`, `README.md`, `README.fa.md`,
+  `docs/INSTALLATION.md`, `docs/ACCEPTANCE-MATRIX.md`, and project records. Documentation-only:
+  `git diff --check` passes; no provider account, payment, deployment, or push was performed.

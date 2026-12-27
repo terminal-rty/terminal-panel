@@ -55,7 +55,33 @@ curl -fsSL https://raw.githubusercontent.com/terminal-rty/terminal-panel/main/in
 بسته می‌شود؛ پس حساب مدیر را بلافاصله بعد از دیپلوی بساز. در پلن رایگان Railway سرویس در بی‌کاری
 می‌خوابد و محدودیت اعتبار مصرف و حجم ولوم وجود دارد. جزئیات بیشتر در [راهنمای میزبانی فارسی](docs/CLOUD-HOSTING.fa.md) و [سازگاری میزبانی](docs/HOSTING.md).
 
+## اعتبار رایگان بدون کارت: Selfhost.dev
+
+[Selfhost.dev](https://console.selfhost.dev/) موقع ثبت‌نام **۵ دلار اعتبار خوش‌آمدگویی بدون کارت بانکی** می‌دهد. یک پروژه با کوچک‌ترین سرور ۲ گیگی در منطقه اروپا بساز (مثلاً `cpx11` با ۲ هسته، ۲ گیگ رم و ۴۰ گیگ دیسک، حدود ۰٫۰۱۹۲ دلار در ساعت ≈ ۰٫۴۶ دلار در روز؛ یعنی ۵ دلار حدود **۱۰ تا ۱۱ روز** دوام می‌آورد؛ قیمت و موجودی کنسول ملاک است). سپس یک اپ **GitHub repository** برای همین مخزن و شاخه `main` اضافه کن با این تنظیمات: Build pack روی `Dockerfile`، مسیر Dockerfile برابر `Dockerfile`، پورت کانتینر `4100` و این متغیرها **قبل از اولین دیپلوی**:
+
+```
+PORT=4100
+TERMINAL_SECURE_COOKIES=1
+TERMINAL_LOCAL_XRAY=1
+TERMINAL_LOCAL_XRAY_PORT=24443
+TERMINAL_LOCAL_XRAY_AUTO=1
+TERMINAL_LOCAL_PUBLIC_HOST=<IP عمومی سرور پروژه>
+TERMINAL_LOCAL_PUBLIC_PORT=24443
+TERMINAL_SETUP_MODE=open
+```
+
+یک **پورت TCP عمومی** اضافه کن: پورت میزبان `24443` → پورت کانتینر `24443`، پروتکل TCP. Deploy کن، آدرس HTTPS پلتفرم را در `/login.html` باز کن و اگر حالت open است فوراً حساب مدیر را بساز. صبر کن تا **Local Node** و AUTO آماده شوند، بعد از **کاربران** لینک VLESS یا QR را کپی کن. دامنه اختصاصی اختیاری است: در **Settings → Networking** با رکورد TXT و CNAME/A که نشان می‌دهد اضافه کن.
+
+**مهم:** استقرار تک‌کانتینری GitHub در Selfhost.dev **دیسک دائمی ندارد**؛ مسیر `/data` (دیتابیس SQLite، کلید اصلی، کاربران، باینری/کانفیگ Xray و بکاپ‌ها) با ساخت دوباره یا هر دیپلوی مجدد و تغییر متغیر/build پاک می‌شود. مسیر Compose با ولوم نام‌دار به ایمیج عمومی از پیش ساخته‌شده نیاز دارد و این مخزن هنوز ایمیج عمومی منتشر نکرده است. پس Selfhost.dev را حدود ۱۰ روز استفاده موقت/تستی بدان، نه ذخیره دائمی. پروژه تا وقتی وجود دارد ساعتی حساب می‌شود (حتی اگر برنامه متوقف باشد)؛ برای قطع هزینه کل پروژه را حذف کن. حساب‌هایی که فقط اعتبار هدیه دارند در موجودی صفر حذف می‌شوند؛ اعتبار یک‌بار به هر شخص داده می‌شود و ممکن است منقضی شود؛ سن ۱۸+ و منع چند حساب/استخراج ارز. این مسیر هنوز زنده تست نشده است. مراحل و هشدارهای کامل: [docs/HOSTING.md](docs/HOSTING.md) و [docs/CLOUD-HOSTING.fa.md](docs/CLOUD-HOSTING.fa.md).
+
+## تست‌های رایگان دیگر بدون کارت: Natbox.io و Weeny Cloud
+
+- **Natbox.io** — تست یک‌ماهه VPS رایگان بدون کارت (ظرفیت محدود با کد در [تلگرام](https://t.me/s/natboxio)): ۲۵۶ مگ رم، ۰٫۵ هسته اشتراکی، ۳ گیگ SSD، ۱۰۰ گیگ ترافیک ماهانه، ۵ پورت IPv4 فورواردشده (اولین پورت به SSH داخلی ۲۲ وصل است؛ بقیه با همان شماره داخل سرور می‌مانند)، IPv6 `/80` و root/SSH در اروپا. دامنه‌ات را در تب Domains با A + TXT اضافه کن و با Caddy پشت HTTPS ببر، بعد `install.sh --mode systemd` را با یکی از پورت‌های اضافه به‌عنوان `--xray-port` اجرا کن. در تست Docker نیست؛ VPN شخصی خصوصی مجاز است ولی VPN/پروکسی عمومی یا باز ممنوع است. تمدید خودکار ندارد: ۲ روز بعد از پایان ماه متوقف و ۱۴ روز بعد حذف می‌شود. ۲۵۶ مگ رم خیلی کم است؛ فقط برای تست سبک. زنده تست نشده؛ دستورهای کامل در [docs/HOSTING.md](docs/HOSTING.md) و [docs/CLOUD-HOSTING.fa.md](docs/CLOUD-HOSTING.fa.md).
+- **Weeny Cloud** — بدون کارت: ۷ روز تست کامل (رم ۴ گیگ) و بعد رایگان همیشگی ۱ هسته / ۱ گیگ رم / ۱۰ گیگ دیسک دائمی / ۵۰ گیگ خروجی ماهانه با root و SSH و آدرس HTTPS. در تست سرور بیدار می‌ماند و پورت مستقیم TCP/UDP قابل بازکردن است؛ در پلن رایگان بعد از ۳۰ دقیقه بی‌کاری می‌خوابد و پورت مستقیم TCP بسته می‌شود (فقط پروکسی احراز‌هویت‌شده از طریق HTTPS/WebSocket اپ مجاز است). AUP در تست و پلن پولی VPN/پروکسی شخصی احراز‌هویت‌شده را مجاز می‌داند. پلن رایگان برای Local Node همیشه‌روشن مناسب نیست و این سرویس هم با این پنل زنده تست نشده است؛ مستندات خودشان: <https://weeny.cloud/recipes/xray>.
+
 ## گزینه رایگان و ۲۴ساعته: Oracle Cloud Always Free
+
+**توجه: Oracle برای ثبت‌نام تأیید کارت بانکی می‌خواهد و جزو گزینه‌های بدون کارت نیست؛ اگر کارت نداری از Selfhost.dev یا Natbox.io بالا استفاده کن.**
 
 [![Deploy to Oracle Cloud](https://oci-resourcemanager-plugin.plugins.oci.oraclecloud.com/latest/deploy-to-oracle-cloud.svg)](https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=https%3A%2F%2Fgithub.com%2Fterminal-rty%2Fterminal-panel%2Farchive%2Frefs%2Fheads%2Fmain.zip)
 
@@ -87,7 +113,7 @@ Oracle می‌تواند ماشین‌های Always Free را اگر ۷ روز �
 - راه‌اندازی اولیه امن با کد یک‌بارمصرف و رمز دلخواه مالک؛ حالت راه‌اندازی باز اختیاری برای دیپلوی
   تازه یک‌کلیکی. بدون حساب پیش‌فرض admin/admin.
 - مدیریت سرورها، تست اتصال SSH، نصب خودکار Xray و اینباندهای VLESS + REALITY در حالت AUTO و PRO.
-- گره محلی Xray روی خود هاست پنل (استک Oracle Cloud، قالب یک‌کلیکی Railway، `install.sh` یا Docker) بدون SSH و systemd.
+- گره محلی Xray روی خود هاست پنل (استک Oracle Cloud، قالب یک‌کلیکی Railway، Selfhost.dev، VPS تست بدون کارت یا `install.sh`/Docker) بدون SSH و systemd.
 - کاربران VPN با حجم، انقضا، لینک اشتراک و QR؛ اعمال محدودیت‌ها روی هسته Xray.
 - لاگ فعالیت با صفحه‌بندی، فیلتر دسته‌بندی و بازه تاریخ.
 - مدیریت بکاپ: ساخت بکاپ سالم SQLite، بررسی سلامت و راهنمای بازگردانی محلی.
@@ -128,7 +154,7 @@ cd panel && npm test
 
 ## نسخه و نصب
 
-نسخه TERMINAL Panel برابر `0.1.0` است (`VERSION` و `panel/package.json`). Free VPS Hunter در ریشه پروژه محصول جداست و نسخه مستقل `1.4.0` دارد. برای VPS از دستور `install.sh` بالا استفاده کن؛ روش‌های محلی Node/Docker، استک Oracle Cloud و مسیر ابری یک‌کلیکی Railway جایگزین‌های آن هستند.
+نسخه TERMINAL Panel برابر `0.1.0` است (`VERSION` و `panel/package.json`). Free VPS Hunter در ریشه پروژه محصول جداست و نسخه مستقل `1.4.0` دارد. برای VPS از دستور `install.sh` بالا استفاده کن؛ روش‌های محلی Node/Docker، استک Oracle Cloud، مسیر ابری یک‌کلیکی Railway، Selfhost.dev و تست‌های بدون کارت Natbox.io/Weeny Cloud جایگزین‌های آن هستند.
 
 ## محدودیت‌ها
 
@@ -139,6 +165,7 @@ cd panel && npm test
 - ساخت ایمیج و اجرای داکر در GitHub Actions CI و یک دیپلوی Railway تأیید شده‌اند؛ Docker روی سیستم
   محلی محیط توسعه نصب نیست.
 - Render و Lucity و Fly.io فقط مستند شده‌اند و روی سرویس واقعی تست نشده‌اند.
+- Selfhost.dev، Natbox.io و Weeny Cloud فقط از روی مستندات و قوانین رسمی بررسی شده‌اند؛ هیچ حساب یا دیپلوی زنده‌ای برای آن‌ها ساخته نشد. استقرار تک‌کانتینری Selfhost.dev دیسک دائمی `/data` ندارد و با ساخت دوباره/دیپلوی مجدد داده پاک می‌شود.
 - بازگردانی بکاپ از داخل وب انجام نمی‌شود؛ اسکریپت `panel/scripts/restore.mjs` با پنل متوقف‌شده استفاده می‌شود.
 
 ## مجوز

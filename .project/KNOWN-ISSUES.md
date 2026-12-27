@@ -47,6 +47,22 @@
    home region only, card verification, single AD for AMD Micro, possible out-of-capacity errors,
    ephemeral public IPv4, and possible reclamation after 7 days idle (95th-percentile CPU/network
    <20%). Do not claim Oracle is live-tested before an actual run.
+5b. No-card providers added from official docs/API/terms on 2026-12-27 were NOT tested live and no
+   account/payment/deployment was created: Selfhost.dev (`PARTIALLY_SUPPORTED` — $5 no-card welcome
+   credit, EU 2 GB ≈ $0.46/day (~10–11 days), public TCP port, but single-container GitHub deploys
+   have **no persistent `/data` volume** and lose SQLite/master key/users/Xray/backups on container
+   recreate/redeploy; project bills hourly until deleted; promo-only accounts deleted at zero
+   balance; Compose volume path needs a public prebuilt image which is not published), Natbox.io
+   (`DOCUMENTED` — one-month no-card root VPS trial, 256 MB RAM / 0.5 core / 3 GB disk / 100 GB
+   transfer, 5 forwarded IPv4 ports where first maps SSH 22 and others keep the same port inside,
+   own-domain HTTPS required, private personal VPN allowed/public proxy banned, limited Telegram
+   drop-code slots, not renewed and deleted later; 256 MB RAM is very tight), Weeny Cloud
+   (`DOCUMENTED` — 7-day full-size trial, then free tier with 1 GB RAM/10 GiB persistent disk that
+   sleeps after 30 minutes and closes direct TCP/UDP ports; direct ports and awake only on trial or
+   paid; AUP allows authenticated personal VPN/proxy on trial/paid). Oracle Cloud requires card
+   verification and is not a no-card option. KmerHosting free tier has no direct TCP/REALITY port
+   and is not recommended. MS HOST/CreateOS/ReadyServer/vpsfree.io remain unverified leads (CreateOS
+   expired TLS) and must not be presented as usable.
 6. Restore from a backup is not available in the web UI by design. Use `panel/scripts/restore.mjs` with
    the panel stopped. The restore/rollback flow is covered by `panel/test/persistence-upgrade.test.js`
    and the standalone verification.

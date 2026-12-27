@@ -58,7 +58,65 @@ Security and limits: open setup only works before the first owner exists and clo
 afterward, so create the admin account immediately after deploying. On the Railway Free plan the
 service sleeps when idle and usage credit/volume limits apply. See [Hosting compatibility](docs/HOSTING.md).
 
+## Free credit without a card: Selfhost.dev
+
+[Selfhost.dev](https://console.selfhost.dev/) gives **$5 welcome credit at signup with no card**.
+Create a project with the smallest 2 GB server in an EU region (for example `cpx11`, 2 vCPU / 2 GB /
+40 GB at about $0.0192/hr ≈ $0.46/day, so $5 lasts roughly **10–11 days**; console pricing and
+availability are authoritative). Add a GitHub repository app for this repository, branch `main`,
+build pack `Dockerfile`, Dockerfile path `Dockerfile`, container port `4100`, and these environment
+variables before the first deploy:
+
+```
+PORT=4100
+TERMINAL_SECURE_COOKIES=1
+TERMINAL_LOCAL_XRAY=1
+TERMINAL_LOCAL_XRAY_PORT=24443
+TERMINAL_LOCAL_XRAY_AUTO=1
+TERMINAL_LOCAL_PUBLIC_HOST=<project server public IP>
+TERMINAL_LOCAL_PUBLIC_PORT=24443
+TERMINAL_SETUP_MODE=open
+```
+
+Add a public TCP port: host `24443` → container `24443`, protocol TCP. Deploy, open the HTTPS
+platform URL at `/login.html`, create the owner immediately (if using open setup), wait for
+**Local Node** and AUTO, then copy the default VLESS link or QR from **Users**. An optional custom
+domain can be added under **Settings → Networking** with the TXT and CNAME/A records shown.
+
+**Important:** single-container GitHub deploys on Selfhost.dev have **no persistent volume**.
+`/data` (SQLite database, master key, users, Xray binary/config, backups) is lost whenever the
+container is recreated or redeployed, including env/build changes. Compose with a named volume
+needs a pre-built public image, and this repository does not publish one yet. Treat Selfhost.dev as
+a ~10-day temporary deployment, not permanent storage. The project server bills every hour it
+exists (even if apps are paused) until you delete the project; accounts with only promotional credit
+are deleted at zero balance; welcome credit is once per person, may expire, and requires age 18+.
+Not live-tested here. Full steps and caveats: [docs/HOSTING.md](docs/HOSTING.md) and
+[docs/CLOUD-HOSTING.fa.md](docs/CLOUD-HOSTING.fa.md).
+
+## More no-card VPS trials: Natbox.io and Weeny Cloud
+
+- **Natbox.io** — one-month free VPS trial with no card (limited slots released via
+  [Telegram](https://t.me/s/natboxio) with a drop code): 256 MB RAM, 0.5 shared core, 3 GB SSD,
+  100 GB monthly transfer, 5 forwarded IPv4 ports (the first maps to internal SSH 22; the others
+  keep the same port number inside), routed IPv6 `/80`, EU, root SSH. Add your own domain in the
+  Domains tab (A + TXT) for HTTPS via Caddy, then run `install.sh --mode systemd` with one extra
+  forwarded port as `--xray-port`. No Docker on the trial; private personal VPN is allowed, but
+  public/open VPN or proxy is banned. The trial does not auto-renew: it is suspended 2 days after
+  the month ends and deleted 14 days later. 256 MB RAM is tight—light test use only. Not live-tested;
+  steps and exact commands are in [docs/HOSTING.md](docs/HOSTING.md) and
+  [docs/CLOUD-HOSTING.fa.md](docs/CLOUD-HOSTING.fa.md).
+- **Weeny Cloud** — no card: 7-day full-size trial (4 GB RAM) then free forever 1 vCPU / 1 GB /
+  10 GiB persistent disk / 50 GB outbound per month, root SSH and HTTPS app URL. The trial stays
+  awake and can open direct TCP/UDP ports; the free tier sleeps after 30 quiet minutes and closes
+  direct TCP ports (only an authenticated proxy over the app HTTPS/WebSocket URL is allowed). AUP
+  allows authenticated personal VPN/proxy on trial and paid plans. Not suitable as an always-on
+  Local Node on the free tier and not live-tested with this panel; provider notes:
+  <https://weeny.cloud/recipes/xray>.
+
 ## Free 24/7 option: Oracle Cloud Always Free
+
+**Card verification is required at Oracle signup; use the no-card options above if you do not have
+a card.**
 
 [![Deploy to Oracle Cloud](https://oci-resourcemanager-plugin.plugins.oci.oraclecloud.com/latest/deploy-to-oracle-cloud.svg)](https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=https%3A%2F%2Fgithub.com%2Fterminal-rty%2Fterminal-panel%2Farchive%2Frefs%2Fheads%2Fmain.zip)
 
@@ -90,7 +148,7 @@ so deploy after the installer is merged. Full limitations and the Persian walkth
 - Secure first-run setup with a one-time code and an owner-chosen password; optional one-click open
   setup for fresh cloud deployments. No default admin account.
 - Server registry with SSH connection tests, AUTO Xray setup and PRO VLESS + REALITY inbounds.
-- Built-in local Xray node on the panel host (VPS installer, Oracle Cloud stack, Railway one-click template or Docker) without SSH/systemd.
+- Built-in local Xray node on the panel host (VPS installer/trials, Oracle Cloud stack, Railway one-click template, Selfhost.dev or Docker) without SSH/systemd.
 - VPN users with volume, expiry, subscription links and QR codes; limits enforced on the Xray core.
 - Activity log with pagination, category filter and date range.
 - Backup management: create consistent SQLite backups, validate integrity, documented local restore.
@@ -133,8 +191,8 @@ Browser tests skip automatically when Playwright Chromium is not installed.
 
 TERMINAL Panel version: `0.1.0` (`VERSION`, `panel/package.json`). Free VPS Hunter in the workspace
 root is a separate product with its own version (`1.4.0`). For a VPS, use the `install.sh` command
-above; local Node/Docker methods, the Oracle Cloud stack and the Railway one-click cloud path are
-alternatives.
+above; local Node/Docker methods, the Oracle Cloud stack, the Railway one-click cloud path,
+Selfhost.dev and the no-card Natbox.io/Weeny Cloud trials are alternatives.
 
 ## Limits
 
@@ -150,6 +208,9 @@ alternatives.
 - Docker build and compose startup are verified in GitHub Actions CI and a Railway deployment; Docker
   is not installed in the authoring sandbox.
 - Render, Lucity and Fly.io are documented but were not tested live.
+- Selfhost.dev, Natbox.io and Weeny Cloud were reviewed from official docs/terms only; no account
+  or live deployment was created. Selfhost.dev's single-container GitHub deploy has no persistent
+  `/data` volume and loses data on recreate/redeploy.
 - The web UI does not restore backups. Use `panel/scripts/restore.mjs` with the panel stopped.
 - VPS Hunter is a separate product and is not part of this panel release.
 

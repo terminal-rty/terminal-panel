@@ -211,3 +211,18 @@ Priority: P0 data loss, P1 essential, P2 install/usability, P3 improvements, P4 
   - Docs: English + Persian Oracle guides (card verification, home region only, one AD/capacity risk, idle reclamation, ephemeral IP, open-setup warning, unverified status), `HOSTING`, `INSTALLATION`, `CONFIGURATION`, `TROUBLESHOOTING`, `ACCEPTANCE-MATRIX`, `CHANGELOG`, `HANDOFF`, `ROADMAP`, project memory.
 - Verification: `terraform fmt -check`; `terraform init -backend=false` + `terraform validate` with `oracle/oci` v10.1.0; Caddy v2.11.9 `validate` on the generated Caddyfile; YAML parse of `cloud-init.yaml` + extracted bootstrap `bash -n`; IP-sync function test; `bash scripts/test-install.sh` passed; panel tests run; `git diff --check` clean.
 - Not run / remaining: live Oracle Cloud stack apply and cloud-init on OCI; real Caddy service; Let's Encrypt direct-IP certificate issuance/renewal; VLESS traffic on OCI; push/merge branch so `install.sh` exists on `main` (Oracle bootstrap currently downloads 404 from `main`).
+
+## T-043 — No-card provider research and documentation
+
+- Priority: P1
+- Status: DOCUMENTED (official docs/pricing/API/terms reviewed 2026-12-27; no account, payment, deployment, or live panel test; docs-only)
+- Dependencies: T-042 docs; owner request for no-card free credit providers beyond Railway
+- Description: add genuinely useful no-card hosting options and exclude card-required options such as Oracle; keep claims honest about persistence, expiry, ports, and AUP limits.
+- Completed:
+  - Selfhost.dev documented as primary no-card alternative ($5 welcome credit no card once per person, EU 2 GB `cpx11` ≈ $0.0192/hr ≈ $0.46/day ~10–11 days, public TCP e.g. `24443` host→container, HTTPS platform URL/custom domain, env vars for auto Local Node); explicit warning: no persistent `/data` volume on single-container GitHub deploys (data lost on recreate/redeploy), project bills hourly until deleted, promo-only accounts deleted at zero balance, 18+/no mining/no multi-account, no VPN/proxy ban found. Compose volume needs public prebuilt image (not published). PARTIALLY_SUPPORTED.
+  - Natbox.io documented as secondary one-month no-card trial VPS (256 MB RAM / 0.5 core / 3 GB SSD / 100 GB transfer, 5 forwarded IPv4 ports + IPv6 `/80`, first port maps SSH 22, own-domain HTTPS/Caddy, `install.sh --mode systemd`, private personal VPN allowed/public proxy banned, Telegram drop-code slots, no Docker, not renewed/suspended/deleted schedule; very tight RAM; light test only).
+  - Weeny Cloud documented as third no-card short trial (7-day full-size 4 GB trial staying awake with direct TCP/UDP, then free 1 vCPU/1 GB/10 GiB/50 GB outbound that sleeps after 30 min and closes direct ports; authenticated personal proxy allowed on trial/paid; persistent disk; not live-tested).
+  - KmerHosting free tier noted as no-direct-TCP/not recommended; Oracle explicitly labeled card-required/not no-card; ruled-out provider list recorded; unverified leads (MS HOST/CreateOS/ReadyServer/vpsfree.io) not included as usable.
+  - Updated `README.md`, `README.fa.md`, `docs/HOSTING.md`, `docs/CLOUD-HOSTING.fa.md`, `docs/INSTALLATION.md`, `docs/ACCEPTANCE-MATRIX.md`, `CHANGELOG.md`, `HANDOFF.md`, `TASKS.md`, `ROADMAP.md`, `.project/*`.
+- Verification: `git diff --check`; docs-only review. No code/scripts/resources changed.
+- Not run / remaining: live Selfhost.dev deployment/billing/data-loss check; live Natbox.io trial + installer + VLESS test; live Weeny Cloud trial/port exposure/installer test; all remain unverified with this panel. No push or external account creation.

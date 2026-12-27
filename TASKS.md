@@ -256,6 +256,14 @@ Statuses: TODO, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, DONE, UNVERIFIED
 - Verification: `terraform fmt -check`; `terraform init -backend=false` + `terraform validate` with `oracle/oci` v10.1.0; Caddy v2.11.9 `validate` on the generated Caddyfile; YAML parse of `cloud-init.yaml` + extracted bootstrap `bash -n`; IP-sync function test; `bash scripts/test-install.sh` passed; panel tests run; `git diff --check` clean.
 - Not run / remaining: live Oracle Cloud stack apply and cloud-init on OCI; real Caddy service; Let's Encrypt direct-IP certificate issuance/renewal; VLESS traffic on OCI; push/merge branch so `install.sh` exists on `main` (Oracle bootstrap currently downloads 404 from `main`).
 
+## T-043 No-card provider research and documentation
+
+- Priority: P1
+- Status: DOCUMENTED (official sources reviewed 2026-12-27; docs-only; no account/payment/deployment/live test)
+- Details: Selfhost.dev primary ($5 no-card credit, EU 2 GB ≈ $0.46/day ~10–11 days, public TCP, HTTPS URL/domain, auto Local Node env steps; no persistent `/data` volume on single-container GitHub deploy, data lost on recreate/redeploy, hourly billing until project deleted, promo-only zero-balance deletion, Compose volume needs unpublished public image); Natbox.io one-month no-card trial VPS (256 MB RAM/0.5 core/3 GB SSD/100 GB, 5 forwarded IPv4 ports with same-number mapping after first SSH port, IPv6 `/80`, own-domain HTTPS/Caddy, no Docker, private personal VPN only, Telegram slots, not renewed/deleted); Weeny Cloud 7-day full-size no-card trial then free tier (1 vCPU/1 GB/10 GiB/50 GB outbound, sleeps 30 min, closes direct TCP/UDP; direct ports only trial/paid). Oracle labeled card-required/not no-card; KmerHosting not recommended (no direct TCP/REALITY); card/ephemeral/no-TCP/AUP-ban providers ruled out; unverified leads excluded. Updated READMEs, English/Persian hosting guides, installation, acceptance matrix, changelog, handoff, roadmap, project memory.
+- Verification: `git diff --check`; docs-only.
+- Not run: live Selfhost.dev/Natbox.io/Weeny Cloud panel deployment, billing/expiry behavior, installer and VLESS traffic tests; all remain unverified.
+
 ## Phase 2 interaction review summary
 
 - WORKING: navigation (6 pages, hash restore, breadcrumb, aria-current), mobile drawer (open, focus, Escape, backdrop, nav close), desktop sidebar collapse (persisted), account menu (open, Escape, settings, logout), theme cycle dark/light/system + persistence, language toggle fa/en + persistence, login form, setup form, password visibility toggles, mode switch (AUTO/PRO), server form, inbound form + edit/cancel + apply, user search, user create/edit/toggle/reset/delete, QR modal, clipboard copy controls, settings username/password forms, logs refresh, refresh buttons, dashboard retry states, toasts.

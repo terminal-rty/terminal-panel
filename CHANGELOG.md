@@ -1,3 +1,35 @@
+# 0.1.0 release candidate — no-card hosting research and documentation — 2026-12-27 (local, unreleased)
+
+- Added no-card hosting guidance (documentation only; no code change) after reviewing official
+  docs, pricing pages, APIs and terms on 2026-12-27; no provider account, payment or live
+  deployment was created.
+- `Selfhost.dev` documented as primary no-card alternative: $5 welcome credit without card (once
+  per person, may expire, 18+), EU 2 GB `cpx11` observed at $0.0192/hr ≈ $0.46/day (~10–11 days),
+  GitHub Dockerfile app from root `Dockerfile` with container port `4100`, HTTPS platform URL or
+  custom domain, public TCP port (e.g. `24443` host→container). Documented critical limitation:
+  single-container GitHub deploys have no persistent `/data` volume (SQLite DB, master key, users,
+  Xray binary/config, backups lost on recreate/redeploy); Compose volume path needs a public
+  prebuilt image not published; project server bills hourly until deleted; promotional-credit-only
+  accounts are deleted at zero balance. Status: `PARTIALLY_SUPPORTED`, not live-tested.
+- `Natbox.io` documented as no-card one-month trial root VPS (256 MB RAM, 0.5 shared core, 3 GB
+  SSD, 100 GB monthly transfer, 5 forwarded IPv4 ports + IPv6 `/80`, EU, no Docker, own-domain HTTPS
+  via Domains tab/Caddy, limited Telegram drop-code slots, private personal VPN allowed/public
+  proxy banned, not renewed/suspended/deleted schedule); `install.sh --mode systemd` steps added;
+  very small/light test only; not live-tested.
+- `Weeny Cloud` documented as no-card 7-day full-size trial (4 GB per pricing page, awake, direct
+  TCP/UDP) then free 1 vCPU / 1 GB / 10 GiB persistent disk / 50 GB outbound tier that sleeps after
+  30 minutes and closes direct TCP/UDP ports; AUP allows authenticated personal VPN/proxy on trial
+  and paid plans; custom domains paid; not live-tested.
+- Clarified Oracle Cloud Always Free requires card verification and is **not** a no-card option;
+  noted KmerHosting free tier lacks a direct TCP/REALITY port and is not recommended; listed ruled
+  out card/ephemeral/no-TCP/AUP-ban providers and left unverified leads (MS HOST/CreateOS/
+  ReadyServer/vpsfree.io) out of usable options.
+- Updated `README.md`, `README.fa.md`, `docs/HOSTING.md`, `docs/CLOUD-HOSTING.fa.md` (Persian
+  walkthroughs and comparison table), `docs/INSTALLATION.md`, `docs/ACCEPTANCE-MATRIX.md`,
+  `HANDOFF.md`, `TASKS.md`, `ROADMAP.md` and `.project/*`.
+- Verification: docs-only; `git diff --check` passed. No code, scripts, resources, accounts,
+  deployments or push. Live behavior on Selfhost.dev, Natbox.io and Weeny Cloud remains unverified.
+
 # 0.1.0 release candidate — Oracle Cloud Always Free stack + installer open setup mode — 2026-12-27 (local, unreleased)
 
 - Added `install.sh --setup-mode token|open` (default `token`): `open` writes

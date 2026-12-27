@@ -1,5 +1,19 @@
 # TEST-STATUS (2026-12-27 local Oracle/open-mode checks; CI-green checkpoint 2026-12-25 below)
 
+## 2026-12-27 — No-card provider documentation update (T-043, docs-only)
+
+Environment: same local sandbox; no account creation, payment, deployment, or provider live run.
+
+| Check | Result |
+| --- | --- |
+| `git diff --check` | PASSED |
+| Documentation review | Updated `README.md`, `README.fa.md`, `docs/HOSTING.md`, `docs/CLOUD-HOSTING.fa.md`, `docs/INSTALLATION.md`, `docs/ACCEPTANCE-MATRIX.md`, `CHANGELOG.md`, `HANDOFF.md`, `TASKS.md`, `ROADMAP.md`, `.project/*` for Selfhost.dev, Natbox.io, Weeny Cloud, KmerHosting notes and Oracle card-requirement clarification |
+| Code / script / resource changes | None; no Gradle/npm/build rerun required by docs-only rule |
+| Live Selfhost.dev deployment / billing / data-loss test | **Not run** (no account created; persistence limitation documented from console/API review) |
+| Live Natbox.io trial claim / installer / VLESS traffic | **Not run** (no account or Telegram slot; no real VPS) |
+| Live Weeny Cloud trial / installer / port exposure / VLESS traffic | **Not run** (no account) |
+| Live Oracle stack apply / cloud-init / Caddy / certificate | **Not run** (unchanged from T-042; card verification required) |
+
 ## 2026-12-27 — Oracle Cloud Always Free stack + installer `--setup-mode open` (T-042, local branch, not pushed)
 
 Environment: aarch64 Linux sandbox, Node v24.24.0, Terraform v1.17.3, Caddy v2.11.9, OCI provider

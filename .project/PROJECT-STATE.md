@@ -1,5 +1,32 @@
 # PROJECT-STATE — verified checkpoint (2026-12-27 local; pushed/CI-green checkpoint 2026-12-25)
 
+## No-card provider docs (T-043, 2026-12-27, docs-only, branch `feature/vps-installer`, not pushed)
+
+- User request: add no-card providers that give free credit like Railway and reject card-required
+  options such as Oracle Cloud.
+- Researched official docs/pricing/API/terms only; no new account, payment, or deployment.
+  Selfhost.dev (primary): $5 welcome credit without card (once per person, may expire, 18+), EU 2 GB
+  `cpx11` was $0.0192/hr ≈ $0.46/day (~10–11 days; console authoritative), GitHub Dockerfile app
+  with `PORT=4100`, HTTPS platform URL/custom domain, public TCP e.g. `24443` host→container.
+  Documented limitation: single-container GitHub deploys expose no persistent `/data` volume in
+  console/API; data (SQLite/master key/users/Xray/backups) is lost on recreate/redeploy; Compose
+  named volume requires a prebuilt public image not published; project bills hourly until deleted;
+  promotional-credit-only accounts deleted at zero balance. Status PARTIALLY_SUPPORTED/documented,
+  no live deploy. Natbox.io: one-month no-card trial root VPS (256 MB RAM, 0.5 shared core, 3 GB
+  SSD, 100 GB monthly transfer, 5 forwarded IPv4 ports where first maps SSH 22 and others keep the
+  same port inside, IPv6 `/80`, own-domain HTTPS/Caddy, EU, no Docker, limited Telegram drop-code
+  slots, private personal VPN allowed/public proxy banned, suspended 2 days after month end and
+  deleted 14 days later; light/test only). Weeny Cloud: 7-day full-size trial (4 GB) no card, then
+  free 1 vCPU/1 GB/10 GiB persistent disk/50 GB outbound; trial awake with direct TCP/UDP; free
+  sleeps after 30 quiet minutes and closes direct TCP/UDP ports (authenticated personal proxy over
+  app HTTPS/WebSocket only); AUP allows authenticated personal VPN/proxy on trial and paid plans;
+  not live-tested. KmerHosting free tier noted but not recommended (no direct TCP/REALITY); Oracle
+  explicitly card-required/not no-card; many card/ephemeral/no-TCP/AUP-ban candidates ruled out;
+  unverified leads not presented as usable.
+- Updated English/Persian hosting guides, READMEs, installation docs, acceptance matrix, changelog,
+  handoff, task records, roadmap, and project memory. Documentation-only; `git diff --check` clean;
+  no code/scripts changed; no push or provider action.
+
 ## Oracle Cloud Always Free stack + installer open setup mode (T-042, branch `feature/vps-installer`, local only, not pushed)
 
 - User goal: free hosting options beyond Railway so users arriving from the owner's GitHub can deploy
@@ -241,4 +268,8 @@ in `docs/VERSIONING.md`.
 - Linux VPS installer `install.sh` exists and is locally checked (test-root systemd + fake-Docker
   + full GitHub-source/Node-runtime test-root); real VPS systemd startup, real Docker mode and the
   new CI installer steps are not yet verified.
+- No-card providers (Selfhost.dev, Natbox.io, Weeny Cloud) are documented only from official
+  sources on 2026-12-27; no account/deployment. Selfhost.dev single-container GitHub deploy has no
+  persistent `/data`; Natbox.io trial is tiny (256 MB RAM) and Weeny free tier sleeps/closes direct
+  ports; Oracle requires card and is not a no-card option.
 - PWA deferred (`docs/PWA-REVIEW.md`); VPS Hunter `sites-dist/` not rebuilt.

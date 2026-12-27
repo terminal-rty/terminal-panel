@@ -70,3 +70,11 @@
 - Local validation passed: `terraform fmt -check`, `terraform validate` (OCI provider 10.1.0), Caddy v2.11.9 `validate`, YAML parse, `bash -n`, IP-sync test, installer tests and panel tests.
 - Docs updated: Oracle deploy button and Persian walkthrough with card verification, home-region, single-AD capacity, idle-reclamation, ephemeral-IP and open-setup warnings; `.gitignore`/`.dockerignore`, source archive and standalone verification include the stack files.
 - Not verified yet: live Oracle Cloud deployment, real cloud-init/Caddy/systemd services on OCI, Let's Encrypt direct-IP issuance/renewal, VLESS traffic on OCI, and the raw `install.sh` URL on `main` (branch not pushed/merged). No push or deploy.
+
+## PHASE 10 — No-card hosting research and documentation — 2026-12-27
+
+- Researched no-card free-credit/trial providers from official docs, pricing APIs and terms; no account, payment or deployment created.
+- Documented Selfhost.dev as primary no-card option: $5 welcome credit no card, EU 2 GB ≈ $0.46/day (~10–11 days), GitHub Dockerfile deploy, HTTPS URL/domain and public TCP port; critical limitation: single-container GitHub deploys have no persistent `/data` volume, so data is lost on container recreate/redeploy (Compose named volume needs a public prebuilt image not yet published); hourly project billing until deletion; promo-only accounts deleted at zero balance. Status `PARTIALLY_SUPPORTED`.
+- Documented Natbox.io one-month no-card trial root VPS (256 MB RAM/0.5 core/3 GB SSD/100 GB, forwarded ports + IPv6, own-domain HTTPS/Caddy, private personal VPN only, Telegram slots; very light use) and Weeny Cloud no-card 7-day full-size trial then free tier that sleeps after 30 minutes and closes direct TCP/UDP ports (direct ports only on trial/paid). Status `DOCUMENTED`.
+- Clarified Oracle requires card verification and is excluded from the no-card list; noted KmerHosting lacks direct TCP/REALITY; recorded ruled-out providers and unverified leads.
+- Updated English/Persian hosting guides, READMEs, installation docs, acceptance matrix, changelog, handoff, tasks and project memory. Docs-only; `git diff --check` clean; live provider runs remain unverified.

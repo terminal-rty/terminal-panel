@@ -7,8 +7,10 @@ TERMINAL Panel is an independent Node.js web application. It does not need VPS H
 - **`install.sh` at the repository root is the Linux VPS installer.** It works on systemd hosts
   (installs a pinned Node.js runtime and a `terminal-panel.service`) or Docker hosts (builds the
   root `Dockerfile` and runs a container with a persistent volume).
-- **Cloud paths:** the one-click Railway template and the Oracle Cloud Always Free Terraform stack
-  (both in Option C below). The Oracle stack reuses `install.sh --mode systemd` with Caddy HTTPS.
+- **Cloud paths:** the one-click Railway template, the no-card Selfhost.dev walkthrough, the Natbox.io
+  and Weeny Cloud trial paths, and the Oracle Cloud Always Free Terraform stack (all in Option C
+  below). The Oracle stack reuses `install.sh --mode systemd` with Caddy HTTPS and requires card
+  verification at signup; it is not a no-card option.
 - The installer is idempotent: re-running updates the app while preserving the existing
   configuration and data. It never changes firewall rules, never creates a default admin account
   and never prints the generated master key.
@@ -29,11 +31,14 @@ TERMINAL Panel is an independent Node.js web application. It does not need VPS H
 | Environment | Status | Notes |
 | --- | --- | --- |
 | Linux VPS with systemd or Docker (`install.sh`) | Implemented; local test-root checks pass, live VPS run not yet verified | Root required; installs/uses Node 22.13+ or Docker; `--setup-mode token` (default) or `open`; see "One-command VPS install" below. |
-| Oracle Cloud Always Free (root Terraform stack + Resource Manager) | Implemented; local Terraform/Caddy/script validation only, no live Oracle deployment | Creates an Always Free AMD Micro VM with Ubuntu 24.04, Caddy direct-IP HTTPS, host/cloud firewall rules and `install.sh --setup-mode open`; see `docs/HOSTING.md` and `docs/CLOUD-HOSTING.fa.md`. |
+| Oracle Cloud Always Free (root Terraform stack + Resource Manager) | Implemented; local Terraform/Caddy/script validation only, no live Oracle deployment | Creates an Always Free AMD Micro VM with Ubuntu 24.04, Caddy direct-IP HTTPS, host/cloud firewall rules and `install.sh --setup-mode open`; **card verification required at signup, not a no-card option**; see `docs/HOSTING.md` and `docs/CLOUD-HOSTING.fa.md`. |
+| Selfhost.dev (GitHub Dockerfile app + public TCP port) | PARTIALLY_SUPPORTED; official docs/API reviewed, not deployed live | $5 welcome credit without a card (EU 2 GB server ≈ $0.46/day, ~10–11 days); HTTPS platform URL or custom domain; public TCP port e.g. `24443`; **single-container GitHub deploys have no persistent `/data` volume** and lose data on recreate/redeploy; billing continues hourly until the project is deleted. See `docs/HOSTING.md`. |
+| Natbox.io one-month free trial VPS | DOCUMENTED; terms/docs reviewed, no trial claimed or live run | Root SSH VPS with 256 MB RAM / 0.5 core / 3 GB SSD / 100 GB transfer, EU, 5 forwarded IPv4 ports (first maps to internal SSH 22; others keep the same port number) plus IPv6 `/80`; own-domain HTTPS via Domains tab and Caddy; run `install.sh --mode systemd`; private personal VPN allowed, public/open proxy banned; limited slots via Telegram; light/test use only. See `docs/HOSTING.md`. |
+| Weeny Cloud trial/free tier | DOCUMENTED; docs/AUP reviewed, no account or deployment | No card: 7-day full-size trial then free 1 vCPU / 1 GB / 10 GiB / 50 GB outbound; root SSH and persistent disk; trial stays awake and supports direct TCP/UDP ports; free tier sleeps after 30 quiet minutes and closes direct TCP/UDP ports. See `docs/HOSTING.md`. |
 | Linux or macOS with Node.js 22.13+ | Supported; verified locally with Node 24.22.1 | Easiest for testing. |
 | Windows with Node.js 22.13+ | Supported by Node.js; not tested here | Use the same commands in PowerShell or a terminal. |
 | Docker / Docker Compose (Linux host, VPS, cloud) | Verified in GitHub Actions CI and Railway | Build and compose startup passed in CI; Docker is not installed in the authoring sandbox. |
-| Cloud dashboard hosts (Railway, Render, Lucity) | Railway VERIFIED (panel + local Xray node + one-click template); Render/Lucity documented only | See `docs/CLOUD-HOSTING.fa.md` and `docs/HOSTING.md`. |
+| Cloud dashboard hosts (Railway, Selfhost.dev, Render, Lucity) | Railway VERIFIED (panel + local Xray node + one-click template); Selfhost.dev partially supported (no persistent `/data` on single-container GitHub deploy); Render/Lucity documented only | See `docs/CLOUD-HOSTING.fa.md` and `docs/HOSTING.md`. |
 | Android phone | Browser access to a running panel only | A phone browser can use the panel, but the server must run on a computer or host. This repo has no Android app. |
 
 The panel is not a static site. Static-only hosts (for example Vercel/Netlify/Cloudflare Pages)
@@ -269,8 +274,31 @@ setup code. Wait for the deployment, open the generated domain (or click **Gener
 target port `8080`), create the admin account immediately, and wait for the first dashboard load
 while Xray is installed.
 
+For a no-card account with free credit, Selfhost.dev gives a **$5 welcome credit at signup without a
+card** during its launch offer. Create a project with the smallest 2 GB server in an EU region
+(observed 2026-12-27: `cpx11` ≈ $0.0192/hr ≈ $0.46/day, so $5 lasts about 10–11 days; the console
+price is authoritative), add a GitHub repository app for `terminal-rty/terminal-panel` branch
+`main` with build pack `Dockerfile`, Dockerfile path `Dockerfile` and port `4100`, set the env vars
+`PORT=4100`, `TERMINAL_SECURE_COOKIES=1`, `TERMINAL_LOCAL_XRAY=1`,
+`TERMINAL_LOCAL_XRAY_PORT=24443`, `TERMINAL_LOCAL_XRAY_AUTO=1`,
+`TERMINAL_LOCAL_PUBLIC_HOST=<project server public IP>`, `TERMINAL_LOCAL_PUBLIC_PORT=24443` and
+optionally `TERMINAL_SETUP_MODE=open` **before the first deploy**, and add a public TCP port host
+`24443` → container `24443`. Open the generated HTTPS URL at `/login.html` and wait for Local Node
+and AUTO. **Important:** single-container GitHub deploys on Selfhost.dev have no persistent `/data`
+volume; the database, master key, users, Xray files and backups are lost on any container
+recreation/redeploy (including env/build changes). Project servers bill hourly until the project is
+deleted; promotional-credit-only accounts are deleted at zero balance. This path was documented from
+official docs/API only and not live-tested. Full steps and caveats are in `docs/HOSTING.md` and
+`docs/CLOUD-HOSTING.fa.md`.
+
+For a no-card trial VPS with root SSH, Natbox.io offers a one-month trial (256 MB RAM, 3 GB disk,
+limited slots via Telegram) and Weeny Cloud offers a 7-day full-size trial before a free tier that
+sleeps and closes direct TCP ports. Use `install.sh --mode systemd` with Caddy for Natbox.io; see
+`docs/HOSTING.md` for exact limits and the Natbox forward-port/AUP rules. Both are documented only
+and have not been live-tested with this panel.
+
 For a free 24/7 VM that does not sleep, the repository root is an Oracle Cloud Always Free
-Terraform stack for Oracle Resource Manager:
+Terraform stack for Oracle Resource Manager (**card verification required at signup**):
 
 [![Deploy to Oracle Cloud](https://oci-resourcemanager-plugin.plugins.oci.oraclecloud.com/latest/deploy-to-oracle-cloud.svg)](https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=https%3A%2F%2Fgithub.com%2Fterminal-rty%2Fterminal-panel%2Farchive%2Frefs%2Fheads%2Fmain.zip)
 
@@ -285,7 +313,8 @@ installer is merged there.
 
 For other providers, use the root `Dockerfile` on a host that runs containers and provides a
 persistent disk or volume mounted at `/data`. Read `docs/CLOUD-HOSTING.fa.md` (Persian) and
-`docs/HOSTING.md` before you choose; Render, Lucity and Fly.io were not tested live.
+`docs/HOSTING.md` before you choose; Render, Lucity, Fly.io, Selfhost.dev, Natbox.io and Weeny Cloud
+were not tested live with this panel.
 
 ## First-run setup
 
