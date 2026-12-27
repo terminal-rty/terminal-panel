@@ -62,3 +62,11 @@
 - Local checks pass: test-root systemd install and re-run, installed-app health/setup status, fake-Docker mode, full test-root install from live GitHub source archive with real Node download/SHA-256/npm ci, auto public-host detection, archive extraction; docs and acceptance matrix updated.
 - CI workflow gains installer tests and a real Docker-mode installer smoke step; standalone archive scripts include installer/test.
 - Not verified yet: real systemd service on a VPS, real Docker-mode installer, new CI runs (branch unpushed), raw GitHub installer URL after merge to `main`, real VPS Xray/SSH traffic (T-021).
+
+## PHASE 9 — Oracle Cloud Always Free stack + installer open setup mode — LOCAL IMPLEMENTATION 2026-12-27
+
+- Added `install.sh --setup-mode token|open` (default `token`; open closes permanently after the first owner) and updated `scripts/test-install.sh` with CLI, open-mode install and setup-status checks; token mode unchanged.
+- Added root Terraform stack (`versions.tf`, `variables.tf`, `network.tf`, `compute.tf`, `outputs.tf`) + `cloud-init.yaml` for Oracle Resource Manager: Always Free `VM.Standard.E2.1.Micro` on Ubuntu 24.04 in home region, VCN/subnet/security list (22/80/443/24443), host iptables, systemd `install.sh` with `open` setup and loopback binding, Caddy direct-IP Let's Encrypt HTTPS (`shortlived` profile), bootstrap log and IP-change sync.
+- Local validation passed: `terraform fmt -check`, `terraform validate` (OCI provider 10.1.0), Caddy v2.11.9 `validate`, YAML parse, `bash -n`, IP-sync test, installer tests and panel tests.
+- Docs updated: Oracle deploy button and Persian walkthrough with card verification, home-region, single-AD capacity, idle-reclamation, ephemeral-IP and open-setup warnings; `.gitignore`/`.dockerignore`, source archive and standalone verification include the stack files.
+- Not verified yet: live Oracle Cloud deployment, real cloud-init/Caddy/systemd services on OCI, Let's Encrypt direct-IP issuance/renewal, VLESS traffic on OCI, and the raw `install.sh` URL on `main` (branch not pushed/merged). No push or deploy.

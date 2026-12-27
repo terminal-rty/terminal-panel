@@ -31,10 +31,22 @@
    official docs and were not tested live; Railway pricing/sleep/usage limits were not exercised.
 5. Linux VPS installer `install.sh` is implemented with systemd and Docker modes and passes local
    test-root/fake-Docker checks, including config preservation, permissions, installed-app health
-   and a full GitHub-source/Node-runtime test-root install. Real systemd service startup on a VPS
-   and a real Docker-mode installer run are NOT verified yet; the new CI installer steps have not
-   run on GitHub, and the raw GitHub install URL only works after merge to `main`. The one-click
-   cloud path remains the Railway template button in README/docs.
+   and a full GitHub-source/Node-runtime test-root install. It now also supports `--setup-mode
+   token|open` (default `token`; open tested locally). Real systemd service startup on a VPS and a
+   real Docker-mode installer run are NOT verified yet; the new CI installer steps have not run on
+   GitHub, and the raw GitHub install URL only works after merge to `main`. The one-click cloud
+   paths are the Railway template button and the Oracle Cloud Always Free stack in README/docs.
+5a. Oracle Cloud Always Free stack (`versions.tf`, `variables.tf`, `network.tf`, `compute.tf`,
+   `outputs.tf`, `cloud-init.yaml`) is implemented and locally validated only: `terraform fmt -check`
+   + `terraform validate` with OCI provider v10.1.0, Caddy v2.11.9 config validation, YAML parse,
+   bootstrap `bash -n`/function test, installer open-mode tests and panel tests. Not verified live:
+   Oracle stack apply/cloud-init on a real Always Free account, real Caddy/systemd services, direct-IP
+   Let's Encrypt certificate issuance/renewal (`shortlived` profile), and VLESS traffic on OCI. The
+   bootstrap downloads `install.sh` from `main`, which currently returns 404 until branch
+   `feature/vps-installer` is pushed and merged (owner approval needed). Always Free limits apply:
+   home region only, card verification, single AD for AMD Micro, possible out-of-capacity errors,
+   ephemeral public IPv4, and possible reclamation after 7 days idle (95th-percentile CPU/network
+   <20%). Do not claim Oracle is live-tested before an actual run.
 6. Restore from a backup is not available in the web UI by design. Use `panel/scripts/restore.mjs` with
    the panel stopped. The restore/rollback flow is covered by `panel/test/persistence-upgrade.test.js`
    and the standalone verification.

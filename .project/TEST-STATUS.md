@@ -1,4 +1,28 @@
-# TEST-STATUS (2026-12-25, CI green on GitHub; local pass from 2026-12-24 below)
+# TEST-STATUS (2026-12-27 local Oracle/open-mode checks; CI-green checkpoint 2026-12-25 below)
+
+## 2026-12-27 — Oracle Cloud Always Free stack + installer `--setup-mode open` (T-042, local branch, not pushed)
+
+Environment: aarch64 Linux sandbox, Node v24.24.0, Terraform v1.17.3, Caddy v2.11.9, OCI provider
+v10.1.0, no Oracle Cloud account, no public IP/domain for live Let's Encrypt IP certificate test.
+
+| Check | Result |
+| --- | --- |
+| `bash -n install.sh scripts/test-install.sh scripts/build-source-archives.sh scripts/verify-standalone.sh` | PASSED |
+| `bash scripts/test-install.sh` | **PASSED** all groups: syntax/CLI validation incl. invalid `--setup-mode`; systemd test-root install (token default); open-mode test-root install (env `TERMINAL_SETUP_MODE=open`, summary/warning); re-run preserves config and rejects mode switching; installed app login/setup status in token mode; installed app open-mode setup status without setup code; fake-Docker flow; source archive test |
+| `cd panel && npm test` | **PASSED with skips**: 53 tests, 51 passed, 2 skipped (`ui.test.js`, `responsive.test.js`: Chromium unavailable locally), 0 failed |
+| `terraform fmt -check -diff -recursive .` | PASSED (rc 0) |
+| `terraform init -backend=false` + `terraform validate` (provider `oracle/oci` v10.1.0) | PASSED (`Success! The configuration is valid.`) |
+| YAML parse of `cloud-init.yaml` (`yaml@2.8.1`) | PASSED: 10,977 bytes (< 32,000 limit), one write_files entry, runcmd shape, extracted script 9,237 bytes/274 lines |
+| Extracted bootstrap `bash -n`; IP-sync function test | PASSED (updates numeric IP fields in env only, keeps key/setup mode, mode 600) |
+| Generated Caddyfile (`default_sni`, `tls { issuer acme { profile shortlived } }`, reverse proxy) validated with Caddy v2.11.9 | PASSED (`Valid configuration`; adapted config shows port 443, host match and `default_sni` policies) |
+| curl with IP literal + `--resolve` SNI behavior test | PASSED: curl did not send SNI for IP literal, matching Caddy `default_sni` behavior |
+| `git diff --check` | PASSED |
+| `bash scripts/build-source-archives.sh` | PASSED: `terminal-panel-source.zip` 120 files (712K, includes all 6 Oracle stack files and updated docs), `vps-hunter-source.zip` 34 files (552K); manifests/integrity/secret scans clean |
+| `bash scripts/verify-standalone.sh` | PASSED: extracted archive, `npm ci`, panel tests 53 (51 pass, 2 Chromium skips), installer test groups passed (including open setup mode), Oracle stack files present, extracted bootstrap `bash -n`, isolated startup, setup HTTP 201, SIGTERM exit 0, permissions 700/600, owner persisted after restart |
+| Live Oracle stack apply / cloud-init on OCI | **Not run** (no Oracle account/credentials; do not mark verified) |
+| Live Caddy service + Let's Encrypt direct-IP certificate issuance/renewal | **Not run** (no public IP/ports; local `caddy validate` only) |
+| Live VLESS + REALITY traffic on OCI | **Not run** |
+| Raw `install.sh` on `main` (`https://raw.githubusercontent.com/terminal-rty/terminal-panel/main/install.sh`) | **Currently 404**; branch `feature/vps-installer` not pushed/merged, so Oracle bootstrap cannot complete until merge |
 
 ## 2026-12-25 — Linux VPS installer (T-041, local branch `feature/vps-installer`, not pushed)
 

@@ -7,7 +7,8 @@ TERMINAL Panel is an independent Node.js web application. It does not need VPS H
 - **`install.sh` at the repository root is the Linux VPS installer.** It works on systemd hosts
   (installs a pinned Node.js runtime and a `terminal-panel.service`) or Docker hosts (builds the
   root `Dockerfile` and runs a container with a persistent volume).
-- **The one-click Railway template** (Option C below) remains the cloud path.
+- **Cloud paths:** the one-click Railway template and the Oracle Cloud Always Free Terraform stack
+  (both in Option C below). The Oracle stack reuses `install.sh --mode systemd` with Caddy HTTPS.
 - The installer is idempotent: re-running updates the app while preserving the existing
   configuration and data. It never changes firewall rules, never creates a default admin account
   and never prints the generated master key.
@@ -27,7 +28,8 @@ TERMINAL Panel is an independent Node.js web application. It does not need VPS H
 
 | Environment | Status | Notes |
 | --- | --- | --- |
-| Linux VPS with systemd or Docker (`install.sh`) | Implemented; local test-root checks pass, live VPS run not yet verified | Root required; installs/uses Node 22.13+ or Docker; see "One-command VPS install" below. |
+| Linux VPS with systemd or Docker (`install.sh`) | Implemented; local test-root checks pass, live VPS run not yet verified | Root required; installs/uses Node 22.13+ or Docker; `--setup-mode token` (default) or `open`; see "One-command VPS install" below. |
+| Oracle Cloud Always Free (root Terraform stack + Resource Manager) | Implemented; local Terraform/Caddy/script validation only, no live Oracle deployment | Creates an Always Free AMD Micro VM with Ubuntu 24.04, Caddy direct-IP HTTPS, host/cloud firewall rules and `install.sh --setup-mode open`; see `docs/HOSTING.md` and `docs/CLOUD-HOSTING.fa.md`. |
 | Linux or macOS with Node.js 22.13+ | Supported; verified locally with Node 24.22.1 | Easiest for testing. |
 | Windows with Node.js 22.13+ | Supported by Node.js; not tested here | Use the same commands in PowerShell or a terminal. |
 | Docker / Docker Compose (Linux host, VPS, cloud) | Verified in GitHub Actions CI and Railway | Build and compose startup passed in CI; Docker is not installed in the authoring sandbox. |
@@ -69,6 +71,9 @@ Important values:
   `<dataDir>/master.key` once (mode 600) and reuses it.
 - `TERMINAL_SETUP_TOKEN` — optional fixed first-run setup code. If empty, a random code is
   printed once in the start logs.
+- `TERMINAL_SETUP_MODE` — default `token` (setup code required); `open` lets the first visitor
+  create the owner on a fresh deployment without a code and closes permanently afterward. The
+  installer sets this with `--setup-mode token|open`.
 - `PORT` / `TERMINAL_PORT` — HTTP port. Default `4100`.
 - `TERMINAL_HOST` — listen address. Default `127.0.0.1`; Docker sets `0.0.0.0`.
 - `TERMINAL_PUBLIC_URL` — public HTTPS base URL for subscription links.
@@ -121,8 +126,8 @@ What the installer does:
    publishes the panel and Xray TCP ports, and waits for the health check.
 5. On first install writes `/etc/terminal-panel/terminal-panel.env` (root-only mode 600) with a
    random 32-byte base64 `TERMINAL_MASTER_KEY`, `NODE_ENV=production`,
-   `TERMINAL_SETUP_MODE=token`, `TERMINAL_LOCAL_XRAY=1`, `TERMINAL_LOCAL_XRAY_AUTO=1`,
-   `TERMINAL_LOCAL_XRAY_PORT=24443`, `TERMINAL_LOCAL_PUBLIC_HOST` and
+   `TERMINAL_SETUP_MODE=token` (or `open` when `--setup-mode open` is passed), `TERMINAL_LOCAL_XRAY=1`,
+   `TERMINAL_LOCAL_XRAY_AUTO=1`, `TERMINAL_LOCAL_XRAY_PORT=24443`, `TERMINAL_LOCAL_PUBLIC_HOST` and
    `TERMINAL_LOCAL_PUBLIC_PORT`. It never prints the master key and never creates an admin account.
 6. Prints the panel URL, ports, configuration/data paths, the log command for the one-time setup
    code, and a reminder that firewall rules were not changed.
@@ -137,6 +142,7 @@ Options:
 | `--xray-public-port PORT` | same as `--xray-port` | Public port for links when a provider/NAT maps a different external port. |
 | `--bind ADDRESS` | `0.0.0.0` | Panel bind address. Use `127.0.0.1` together with a reverse proxy. |
 | `--public-url URL` | empty | Public base URL such as `https://panel.example.com` (no path or query; a trailing slash is trimmed). Enables secure cookies when it starts with `https://`. |
+| `--setup-mode MODE` | `token` | `token` requires the one-time setup code; `open` allows the first visitor to create the owner on a fresh deployment without a code. Open closes permanently after the first owner exists; use it only for automated fresh deployments and create the owner immediately. Re-runs preserve the existing setup mode. |
 | `--mode MODE` | `auto` | `auto`, `systemd` or `docker`. On re-run, `auto` keeps the existing config's mode. |
 | `--source-dir DIR` | empty | Install from a local checkout instead of downloading GitHub. |
 | `--source-url URL` | GitHub `main` archive | Advanced: HTTPS archive URL/mirror. |
@@ -167,8 +173,11 @@ Security and firewall:
   Caddy/Nginx, set `--bind 127.0.0.1 --public-url https://panel.example.com` (and proxy to
   `127.0.0.1:4100`), or access it through an SSH tunnel. Plain HTTP sends the login password
   without transport encryption.
-- `TERMINAL_SETUP_MODE=token` is always used; setup code is printed in the service logs and stops
-  working after the owner exists. There is no default admin/admin account.
+- The default `TERMINAL_SETUP_MODE=token` requires the setup code from the service logs; it stops
+  working after the owner exists. Passing `--setup-mode open` removes the code for a fresh
+  automated deployment (the Oracle stack does this), but the first visitor can claim the panel, so
+  create the owner immediately; it returns `409` permanently once an owner exists. There is no
+  default admin/admin account.
 - The master key is stored only in the root-only environment file. Back it up separately from
   panel backups; without it, encrypted server credentials in backups cannot be decrypted.
 - The local Xray node and its configs/logs live under the data directory (`/var/lib/terminal-panel`
@@ -177,8 +186,8 @@ Security and firewall:
 Updates and removal:
 
 - Re-run the installer to update the application. Existing `/etc/terminal-panel/terminal-panel.env`
-  and all panel data are preserved; port/bind/public-host/public-url options passed on that re-run
-  are ignored with a warning. To change settings, edit the env file: in systemd mode edit
+  and all panel data are preserved; port/bind/public-host/public-url/setup-mode options passed on
+  that re-run are ignored with a warning. To change settings, edit the env file: in systemd mode edit
   `PORT`/`TERMINAL_HOST`/other values and run `systemctl restart terminal-panel`; in Docker mode
   edit the env file and re-run the installer (the panel container always listens internally on
   `4100`, so change the host panel port or bind through the `# TERMINAL_INSTALL_PANEL_PORT=` /
@@ -260,6 +269,20 @@ setup code. Wait for the deployment, open the generated domain (or click **Gener
 target port `8080`), create the admin account immediately, and wait for the first dashboard load
 while Xray is installed.
 
+For a free 24/7 VM that does not sleep, the repository root is an Oracle Cloud Always Free
+Terraform stack for Oracle Resource Manager:
+
+[![Deploy to Oracle Cloud](https://oci-resourcemanager-plugin.plugins.oci.oraclecloud.com/latest/deploy-to-oracle-cloud.svg)](https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=https%3A%2F%2Fgithub.com%2Fterminal-rty%2Fterminal-panel%2Farchive%2Frefs%2Fheads%2Fmain.zip)
+
+It creates an Always Free AMD Micro instance in your home region, opens the needed cloud/host
+firewall ports, runs `install.sh --mode systemd --bind 127.0.0.1 --public-url https://IP
+--setup-mode open`, and serves HTTPS through Caddy with a Let's Encrypt direct-IP certificate. See
+`docs/HOSTING.md` and the Persian walkthrough `docs/CLOUD-HOSTING.fa.md` for signup/home-region,
+card-verification, capacity, idle-reclamation and IP-change caveats. The stack was validated
+locally only; it was not deployed to a live Oracle account and Let's Encrypt IP certificate issuance
+was not live-tested. It also downloads `install.sh` from `main`, so it works only after the
+installer is merged there.
+
 For other providers, use the root `Dockerfile` on a host that runs containers and provides a
 persistent disk or volume mounted at `/data`. Read `docs/CLOUD-HOSTING.fa.md` (Persian) and
 `docs/HOSTING.md` before you choose; Render, Lucity and Fly.io were not tested live.
@@ -267,9 +290,11 @@ persistent disk or volume mounted at `/data`. Read `docs/CLOUD-HOSTING.fa.md` (P
 ## First-run setup
 
 1. Start the application and read the setup code from the logs (or use `TERMINAL_SETUP_TOKEN`).
-2. Open `/login.html` and enter the setup code.
+   With the opt-in `TERMINAL_SETUP_MODE=open` / `--setup-mode open` on a fresh deployment, the
+   setup code field is hidden; this only works before the first owner exists.
+2. Open `/login.html` and enter the setup code (not needed in open mode).
 3. Choose your own username and a strong password. There is no default `admin/admin` account.
-4. The setup code stops working after the first owner account is created.
+4. The setup code and open setup stop working after the first owner account is created.
 5. Sign in. The dashboard shows only real data; empty sections show an unavailable state.
 
 ## Storage requirements and permissions

@@ -58,6 +58,31 @@ Security and limits: open setup only works before the first owner exists and clo
 afterward, so create the admin account immediately after deploying. On the Railway Free plan the
 service sleeps when idle and usage credit/volume limits apply. See [Hosting compatibility](docs/HOSTING.md).
 
+## Free 24/7 option: Oracle Cloud Always Free
+
+[![Deploy to Oracle Cloud](https://oci-resourcemanager-plugin.plugins.oci.oraclecloud.com/latest/deploy-to-oracle-cloud.svg)](https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=https%3A%2F%2Fgithub.com%2Fterminal-rty%2Fterminal-panel%2Farchive%2Frefs%2Fheads%2Fmain.zip)
+
+For a free VM that does not sleep, use the root Terraform stack with Oracle Cloud Resource Manager.
+It creates one Always Free AMD Micro instance (1 GB RAM, Ubuntu 24.04, 50 GB boot volume, public
+IPv4), the panel with Local Node Xray on TCP `24443`, host firewall rules, and Caddy with a direct-IP
+Let's Encrypt certificate for HTTPS.
+
+1. Sign in to Oracle Cloud (Always Free; card verification is required at signup) and open the
+   deploy button in your tenancy **home region**.
+2. Keep the auto-filled `tenancy_ocid`, `compartment_ocid` and `region`. Optional: paste an SSH
+   public key and restrict `ssh_allowed_cidr` to your own IP. Click through and **Apply** the stack.
+3. Wait 3–5 minutes, then open the `panel_url` output (`https://PUBLIC_IP/login.html`) and create
+   the owner account immediately. Wait for **Local Node** and **AUTO**, then copy the default VLESS
+   link or QR code from **Users**.
+
+Oracle Always Free is free only in the tenancy home region and capacity can temporarily be
+unavailable. Oracle may reclaim Always Free instances that stay idle for 7 days (95th-percentile
+CPU and network below 20%), and free-tier terms can change. The Oracle stack is validated locally
+with `terraform validate` and Caddy config validation, but a live Oracle deployment and Let's
+Encrypt IP certificate issuance were not tested here. It also downloads `install.sh` from `main`,
+so deploy after the installer is merged. Full limitations and the Persian walkthrough are in
+[Hosting compatibility](docs/HOSTING.md) and [docs/CLOUD-HOSTING.fa.md](docs/CLOUD-HOSTING.fa.md).
+
 ## Features
 
 - Mobile-first design: green/black dark theme, green/white light theme and system default.
@@ -65,7 +90,7 @@ service sleeps when idle and usage credit/volume limits apply. See [Hosting comp
 - Secure first-run setup with a one-time code and an owner-chosen password; optional one-click open
   setup for fresh cloud deployments. No default admin account.
 - Server registry with SSH connection tests, AUTO Xray setup and PRO VLESS + REALITY inbounds.
-- Built-in local Xray node on the panel host (Railway one-click template or Docker) without SSH/systemd.
+- Built-in local Xray node on the panel host (VPS installer, Oracle Cloud stack, Railway one-click template or Docker) without SSH/systemd.
 - VPN users with volume, expiry, subscription links and QR codes; limits enforced on the Xray core.
 - Activity log with pagination, category filter and date range.
 - Backup management: create consistent SQLite backups, validate integrity, documented local restore.
@@ -108,14 +133,20 @@ Browser tests skip automatically when Playwright Chromium is not installed.
 
 TERMINAL Panel version: `0.1.0` (`VERSION`, `panel/package.json`). Free VPS Hunter in the workspace
 root is a separate product with its own version (`1.4.0`). For a VPS, use the `install.sh` command
-above; local Node/Docker methods and the Railway one-click cloud path are alternatives.
+above; local Node/Docker methods, the Oracle Cloud stack and the Railway one-click cloud path are
+alternatives.
 
 ## Limits
 
-- The VPS `install.sh` script is checked locally with test roots and syntax/argument tests; a live
-  run on a real VPS and its Docker path are not yet verified here (`scripts/test-install.sh`).
+- The VPS `install.sh` script (now with `--setup-mode token|open`, default `token`) is checked
+  locally with test roots and syntax/argument tests; a live run on a real VPS and its Docker path
+  are not yet verified here (`scripts/test-install.sh`).
 - The local Xray node and full one-click Railway template flow are verified live on Railway; remote
   VPS Xray install/apply over SSH is tested with a local simulator, not on a real VPS.
+- The Oracle Cloud Always Free stack (`*.tf` + `cloud-init.yaml`) is checked locally (`terraform
+  validate`, Caddy config validation, YAML/script parsing), but it was not deployed to a live Oracle
+  account; Let's Encrypt direct-IP certificate issuance and renewal, and the real systemd/Caddy
+  services on an OCI instance, are not live-verified.
 - Docker build and compose startup are verified in GitHub Actions CI and a Railway deployment; Docker
   is not installed in the authoring sandbox.
 - Render, Lucity and Fly.io are documented but were not tested live.

@@ -4,9 +4,10 @@ All environment variables are optional for local runs. Never commit real values.
 
 `install.sh` writes a root-only file at `/etc/terminal-panel/terminal-panel.env` (mode 600) with a
 generated 32-byte base64 `TERMINAL_MASTER_KEY`, `NODE_ENV=production`,
-`TERMINAL_SETUP_MODE=token`, `TERMINAL_LOCAL_XRAY=1`, `TERMINAL_LOCAL_XRAY_AUTO=1`, the panel and
-Xray ports, and the public host/port for links. The panel serves over HTTP on `TERMINAL_HOST`; use
-`TERMINAL_PUBLIC_URL` (set via `--public-url`) plus a reverse proxy for HTTPS and secure cookies.
+`TERMINAL_SETUP_MODE=token` (or `open` when `--setup-mode open` is passed),
+`TERMINAL_LOCAL_XRAY=1`, `TERMINAL_LOCAL_XRAY_AUTO=1`, the panel and Xray ports, and the public
+host/port for links. The panel serves over HTTP on `TERMINAL_HOST`; use `TERMINAL_PUBLIC_URL` (set
+via `--public-url`) plus a reverse proxy for HTTPS and secure cookies.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |

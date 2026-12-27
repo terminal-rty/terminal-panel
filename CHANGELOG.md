@@ -1,3 +1,48 @@
+# 0.1.0 release candidate — Oracle Cloud Always Free stack + installer open setup mode — 2026-12-27 (local, unreleased)
+
+- Added `install.sh --setup-mode token|open` (default `token`): `open` writes
+  `TERMINAL_SETUP_MODE=open` for a fresh one-click/automated deployment where the first visitor can
+  create the owner without a setup code; the panel closes open setup permanently once an owner
+  exists. Validation rejects unknown modes, existing configs keep their setup mode on re-run with
+  the usual ignored-option warning, and `token` behavior is unchanged.
+- Updated `scripts/test-install.sh` with invalid `--setup-mode` checks, open-mode test-root install
+  assertions (env, summary/warning, no setup code) and an installed-app open-mode setup-status check;
+  token-mode coverage remains. No panel application code or schema change.
+- Added an Oracle Cloud Always Free root Terraform stack for Oracle Resource Manager:
+  `versions.tf` (provider `oracle/oci >= 6.30.0, < 11.0.0`, injected ORM auth + region only),
+  `variables.tf` (tenancy/compartment/region, optional `availability_domain`, `ssh_public_key`,
+  `ssh_allowed_cidr`, `boot_volume_size_in_gbs` 50–200), `network.tf` (VCN `10.0.0.0/16`, public
+  subnet, internet gateway, route table, security list for 22 from CIDR, 80, 443, 24443),
+  `compute.tf` (per-AD shape check for `VM.Standard.E2.1.Micro`, pick first AD offering it,
+  newest Canonical Ubuntu 24.04 image, instance with ephemeral public IPv4 and 50 GB boot volume),
+  `outputs.tf` (`panel_url`, `public_ip`, `xray_endpoint`, `instance_id`, `availability_domain`).
+- Added `cloud-init.yaml`: installs prerequisites with apt retries/lock timeout, detects the public
+  IPv4 from OCI metadata (IMDSv2 `Authorization: Bearer Oracle`) with external fallbacks, inserts
+  idempotent host iptables ACCEPT rules for TCP 80/443/24443 persisted with
+  `netfilter-persistent`, runs `install.sh --mode systemd --bind 127.0.0.1 --public-url
+  https://PUBLIC_IP --setup-mode open --xray-port 24443`, installs Caddy from the official
+  Cloudsmith apt repo, writes a Caddyfile with `default_sni PUBLIC_IP`, direct-IP ACME issuer using
+  the `shortlived` profile and loopback reverse proxy to `127.0.0.1:4100`, validates it with
+  `caddy validate`, waits for a loopback `--resolve` HTTPS 200 on `/login.html`, and records a
+  success marker. Re-running the bootstrap script updates stored IP fields when the ephemeral IP
+  changes.
+- Updated `.gitignore` (Terraform state/plugins/tfvars), `.dockerignore`, `scripts/build-source-archives.sh`
+  (Oracle stack files included in the source archive), `scripts/verify-standalone.sh` (checks all
+  stack files, extracts/bootstrap `bash -n`, checks `--setup-mode` help), READMEs
+  (`README.md`, `README.fa.md`), `docs/HOSTING.md`, Persian Oracle guide in
+  `docs/CLOUD-HOSTING.fa.md`, `docs/INSTALLATION.md`, `docs/CONFIGURATION.md`,
+  `docs/TROUBLESHOOTING.md`, `docs/ACCEPTANCE-MATRIX.md`, `HANDOFF.md`, `TASKS.md`, `ROADMAP.md`
+  and `.project/*`.
+- Verification: `bash -n` on scripts; `bash scripts/test-install.sh` passed all groups including
+  open-mode; `terraform fmt -check` and `terraform init -backend=false` + `terraform validate`
+  (provider v10.1.0) passed; `cloud-init.yaml` parsed as YAML and extracted bootstrap passed
+  `bash -n`; generated Caddyfile validated with Caddy v2.11.9 (`Valid configuration`);
+  `git diff --check` clean; `cd panel && npm test` run locally (Chromium UI tests skipped locally as
+  before). Not verified: live Oracle Cloud deployment, real cloud-init run on OCI, real Caddy service
+  and Let's Encrypt direct-IP certificate issuance/renewal, live VLESS traffic on Oracle, and the
+  raw `install.sh` URL on `main` (branch not pushed/merged yet). No push, no deployment, and no
+  change to the live Railway service or template.
+
 # 0.1.0 release candidate — Linux VPS one-command installer — 2026-12-25 (local, unreleased)
 
 - Added root `install.sh`: safe one-command Linux VPS installer with `--mode auto|systemd|docker`

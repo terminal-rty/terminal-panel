@@ -1,4 +1,46 @@
-# PROJECT-STATE — verified checkpoint (2026-12-25, pushed + CI green)
+# PROJECT-STATE — verified checkpoint (2026-12-27 local; pushed/CI-green checkpoint 2026-12-25)
+
+## Oracle Cloud Always Free stack + installer open setup mode (T-042, branch `feature/vps-installer`, local only, not pushed)
+
+- User goal: free hosting options beyond Railway so users arriving from the owner's GitHub can deploy
+  TERMINAL Panel and stay connected for at least one day. Oracle Cloud Always Free was chosen:
+  Always Free `VM.Standard.E2.1.Micro` (1 GB RAM, 24/7, 200 GB combined block storage, 10 TB/month
+  outbound) with card verification and home-region limits.
+- Root Terraform stack added for Oracle Resource Manager: `versions.tf` (OCI provider
+  `>= 6.30.0, < 11.0.0`, ORM-injected auth, region-only provider), `variables.tf`
+  (`tenancy_ocid`, `compartment_ocid`, `region`, optional `availability_domain`, `ssh_public_key`,
+  `ssh_allowed_cidr`, `boot_volume_size_in_gbs` 50–200), `network.tf` (VCN `10.0.0.0/16`, public
+  subnet `10.0.1.0/24`, IGW, route table, security list TCP 22 from CIDR, 80, 443, 24443),
+  `compute.tf` (per-AD shape check for `VM.Standard.E2.1.Micro`, pick first AD offering it, newest
+  Canonical Ubuntu 24.04 image, ephemeral public IPv4, 50 GB boot volume), `outputs.tf`
+  (`panel_url`, `public_ip`, `xray_endpoint`, `instance_id`, `availability_domain`).
+- `cloud-init.yaml` bootstrap: apt lock timeout/retries; public IPv4 via OCI IMDSv2
+  (`Authorization: Bearer Oracle`) + external fallbacks; idempotent host iptables ACCEPT for TCP
+  80/443/24443 persisted with `netfilter-persistent`; existing env public-IP sync function;
+  `install.sh --mode systemd --bind 127.0.0.1 --public-url https://IP --setup-mode open
+  --xray-port 24443`; Caddy from official Cloudsmith apt repo; Caddyfile with `default_sni IP`,
+  direct-IP ACME `shortlived` profile, loopback proxy `127.0.0.1:4100`; loopback `--resolve` HTTPS
+  200 check; log `/var/log/terminal-panel-bootstrap.log`, success marker
+  `/var/lib/terminal-panel-bootstrap/success`.
+- `install.sh`: new `--setup-mode token|open` (default `token`); `open` writes
+  `TERMINAL_SETUP_MODE=open` for a fresh automated deploy and closes permanently after first owner;
+  validation updated; existing config keeps its setup mode on re-run with ignored-option warning.
+- Docs/READMEs (`README.md`, `README.fa.md`, `docs/CLOUD-HOSTING.fa.md` Persian walkthrough,
+  `docs/HOSTING.md`, `docs/INSTALLATION.md`, `docs/CONFIGURATION.md`,
+  `docs/TROUBLESHOOTING.md`, `docs/ACCEPTANCE-MATRIX.md`, `CHANGELOG.md`, `HANDOFF.md`,
+  `TASKS.md`, `ROADMAP.md`, `.project/*`) updated with deploy button, limitations (card
+  verification, home region, single AD/capacity, idle reclamation, ephemeral IP, open setup warning)
+  and honest unverified statuses. `.gitignore` excludes Terraform state/plugins; `.dockerignore`
+  excludes stack files; archive/verify scripts include the stack.
+- Verified locally: `terraform fmt -check`; `terraform init -backend=false` + `terraform validate`
+  with OCI provider v10.1.0; Caddy v2.11.9 `caddy validate` of generated Caddyfile; YAML parse of
+  `cloud-init.yaml` + extracted bootstrap `bash -n`; IP-sync function test; `bash
+  scripts/test-install.sh` all groups pass (including open mode); panel tests pass (2 Chromium
+  skips locally); `git diff --check` clean.
+- NOT verified: live Oracle account deployment, real cloud-init/Caddy/systemd on OCI, Let's Encrypt
+  direct-IP certificate issuance/renewal, VLESS traffic on OCI, and raw `install.sh` URL on `main`
+  (currently 404). No push, no deploy, no production/Railway change. Branch waiting for owner
+  approval to push/merge.
 
 ## Linux VPS installer (T-041, branch `feature/vps-installer`, local only, not pushed)
 

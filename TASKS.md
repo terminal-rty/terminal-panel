@@ -243,6 +243,19 @@ Statuses: TODO, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, DONE, UNVERIFIED
 - Verification: local `scripts/test-install.sh` pass; full test-root install from live GitHub archive with actual Node download/SHA-256/npm ci pass; auto public-host detection pass; `bash -n` and `git diff --check` pass (`.project/TEST-STATUS.md`).
 - Not run: real VPS systemd service startup/health, real Docker-mode install, new CI workflow runs (needs owner-approved push), raw GitHub installer URL (needs merge to `main`), real VPS Xray/SSH traffic (T-021).
 
+## T-042 Oracle Cloud Always Free stack + installer `--setup-mode open`
+
+- Priority: P1
+- Status: IMPLEMENTED_UNVERIFIED (local Terraform/Caddy/script tests pass; branch not pushed; no live Oracle deployment or Let's Encrypt IP certificate test)
+- Description: free 24/7 deployment option beyond Railway using Oracle Cloud Always Free + Resource Manager, and `install.sh --setup-mode token|open` so the fresh cloud deployment can be claimed without a setup code safely.
+- Completed:
+  - Root Terraform stack `versions.tf`, `variables.tf`, `network.tf`, `compute.tf`, `outputs.tf` and `cloud-init.yaml`; deploy button in READMEs/docs; source archive and standalone verification include the stack files; `.gitignore`/`.dockerignore` exclude Terraform state.
+  - `cloud-init.yaml` bootstrap: apt retries with dpkg lock timeout; public IPv4 from OCI metadata + external fallbacks; idempotent host iptables ACCEPT rules for 80/443/24443 persisted with `netfilter-persistent`; existing env IP sync (tested function); `install.sh --mode systemd --bind 127.0.0.1 --public-url https://IP --setup-mode open --xray-port 24443`; Caddy from official Cloudsmith repo; Caddyfile with `default_sni`, direct-IP ACME `shortlived` profile and loopback reverse proxy; loopback `--resolve` health wait; bootstrap log and success marker.
+  - `install.sh`/`scripts/test-install.sh`: `--setup-mode token|open` validation, default `token` unchanged, env persistence and re-run preservation, open-mode test-root assertions, installed-app open-mode setup status.
+  - Docs: English + Persian Oracle guides (card verification, home region only, one AD/capacity risk, idle reclamation, ephemeral IP, open-setup warning, unverified status), `HOSTING`, `INSTALLATION`, `CONFIGURATION`, `TROUBLESHOOTING`, `ACCEPTANCE-MATRIX`, `CHANGELOG`, `HANDOFF`, `ROADMAP`, project memory.
+- Verification: `terraform fmt -check`; `terraform init -backend=false` + `terraform validate` with `oracle/oci` v10.1.0; Caddy v2.11.9 `validate` on the generated Caddyfile; YAML parse of `cloud-init.yaml` + extracted bootstrap `bash -n`; IP-sync function test; `bash scripts/test-install.sh` passed; panel tests run; `git diff --check` clean.
+- Not run / remaining: live Oracle Cloud stack apply and cloud-init on OCI; real Caddy service; Let's Encrypt direct-IP certificate issuance/renewal; VLESS traffic on OCI; push/merge branch so `install.sh` exists on `main` (Oracle bootstrap currently downloads 404 from `main`).
+
 ## Phase 2 interaction review summary
 
 - WORKING: navigation (6 pages, hash restore, breadcrumb, aria-current), mobile drawer (open, focus, Escape, backdrop, nav close), desktop sidebar collapse (persisted), account menu (open, Escape, settings, logout), theme cycle dark/light/system + persistence, language toggle fa/en + persistence, login form, setup form, password visibility toggles, mode switch (AUTO/PRO), server form, inbound form + edit/cancel + apply, user search, user create/edit/toggle/reset/delete, QR modal, clipboard copy controls, settings username/password forms, logs refresh, refresh buttons, dashboard retry states, toasts.

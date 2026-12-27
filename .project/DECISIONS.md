@@ -156,3 +156,36 @@ Supersedes D-013. Root `install.sh` is now the official Linux VPS installer for 
   Real systemd service startup on a VPS and a real Docker-mode run are NOT verified yet; the new CI
   steps have not run on GitHub; the raw GitHub installer URL becomes live only after merge to
   `main`. Railway one-click behavior and the live `cooperative-adventure` service are unchanged.
+
+## D-019 Oracle Cloud Always Free stack and installer open setup mode (2026-12-27)
+
+User asked for free hosting options beyond Railway so users arriving from the owner's GitHub can
+deploy TERMINAL Panel and stay connected for at least one day. Chosen approach: a root Terraform
+stack for Oracle Cloud Resource Manager using the Always Free AMD Micro shape, reusing the existing
+`install.sh` systemd path and adding Caddy direct-IP HTTPS.
+- `install.sh --setup-mode token|open` (default `token`): `open` writes `TERMINAL_SETUP_MODE=open`
+  for fresh automated deployments only; the panel already closes open setup permanently after the
+  first owner. Re-runs preserve existing config/setup mode and warn about ignored options. Setup
+  code/secure defaults are unchanged for normal installs.
+- Oracle stack: `versions.tf` (OCI provider >= 6.30.0, < 11.0.0; ORM injects auth, provider gets
+  region only), `variables.tf` (tenancy/compartment/region plus optional AD/SSH key/CIDR/boot size),
+  `network.tf` (VCN/subnet/IGW/route table/security list TCP 22 from CIDR, 80, 443, 24443),
+  `compute.tf` (per-AD shape availability check for `VM.Standard.E2.1.Micro`, first AD with the
+  shape or explicit override, newest Canonical Ubuntu 24.04 image, ephemeral public IP, 50 GB boot
+  volume), `outputs.tf`, `cloud-init.yaml` (IMDSv2 public IPv4 + external fallbacks, idempotent
+  host iptables persisted with `netfilter-persistent`, installer in systemd mode bound to
+  127.0.0.1 with `--setup-mode open` and `https://IP` public URL, Caddy from official Cloudsmith
+  repo, Caddyfile with `default_sni IP`, ACME `shortlived` profile, loopback proxy, local loopback
+  HTTPS health check, success marker; rerunnable IP-sync function for ephemeral IP changes).
+- Choice of direct-IP Let's Encrypt via Caddy (`shortlived` profile) instead of sslip.io/nip.io
+  avoids third-party DNS dependencies; requires inbound 80/443 and was validated only locally with
+  Caddy v2.11.9 (`validate`), not live-issued.
+- Alternative providers were ruled out for free + >=1-day connected use: ClawCloud Run, Zeabur,
+  Koyeb, PikaPods, Back4App Containers, Render Free (ephemeral disk/sleep), Fly.io, Liara,
+  SnapDeploy/Deplexo/DeployVera, Suga, Northflank Sandbox, Lucity Trial, Hoody Free.
+- Honest status: local `terraform fmt -check`, `terraform init -backend=false` + `terraform validate`
+  (OCI v10.1.0), Caddy validate, YAML parse, bootstrap `bash -n` + IP-sync test, installer and panel
+  tests passed. No live Oracle account/deployment, no real cloud-init/Caddy/systemd run on OCI, no
+  live Let's Encrypt IP certificate issuance/renewal, and no live Oracle VLESS traffic. The stack's
+  cloud-init downloads `install.sh` from `main`, which currently returns 404 until the branch is
+  pushed/merged. No push, deployment, or production/Railway change was made.

@@ -11,8 +11,12 @@ it created the service, `/data` volume, HTTPS domain, TCP Proxy, service variabl
 `/login.html` health check, and completed the full one-click runtime flow live (owner setup without
 a setup code signed in directly; `Local Node` auto-provisioned with the AUTO inbound and default user
 link; real VLESS + REALITY traffic through the public TCP Proxy returned HTTP 204; second setup was
-rejected). That temporary project was deleted afterward. Render, Lucity and Fly.io were not tested
-live. Pricing and limits change; check the provider's current page before you decide.
+rejected). That temporary project was deleted afterward. The Oracle Cloud Always Free Terraform
+stack (`*.tf` + `cloud-init.yaml`) was validated locally only (Terraform validate with OCI provider
+v10.1.0, Caddy v2.11.9 config validation, YAML parse and shell syntax checks); it was not deployed
+to a live Oracle account and Let's Encrypt direct-IP certificate issuance/renewal was not tested
+live. Render, Lucity and Fly.io were not tested live. Pricing and limits change; check the
+provider's current page before you decide.
 
 What was tested locally (unit test, 2026-12-24): `PORT` is used as the listen port;
 `RAILWAY_PUBLIC_DOMAIN` and `RENDER_EXTERNAL_URL` set the public HTTPS URL (so secure cookies turn on);
@@ -26,7 +30,8 @@ Web dashboards are hosted here. Panel SSH/Xray features target your own VPS, not
 
 | Provider | Dashboard hosting | Persistent storage | Status | Notes |
 | --- | --- | --- | --- | --- |
-| Docker on your own Linux VPS (`install.sh`) | Yes, systemd + pinned Node or Docker | Host data dir `/var/lib/terminal-panel` or Docker volume `terminal-panel-data` at `/data` | IMPLEMENTED_UNVERIFIED (local test-root checks pass; live VPS/Docker-installer run not recorded) | `curl -fsSL .../main/install.sh \| sudo bash -s -- --public-host YOUR_SERVER_IP`; writes a root-only env file + generated master key, enables Local Node/AUTO, does not change firewall rules. See `docs/INSTALLATION.md`. |
+| Docker on your own Linux VPS (`install.sh`) | Yes, systemd + pinned Node or Docker | Host data dir `/var/lib/terminal-panel` or Docker volume `terminal-panel-data` at `/data` | IMPLEMENTED_UNVERIFIED (local test-root checks pass; live VPS/Docker-installer run not recorded) | `curl -fsSL .../main/install.sh \| sudo bash -s -- --public-host YOUR_SERVER_IP`; writes a root-only env file + generated master key, enables Local Node/AUTO, default `--setup-mode token`, does not change firewall rules. See `docs/INSTALLATION.md`. |
+| Oracle Cloud Always Free (root Terraform stack + Resource Manager) | Yes, VPS `install.sh --mode systemd` behind Caddy | Boot volume (50 GB default) with data in `/var/lib/terminal-panel` | IMPLEMENTED_UNVERIFIED (local `terraform validate`, Caddy validate, YAML/bash checks; no live Oracle deploy or IP-certificate test) | Always Free `VM.Standard.E2.1.Micro` in the tenancy home region, Ubuntu 24.04, public IPv4, security list + host iptables for 80/443/24443, Caddy Let's Encrypt direct-IP HTTPS (shortlived profile), `--setup-mode open`, Local Node on TCP 24443. Card verification required. See below. |
 | Docker on your own host | Yes | Named volume `/data` | VERIFIED by CI (build/compose); manual and `install.sh` Docker paths documented | `docker compose up -d --build`; the `install.sh --mode docker` path is covered by local script tests and a CI step pending its first run. |
 | Railway | Yes, root `Dockerfile` | Volume at `/data` | VERIFIED (2026-12-25, panel + local Xray node + one-click template) | `RAILWAY_PUBLIC_DOMAIN` is detected. Live test covered Docker deploy, `/data` volume, HTTPS panel domain, TCP Proxy, VLESS + REALITY traffic and quota stats. The published template `terminal-panel` provisions the volume, domain, TCP Proxy, environment and generated master key automatically. Official docs (2026-12-24): Free plan has $5 monthly usage credit, services sleep when idle, and 1 volume of 0.5 GB; Hobby/Pro are paid (5 GB / 50 GB volumes). Volumes mount at runtime, not build time. See https://docs.railway.com/volumes and https://docs.railway.com/pricing/free-plan. |
 | Render | Yes, Docker or Node | Persistent disk at `/data` (paid) | PARTIALLY_SUPPORTED | Free web services spin down after 15 minutes idle and have an ephemeral disk. SQLite data is lost on redeploy without a persistent disk. `RENDER_EXTERNAL_URL` is detected. Persistent disks are for paid services only. See https://render.com/docs/disks and https://render.com/docs/free. |
@@ -43,11 +48,13 @@ on any host where the disk may be replaced.
 
 For a normal Ubuntu/Debian or other systemd Linux VPS, the root `install.sh` is the shortest path:
 it installs a pinned Node.js runtime and a systemd service (or uses Docker if selected/available),
-creates a root-only environment file with a random master key and `TERMINAL_SETUP_MODE=token`,
-enables `TERMINAL_LOCAL_XRAY=1` with `TERMINAL_LOCAL_XRAY_AUTO=1` and the auto-detected or supplied
-public host, and leaves firewall rules unchanged. Open the panel port (default `4100`) and the
-Xray TCP port (default `24443`) in the VPS firewall/security group, read the one-time setup code
-from the service logs and create the owner account. Put HTTPS in front for internet-facing use
+creates a root-only environment file with a random master key and `TERMINAL_SETUP_MODE=token`
+(override with `--setup-mode open` only for a fresh automated deployment; open closes permanently
+after the first owner exists), enables `TERMINAL_LOCAL_XRAY=1` with `TERMINAL_LOCAL_XRAY_AUTO=1`
+and the auto-detected or supplied public host, and leaves firewall rules unchanged. Open the panel
+port (default `4100`) and the Xray TCP port (default `24443`) in the VPS firewall/security group,
+read the one-time setup code from the service logs and create the owner account. Put HTTPS in front
+for internet-facing use
 (`--bind 127.0.0.1 --public-url https://panel.example.com`). Re-running updates the app while
 preserving the env file and data. Full commands, options and security notes are in
 `docs/INSTALLATION.md`; Persian summary is in `README.fa.md`. Real VPS execution is not yet
@@ -90,6 +97,69 @@ immediately after deploying, and keep the default `token` mode for any other dep
 `TERMINAL_LOCAL_XRAY_AUTO=1` creates the local node once and bootstraps AUTO only while the local
 node has no inbound; after that, restarts keep the existing configuration. The manual steps below
 remain available for other providers or custom Railway setups.
+
+### Oracle Cloud Always Free (root Terraform stack)
+
+For a free 24/7 VM instead of a sleeping PaaS service, the repository root is a Terraform stack for
+Oracle Cloud Resource Manager. It reuses the same systemd `install.sh` and adds TLS and host
+firewall setup:
+
+[![Deploy to Oracle Cloud](https://oci-resourcemanager-plugin.plugins.oci.oraclecloud.com/latest/deploy-to-oracle-cloud.svg)](https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=https%3A%2F%2Fgithub.com%2Fterminal-rty%2Fterminal-panel%2Farchive%2Frefs%2Fheads%2Fmain.zip)
+
+What it creates in the selected compartment and home region:
+
+- VCN `10.0.0.0/16`, public subnet `10.0.1.0/24`, internet gateway, route table and security list
+  (TCP 22 from `ssh_allowed_cidr`, TCP 80, TCP 443, TCP 24443).
+- One `VM.Standard.E2.1.Micro` (Always Free AMD shape, 1 GB RAM) with Ubuntu 24.04, automatic shape
+  selection across availability domains (or `availability_domain` override), an ephemeral public
+  IPv4 and a 50 GB boot volume (configurable 50–200 GB).
+- Cloud-init bootstrap: OCI metadata/external public-IP detection, iptables rules for 80/443/24443
+  persisted with `netfilter-persistent`, `install.sh --mode systemd --bind 127.0.0.1
+  --public-url https://PUBLIC_IP --setup-mode open --xray-port 24443`, Caddy from the official
+  Cloudsmith apt repository, and `/etc/caddy/Caddyfile` with `default_sni PUBLIC_IP`, an ACME issuer
+  using the `shortlived` profile for a direct-IP Let's Encrypt certificate, and a reverse proxy to
+  `127.0.0.1:4100`.
+- Bootstrap log `/var/log/terminal-panel-bootstrap.log`, success marker
+  `/var/lib/terminal-panel-bootstrap/success`, and outputs `panel_url`, `public_ip`,
+  `xray_endpoint`, `instance_id`, `availability_domain`.
+
+Resource Manager auto-fills `tenancy_ocid`, `compartment_ocid` and `region` and injects provider
+authentication; the provider block only needs `region`. Optional variables: `ssh_public_key` (for
+the `ubuntu` user), `ssh_allowed_cidr` (default `0.0.0.0/0`), `availability_domain` and
+`boot_volume_size_in_gbs`. The stack archive is the whole `main` repository (~13 MB). It downloads
+`install.sh` from `https://raw.githubusercontent.com/terminal-rty/terminal-panel/main/install.sh`,
+so the deploy button only works after the installer is merged to `main` (currently 404 there).
+
+Limits and caveats:
+
+- Always Free resources are free only in the tenancy **home region**; creating the stack in another
+  region can incur charges. A payment card is required for identity verification at signup.
+- AMD Micro capacity is only offered in one availability domain per home region and can be
+  temporarily unavailable ("Out of host capacity"). Retry later or set `availability_domain` to the
+  AD shown for Always Free Micro instances in the console.
+- Always Free limits: up to two AMD Micro instances, 200 GB combined boot/block storage, 10 TB/month
+  outbound; the stack creates one instance and a 50 GB boot volume.
+- Oracle may reclaim Always Free compute instances that remain idle over 7 days (95th-percentile
+  CPU < 20% and network < 20%; memory < 20% applies to A1 shapes). A light panel/Xray workload may
+  qualify as idle; there is no allowed way to fake load. Terms can change.
+- The ephemeral public IPv4 can change if the instance is stopped/recreated or the VNIC is
+  recreated. Re-run `sudo bash /usr/local/sbin/terminal-panel-bootstrap.sh` after the IP changes; it
+  updates the existing env IP fields, regenerates the Caddyfile and reissues the certificate while
+  keeping panel data. Alternatively edit `/etc/terminal-panel/terminal-panel.env` and
+  `/etc/caddy/Caddyfile`.
+- Direct-IP Let's Encrypt issuance needs inbound TCP 80 and 443 from the internet and uses Caddy's
+  short-lived certificate profile; renewal is automatic while Caddy runs. The Caddyfile and
+  bootstrap checks are local only (`caddy validate` v2.11.9); issuance/renewal on a real OCI VM was
+  not tested here.
+- Open setup (`--setup-mode open`) lets the first visitor claim the fresh panel and closes
+  permanently after the owner exists. Create the owner immediately after `panel_url` loads.
+  Browsing over HTTP is redirected to HTTPS; the panel itself binds to `127.0.0.1:4100`.
+- If cloud-init fails, inspect `/var/log/terminal-panel-bootstrap.log` (and
+  `journalctl -u terminal-panel -u caddy`) using SSH (`ssh ubuntu@PUBLIC_IP`) or the Oracle console.
+- The Terraform stack was validated with `terraform init -backend=false`/`terraform validate` (OCI
+  provider v10.1.0), `terraform fmt -check`, Caddy v2.11.9 `caddy validate`, YAML parsing, and
+  `bash -n`/function tests of the bootstrap script. No live Oracle deployment, real Caddy service
+  start, or live Let's Encrypt IP certificate issuance has been verified.
 
 ## Using the panel host itself as a local Xray node (PaaS)
 
