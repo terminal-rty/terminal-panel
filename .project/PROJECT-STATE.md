@@ -1,4 +1,107 @@
-# PROJECT-STATE — verified checkpoint (2026-12-25, pushed + CI green)
+# PROJECT-STATE — verified checkpoint (2026-12-27 local; pushed/CI-green checkpoint 2026-12-25)
+
+## No-card provider docs (T-043, 2026-12-27, docs-only, branch `feature/vps-installer`, not pushed)
+
+- User request: add no-card providers that give free credit like Railway and reject card-required
+  options such as Oracle Cloud.
+- Researched official docs/pricing/API/terms only; no new account, payment, or deployment.
+  Selfhost.dev (primary): $5 welcome credit without card (once per person, may expire, 18+), EU 2 GB
+  `cpx11` was $0.0192/hr ≈ $0.46/day (~10–11 days; console authoritative), GitHub Dockerfile app
+  with `PORT=4100`, HTTPS platform URL/custom domain, public TCP e.g. `24443` host→container.
+  Documented limitation: single-container GitHub deploys expose no persistent `/data` volume in
+  console/API; data (SQLite/master key/users/Xray/backups) is lost on recreate/redeploy; Compose
+  named volume requires a prebuilt public image not published; project bills hourly until deleted;
+  promotional-credit-only accounts deleted at zero balance. Status PARTIALLY_SUPPORTED/documented,
+  no live deploy. Natbox.io: one-month no-card trial root VPS (256 MB RAM, 0.5 shared core, 3 GB
+  SSD, 100 GB monthly transfer, 5 forwarded IPv4 ports where first maps SSH 22 and others keep the
+  same port inside, IPv6 `/80`, own-domain HTTPS/Caddy, EU, no Docker, limited Telegram drop-code
+  slots, private personal VPN allowed/public proxy banned, suspended 2 days after month end and
+  deleted 14 days later; light/test only). Weeny Cloud: 7-day full-size trial (4 GB) no card, then
+  free 1 vCPU/1 GB/10 GiB persistent disk/50 GB outbound; trial awake with direct TCP/UDP; free
+  sleeps after 30 quiet minutes and closes direct TCP/UDP ports (authenticated personal proxy over
+  app HTTPS/WebSocket only); AUP allows authenticated personal VPN/proxy on trial and paid plans;
+  not live-tested. KmerHosting free tier noted but not recommended (no direct TCP/REALITY); Oracle
+  explicitly card-required/not no-card; many card/ephemeral/no-TCP/AUP-ban candidates ruled out;
+  unverified leads not presented as usable.
+- Updated English/Persian hosting guides, READMEs, installation docs, acceptance matrix, changelog,
+  handoff, task records, roadmap, and project memory. Documentation-only; `git diff --check` clean;
+  no code/scripts changed; no push or provider action.
+
+## Oracle Cloud Always Free stack + installer open setup mode (T-042, branch `feature/vps-installer`, local only, not pushed)
+
+- User goal: free hosting options beyond Railway so users arriving from the owner's GitHub can deploy
+  TERMINAL Panel and stay connected for at least one day. Oracle Cloud Always Free was chosen:
+  Always Free `VM.Standard.E2.1.Micro` (1 GB RAM, 24/7, 200 GB combined block storage, 10 TB/month
+  outbound) with card verification and home-region limits.
+- Root Terraform stack added for Oracle Resource Manager: `versions.tf` (OCI provider
+  `>= 6.30.0, < 11.0.0`, ORM-injected auth, region-only provider), `variables.tf`
+  (`tenancy_ocid`, `compartment_ocid`, `region`, optional `availability_domain`, `ssh_public_key`,
+  `ssh_allowed_cidr`, `boot_volume_size_in_gbs` 50–200), `network.tf` (VCN `10.0.0.0/16`, public
+  subnet `10.0.1.0/24`, IGW, route table, security list TCP 22 from CIDR, 80, 443, 24443),
+  `compute.tf` (per-AD shape check for `VM.Standard.E2.1.Micro`, pick first AD offering it, newest
+  Canonical Ubuntu 24.04 image, ephemeral public IPv4, 50 GB boot volume), `outputs.tf`
+  (`panel_url`, `public_ip`, `xray_endpoint`, `instance_id`, `availability_domain`).
+- `cloud-init.yaml` bootstrap: apt lock timeout/retries; public IPv4 via OCI IMDSv2
+  (`Authorization: Bearer Oracle`) + external fallbacks; idempotent host iptables ACCEPT for TCP
+  80/443/24443 persisted with `netfilter-persistent`; existing env public-IP sync function;
+  `install.sh --mode systemd --bind 127.0.0.1 --public-url https://IP --setup-mode open
+  --xray-port 24443`; Caddy from official Cloudsmith apt repo; Caddyfile with `default_sni IP`,
+  direct-IP ACME `shortlived` profile, loopback proxy `127.0.0.1:4100`; loopback `--resolve` HTTPS
+  200 check; log `/var/log/terminal-panel-bootstrap.log`, success marker
+  `/var/lib/terminal-panel-bootstrap/success`.
+- `install.sh`: new `--setup-mode token|open` (default `token`); `open` writes
+  `TERMINAL_SETUP_MODE=open` for a fresh automated deploy and closes permanently after first owner;
+  validation updated; existing config keeps its setup mode on re-run with ignored-option warning.
+- Docs/READMEs (`README.md`, `README.fa.md`, `docs/CLOUD-HOSTING.fa.md` Persian walkthrough,
+  `docs/HOSTING.md`, `docs/INSTALLATION.md`, `docs/CONFIGURATION.md`,
+  `docs/TROUBLESHOOTING.md`, `docs/ACCEPTANCE-MATRIX.md`, `CHANGELOG.md`, `HANDOFF.md`,
+  `TASKS.md`, `ROADMAP.md`, `.project/*`) updated with deploy button, limitations (card
+  verification, home region, single AD/capacity, idle reclamation, ephemeral IP, open setup warning)
+  and honest unverified statuses. `.gitignore` excludes Terraform state/plugins; `.dockerignore`
+  excludes stack files; archive/verify scripts include the stack.
+- Verified locally: `terraform fmt -check`; `terraform init -backend=false` + `terraform validate`
+  with OCI provider v10.1.0; Caddy v2.11.9 `caddy validate` of generated Caddyfile; YAML parse of
+  `cloud-init.yaml` + extracted bootstrap `bash -n`; IP-sync function test; `bash
+  scripts/test-install.sh` all groups pass (including open mode); panel tests pass (2 Chromium
+  skips locally); `git diff --check` clean.
+- NOT verified: live Oracle account deployment, real cloud-init/Caddy/systemd on OCI, Let's Encrypt
+  direct-IP certificate issuance/renewal, VLESS traffic on OCI, and raw `install.sh` URL on `main`
+  (currently 404). No push, no deploy, no production/Railway change. Branch waiting for owner
+  approval to push/merge.
+
+## Linux VPS installer (T-041, branch `feature/vps-installer`, local only, not pushed)
+
+- Added root `install.sh`: Linux VPS installer with `--mode auto|systemd|docker`. Auto prefers
+  systemd and falls back to Docker. systemd mode installs pinned Node.js 22.13.1 with SHA-256
+  verification (or reuses `/opt/terminal-panel/runtime/node`), production deps from the lockfile
+  with scripts disabled, app in `/opt/terminal-panel/app`, data in `/var/lib/terminal-panel` (700,
+  `terminal-panel` service user), sandboxed `terminal-panel.service`, health check. Docker mode
+  builds `terminal-panel:local`, mounts `terminal-panel-data` at `/data`, maps panel/Xray ports,
+  and health-checks the container. Source archive extraction selects only panel/support files.
+- First install writes root-only `/etc/terminal-panel/terminal-panel.env` (600) with a generated
+  44-char base64 (32-byte) master key, `NODE_ENV=production`, `TERMINAL_SETUP_MODE=token`,
+  `TERMINAL_LOCAL_XRAY=1`, `TERMINAL_LOCAL_XRAY_AUTO=1`, Xray ports, and supplied/auto-detected
+  public host. No default admin, no key output, no firewall changes. Re-run preserves config/data
+  (and warns that port/bind/public options were ignored); mode switch is rejected. Docker panel
+  host port is stored in env metadata while the container listens on 4100.
+- Added `scripts/test-install.sh` and wired it into CI; added real Docker-mode installer smoke to
+  the CI `docker` job; included `install.sh`/`scripts/test-install.sh` in the standalone archive
+  and docs (`README`, `README.fa`, `INSTALLATION`, `CONFIGURATION`, `DOCKER`, `HOSTING`,
+  `CLOUD-HOSTING.fa`, `TROUBLESHOOTING`, `UPGRADE`, `CI`, `ACCEPTANCE-MATRIX`, `panel/README`).
+- Verified locally: `bash -n install.sh scripts/*.sh`, `git diff --check`; `scripts/test-install.sh`
+  (syntax/negative args, isolated systemd test root, env mode 600/data 700/unit/key checks,
+  re-run config preservation, ignored-option warning, edited env port on re-run, installed app
+  serving `/login.html` 200 + `setup/status` token/needsSetup true, fake-Docker config/mappings/
+  health/replacement/preservation, source archive extraction). Full test-root systemd install from
+  the live GitHub `main` source archive with actual Node.js 22.13.1 download/SHA-256/npm ci passed
+  (exit 0, Node v22.13.1, `ssh2` present, key absent from output); auto public-host detection
+  passed. `cd panel && npm test` passed with 2 Chromium skips (53 tests, 51 passed); source archive
+  rebuild and `scripts/verify-standalone.sh` passed (panel archive now 114 files). Linux sandbox has
+  no Docker, so the real Docker path was covered only by a fake CLI.
+- Not verified / not run: real systemd service startup on a VPS; real Docker-mode install; new CI
+  workflow run on GitHub (branch not pushed, waiting for owner approval); public raw install URL
+  (works after merge to `main`); real VPS Xray/SSH T-021 remains blocked. No push, no Railway
+  service change, no deploy.
 
 ## One-click Railway deploy (T-040, merged PR #8, CI green, live runtime verified)
 
@@ -145,7 +248,7 @@ in `docs/VERSIONING.md`.
 - Scripts: `scripts/build-source-archives.sh`, `scripts/verify-standalone.sh`.
 - CI: `.github/workflows/terminal-panel-ci.yml` (backend, Chromium, responsive, Docker build, non-root,
   compose health, setup, restart + persistence, cleanup; `workflow_dispatch`).
-- Docs: `docs/INSTALLATION.md` (expanded, explicitly no installer/one-command install), `docs/CI.md`
+- Docs (at that time): `docs/INSTALLATION.md` (expanded; installer added later in T-041), `docs/CI.md`
   (owner trigger steps), `docs/CLOUD-HOSTING.fa.md` (Persian; Railway/Render/Lucity verified sources),
   `docs/ACCEPTANCE-MATRIX.md` (all requirements, honest statuses), `docs/ANDROID-OWNER-GUIDE.fa.md`,
   `docs/VERSIONING.md`; updated `docs/HOSTING.md`, `docs/VPS-HUNTER.md`, `docs/GITHUB.md`,
@@ -162,5 +265,11 @@ in `docs/VERSIONING.md`.
 - Live cloud hosting: Railway panel + local Xray node VERIFIED (2026-12-25, owner service) and
   full one-click template runtime flow VERIFIED on a fresh temporary Railway project (deleted
   afterward); Render/Lucity/Fly.io remain DOCUMENTED/PARTIALLY_SUPPORTED with no live deployment.
-- No automated installer or one-command installer exists by design; docs only.
+- Linux VPS installer `install.sh` exists and is locally checked (test-root systemd + fake-Docker
+  + full GitHub-source/Node-runtime test-root); real VPS systemd startup, real Docker mode and the
+  new CI installer steps are not yet verified.
+- No-card providers (Selfhost.dev, Natbox.io, Weeny Cloud) are documented only from official
+  sources on 2026-12-27; no account/deployment. Selfhost.dev single-container GitHub deploy has no
+  persistent `/data`; Natbox.io trial is tiny (256 MB RAM) and Weeny free tier sleeps/closes direct
+  ports; Oracle requires card and is not a no-card option.
 - PWA deferred (`docs/PWA-REVIEW.md`); VPS Hunter `sites-dist/` not rebuilt.

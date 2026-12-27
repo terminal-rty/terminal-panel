@@ -69,7 +69,7 @@ Root package and lock are aligned to 1.4.0 without removing 1.0.0-1.3.1 history;
 a `## 1.4.0 (preview)` section. TERMINAL Panel keeps `VERSION` / `panel/package*.json` = 0.1.0. Rules in
 `docs/VERSIONING.md`. VPS Hunter was not downgraded.
 
-## D-013 No automated installer is claimed
+## D-013 No automated installer is claimed (superseded by D-018)
 
 The repository has no installer script or one-command install. Only documentation, Dockerfile, compose and
 manual commands exist. `docs/INSTALLATION.md` states this first; no privileged remote installer, firewall or
@@ -122,8 +122,121 @@ the panel without handling Railway/provider/panel details. Implemented as:
   or Railway's `RAILWAY_TCP_PROXY_DOMAIN`/`RAILWAY_TCP_PROXY_PORT`, then run AUTO setup only while
   that local node has no inbound. Existing/deleted nodes are not overwritten or recreated.
 - D-007 is superseded only for the verified Railway template; production code deploy is still not
-  automated. Local shell installer remains not implemented (D-013). Template provisioning and the
-  full first-run flow on `main` (`bb89287`, PR #8) were verified live on fresh temporary Railway
-  projects on 2026-12-25 (open setup without code, Local Node auto-provision/AUTO setup/default user
-  link, real VLESS + REALITY HTTP 204 via TCP Proxy); temporary projects were deleted and the live
-  `cooperative-adventure` service was not changed. Details are recorded in `.project/TEST-STATUS.md`.
+  automated. At the time of PR #8, no local shell installer existed (D-013, later superseded by
+  D-018). Template provisioning and the full first-run flow on `main` (`bb89287`, PR #8) were
+  verified live on fresh temporary Railway projects on 2026-12-25 (open setup without code, Local
+  Node auto-provision/AUTO setup/default user link, real VLESS + REALITY HTTP 204 via TCP Proxy);
+  temporary projects were deleted and the live `cooperative-adventure` service was not changed.
+  Details are recorded in `.project/TEST-STATUS.md`.
+
+## D-018 Linux VPS one-command installer with systemd and Docker modes (2026-12-25)
+
+Supersedes D-013. Root `install.sh` is now the official Linux VPS installer for TERMINAL Panel:
+- `--mode auto` prefers systemd when systemd is running and the host has it; otherwise it uses a
+  reachable Docker daemon (`--mode systemd|docker` overrides). systemd mode installs pinned Node.js
+  22.13.1 after SHA-256 verification (reusing `/opt/terminal-panel/runtime/node` when valid),
+  installs production dependencies from `panel/package-lock.json` with scripts disabled, and runs
+  a hardened `terminal-panel.service` under the `terminal-panel` system user with data in
+  `/var/lib/terminal-panel` (mode 700). Docker mode builds `terminal-panel:local`, mounts the
+  `terminal-panel-data` volume at `/data`, and maps panel/Xray ports.
+- First install downloads the source archive over HTTPS, extracts only panel/support files, creates
+  root-only `/etc/terminal-panel/terminal-panel.env` (mode 600) with a random 32-byte base64
+  `TERMINAL_MASTER_KEY`, `TERMINAL_SETUP_MODE=token`, `TERMINAL_LOCAL_XRAY=1`,
+  `TERMINAL_LOCAL_XRAY_AUTO=1`, local ports, and an auto-detected or `--public-host` public host.
+  It never creates a default admin account, never prints the master key, never modifies firewall
+  rules, and preserves the env file and data on re-run. Switching mode on an existing config is
+  rejected. Options that would alter an existing config are ignored with a warning; editing the env
+  file is documented.
+- `scripts/test-install.sh` covers CLI validation, isolated test-root systemd installs (test-only
+  `TERMINAL_INSTALL_TEST_ROOT` and `TERMINAL_INSTALL_TEST_NODE_BIN`, with `file://` source URLs
+  allowed only in test mode), config/key/permission checks, re-run preservation, installed-app
+  smoke, fake-Docker mode flow, and source archive extraction. CI runs this test and adds a real
+  Docker-mode installer smoke step.
+- Status: local test-root, full GitHub-source/Node-runtime download, and fake-Docker checks pass.
+  Real systemd service startup on a VPS and a real Docker-mode run are NOT verified yet; the new CI
+  steps have not run on GitHub; the raw GitHub installer URL becomes live only after merge to
+  `main`. Railway one-click behavior and the live `cooperative-adventure` service are unchanged.
+
+## D-019 Oracle Cloud Always Free stack and installer open setup mode (2026-12-27)
+
+User asked for free hosting options beyond Railway so users arriving from the owner's GitHub can
+deploy TERMINAL Panel and stay connected for at least one day. Chosen approach: a root Terraform
+stack for Oracle Cloud Resource Manager using the Always Free AMD Micro shape, reusing the existing
+`install.sh` systemd path and adding Caddy direct-IP HTTPS.
+- `install.sh --setup-mode token|open` (default `token`): `open` writes `TERMINAL_SETUP_MODE=open`
+  for fresh automated deployments only; the panel already closes open setup permanently after the
+  first owner. Re-runs preserve existing config/setup mode and warn about ignored options. Setup
+  code/secure defaults are unchanged for normal installs.
+- Oracle stack: `versions.tf` (OCI provider >= 6.30.0, < 11.0.0; ORM injects auth, provider gets
+  region only), `variables.tf` (tenancy/compartment/region plus optional AD/SSH key/CIDR/boot size),
+  `network.tf` (VCN/subnet/IGW/route table/security list TCP 22 from CIDR, 80, 443, 24443),
+  `compute.tf` (per-AD shape availability check for `VM.Standard.E2.1.Micro`, first AD with the
+  shape or explicit override, newest Canonical Ubuntu 24.04 image, ephemeral public IP, 50 GB boot
+  volume), `outputs.tf`, `cloud-init.yaml` (IMDSv2 public IPv4 + external fallbacks, idempotent
+  host iptables persisted with `netfilter-persistent`, installer in systemd mode bound to
+  127.0.0.1 with `--setup-mode open` and `https://IP` public URL, Caddy from official Cloudsmith
+  repo, Caddyfile with `default_sni IP`, ACME `shortlived` profile, loopback proxy, local loopback
+  HTTPS health check, success marker; rerunnable IP-sync function for ephemeral IP changes).
+- Choice of direct-IP Let's Encrypt via Caddy (`shortlived` profile) instead of sslip.io/nip.io
+  avoids third-party DNS dependencies; requires inbound 80/443 and was validated only locally with
+  Caddy v2.11.9 (`validate`), not live-issued.
+- Alternative providers were ruled out for free + >=1-day connected use: ClawCloud Run, Zeabur,
+  Koyeb, PikaPods, Back4App Containers, Render Free (ephemeral disk/sleep), Fly.io, Liara,
+  SnapDeploy/Deplexo/DeployVera, Suga, Northflank Sandbox, Lucity Trial, Hoody Free.
+- Honest status: local `terraform fmt -check`, `terraform init -backend=false` + `terraform validate`
+  (OCI v10.1.0), Caddy validate, YAML parse, bootstrap `bash -n` + IP-sync test, installer and panel
+  tests passed. No live Oracle account/deployment, no real cloud-init/Caddy/systemd run on OCI, no
+  live Let's Encrypt IP certificate issuance/renewal, and no live Oracle VLESS traffic. The stack's
+  cloud-init downloads `install.sh` from `main`, which currently returns 404 until the branch is
+  pushed/merged. No push, deployment, or production/Railway change was made.
+
+## D-020 No-card provider docs: Selfhost.dev primary, Natbox/Weeny trials; Oracle excluded from no-card list (2026-12-27)
+
+User asked for free providers without a credit card that give credit like Railway and to reject
+card-required options such as Oracle Cloud. Official docs, pricing pages, APIs and terms were
+reviewed on 2026-12-27; no account, payment, or live deployment was created for any provider.
+
+- **Selfhost.dev** is the primary no-card recommendation and closest match to Railway: $5 welcome
+  credit at signup without a card (once per person, may expire, 18+), GitHub `Dockerfile` build from
+  root `Dockerfile`, container port `4100`, generated HTTPS platform URL or custom domain, and
+  public raw TCP ports (e.g. `24443` host→container; reserved ports `22, 80, 443, 6001, 6002, 8000,
+  8080, 8081`). Smallest EU 2 GB `cpx11` was $0.0192/hr ≈ $0.46/day (~10–11 days); EU `cax11` was
+  $0.0224/hr (~$0.54/day); US/Singapore cost more. Project server bills hourly while it exists even
+  if apps are paused; delete the whole project to stop billing; promo-only accounts are deleted at
+  zero balance; servers above $0.08/hr refused for never-paid orgs; terms prohibit crypto mining,
+  multiple promotional-credit accounts and abuse, with no VPN/proxy ban found. **Limitation:**
+  single-container GitHub deploys have no persistent-volume setting in console/API (`update_deployment_build_config`
+  supports only build/env/port fields), so `/data` (SQLite DB, master key, users, Xray binary/config,
+  backups) is lost on container recreate/redeploy. Compose build pack supports named volumes and
+  pre-built images only, rejects `build:` contexts, and the repo publishes no public image. Status:
+  `PARTIALLY_SUPPORTED` / documented, not live-tested.
+- **Natbox.io** is a secondary no-card one-month trial root VPS (limited slots via Telegram drop
+  code, non-disposable email, one per new customer): 256 MB RAM / 0.5 shared core / 3 GB SSD / 100 GB
+  monthly in+out (10 Mbit/s above), 5 forwarded IPv4 ports + IPv6 `/80`, EU, root SSH, no Docker on
+  trial; first forwarded port maps internal SSH 22 and others keep the same port number inside;
+  own-domain HTTPS via Domains tab (A+TXT, up to 2 domains, Caddy works on shared 80/443); private
+  personal VPN allowed, public/open VPN/proxy and mining banned; not renewed, suspended 2 days after
+  month end and deleted 14 days later per terms. Status: `DOCUMENTED`, no trial claimed or live run.
+- **Weeny Cloud** is a third no-card option for short trials: 7-day full-size trial (4 GB per
+  pricing page; stays awake, direct TCP/UDP ports allowed) then free forever 1 vCPU / 1 GB / 10 GiB
+  persistent disk / 50 GB outbound per month, root SSH and HTTPS; free tier sleeps after 30 quiet
+  minutes and closes direct TCP/UDP ports, allowing only authenticated personal proxy over app
+  HTTPS/WebSocket. AUP allows authenticated personal VPN/proxy on trial and paid plans (also
+  friends), bans open proxies/mining. Xray VLESS/REALITY not configured in their recipe and panel
+  setup not live-tested. Status: `DOCUMENTED`.
+- **KmerHosting Free VPS** (1 vCPU / 256 MB / 3 GB disk+traffic monthly, France, approval/waitlist)
+  is no-card free but exposes only one shared IPv4 TCP port (SSH) plus same UDP; web/HTTPS needs
+  own domain, no direct TCP/REALITY, must be used every 30 days or stopped/deleted at 60. Not
+  recommended for built-in Local Node; documented as limited.
+- **Oracle Cloud Always Free** stays in the repo but requires card verification at signup and is
+  explicitly NOT a no-card option. Other ruled-out providers: card requirement, ephemeral storage,
+  sleepers, tiny caps, no public TCP, or VPN/proxy bans (ClawCloud Run shut down, Suga, PikaPods,
+  Light Cloud, Square Cloud, Simafri, Render Free, Koyeb, Back4App, Zeabur, Fly.io without card,
+  SnapDeploy, EthioDeploy, Daki Wiki, Zoho Catalyst AppSail, Northflank Sandbox, Qoddi, Sevalla,
+  Adaptable, static hosts, Zerops, Clever Cloud, Hostless, Lucity, Cloady, Waifly, Blitz.cloud,
+  Altare, DeployVera, Serv00, alwaysdata). MS HOST/CreateOS/ReadyServer/vpsfree.io remain
+  unverified leads and are not documented as usable.
+- Docs updated (EN + FA) with exact steps, prices, expiry/deletion, data-loss, TCP-port and AUP
+  caveats, plus `docs/HOSTING.md`, `docs/CLOUD-HOSTING.fa.md`, `README.md`, `README.fa.md`,
+  `docs/INSTALLATION.md`, `docs/ACCEPTANCE-MATRIX.md`, and project records. Documentation-only:
+  `git diff --check` passes; no provider account, payment, deployment, or push was performed.

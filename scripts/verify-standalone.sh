@@ -28,9 +28,22 @@ if [ -f /tmp/fonts.conf ]; then export FONTCONFIG_FILE=/tmp/fonts.conf; fi
 echo "== syntax check =="
 node --check server.js
 for f in lib/*.js public/*.js scripts/*.mjs; do node --check "$f"; done
+bash -n ../install.sh
+bash ../install.sh --help | grep -q -- '--public-host'
+for f in versions.tf variables.tf network.tf compute.tf outputs.tf cloud-init.yaml; do
+  [ -f "../$f" ] || { echo "Oracle Cloud stack file missing from archive: $f" >&2; exit 1; }
+done
+sed -n '/^      #!\/usr\/bin\/env bash/,/^runcmd:/p' ../cloud-init.yaml | sed '$d' | sed 's/^      //' > "$WORK/bootstrap.sh"
+bash -n "$WORK/bootstrap.sh"
+bash ../install.sh --help | grep -q -- '--setup-mode'
 
 echo "== test suite against the isolated package =="
 npm test
+if [ "$(id -u)" -eq 0 ]; then
+  bash ../scripts/test-install.sh
+else
+  echo "== skipping installer test-root checks (requires root) =="
+fi
 
 echo "== isolated startup smoke test =="
 export TERMINAL_DATA_DIR="$WORK/data" TERMINAL_SETUP_TOKEN="standalone-verify-setup-code"

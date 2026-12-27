@@ -53,5 +53,28 @@
 - Versions aligned without downgrade: VPS Hunter 1.4.0, TERMINAL Panel 0.1.0 (`docs/VERSIONING.md`).
 - Standalone package verified in a temp folder (`scripts/verify-standalone.sh`): install, 51/51 tests, startup, setup, graceful shutdown, permissions, restart persistence.
 - CI workflow prepared for backend/Chromium/responsive/Docker build/health/restart/persistence; remains UNVERIFIED until it runs (`docs/CI.md`).
-- Installation docs completed; no automated installer exists. Cloud hosting docs completed for Railway/Render/Lucity (Persian guide), no live deploy. Acceptance matrix and Android owner guide added.
+- Installation docs completed; at that time no automated installer existed. Cloud hosting docs completed for Railway/Render/Lucity (Persian guide), no live deploy. Acceptance matrix and Android owner guide added.
 - Remaining: real VPS (T-021), live hosting, external backup archive upload, separate VPS Hunter repo. CI, LICENSE and public merge are done.
+
+## PHASE 8 — Linux VPS one-command installer — LOCAL IMPLEMENTATION 2026-12-25
+
+- Added root `install.sh` (systemd or Docker mode, pinned Node.js 22.13.1, root-only env/master key, local Xray auto-setup, config/data preservation, no firewall changes) and `scripts/test-install.sh`.
+- Local checks pass: test-root systemd install and re-run, installed-app health/setup status, fake-Docker mode, full test-root install from live GitHub source archive with real Node download/SHA-256/npm ci, auto public-host detection, archive extraction; docs and acceptance matrix updated.
+- CI workflow gains installer tests and a real Docker-mode installer smoke step; standalone archive scripts include installer/test.
+- Not verified yet: real systemd service on a VPS, real Docker-mode installer, new CI runs (branch unpushed), raw GitHub installer URL after merge to `main`, real VPS Xray/SSH traffic (T-021).
+
+## PHASE 9 — Oracle Cloud Always Free stack + installer open setup mode — LOCAL IMPLEMENTATION 2026-12-27
+
+- Added `install.sh --setup-mode token|open` (default `token`; open closes permanently after the first owner) and updated `scripts/test-install.sh` with CLI, open-mode install and setup-status checks; token mode unchanged.
+- Added root Terraform stack (`versions.tf`, `variables.tf`, `network.tf`, `compute.tf`, `outputs.tf`) + `cloud-init.yaml` for Oracle Resource Manager: Always Free `VM.Standard.E2.1.Micro` on Ubuntu 24.04 in home region, VCN/subnet/security list (22/80/443/24443), host iptables, systemd `install.sh` with `open` setup and loopback binding, Caddy direct-IP Let's Encrypt HTTPS (`shortlived` profile), bootstrap log and IP-change sync.
+- Local validation passed: `terraform fmt -check`, `terraform validate` (OCI provider 10.1.0), Caddy v2.11.9 `validate`, YAML parse, `bash -n`, IP-sync test, installer tests and panel tests.
+- Docs updated: Oracle deploy button and Persian walkthrough with card verification, home-region, single-AD capacity, idle-reclamation, ephemeral-IP and open-setup warnings; `.gitignore`/`.dockerignore`, source archive and standalone verification include the stack files.
+- Not verified yet: live Oracle Cloud deployment, real cloud-init/Caddy/systemd services on OCI, Let's Encrypt direct-IP issuance/renewal, VLESS traffic on OCI, and the raw `install.sh` URL on `main` (branch not pushed/merged). No push or deploy.
+
+## PHASE 10 — No-card hosting research and documentation — 2026-12-27
+
+- Researched no-card free-credit/trial providers from official docs, pricing APIs and terms; no account, payment or deployment created.
+- Documented Selfhost.dev as primary no-card option: $5 welcome credit no card, EU 2 GB ≈ $0.46/day (~10–11 days), GitHub Dockerfile deploy, HTTPS URL/domain and public TCP port; critical limitation: single-container GitHub deploys have no persistent `/data` volume, so data is lost on container recreate/redeploy (Compose named volume needs a public prebuilt image not yet published); hourly project billing until deletion; promo-only accounts deleted at zero balance. Status `PARTIALLY_SUPPORTED`.
+- Documented Natbox.io one-month no-card trial root VPS (256 MB RAM/0.5 core/3 GB SSD/100 GB, forwarded ports + IPv6, own-domain HTTPS/Caddy, private personal VPN only, Telegram slots; very light use) and Weeny Cloud no-card 7-day full-size trial then free tier that sleeps after 30 minutes and closes direct TCP/UDP ports (direct ports only on trial/paid). Status `DOCUMENTED`.
+- Clarified Oracle requires card verification and is excluded from the no-card list; noted KmerHosting lacks direct TCP/REALITY; recorded ruled-out providers and unverified leads.
+- Updated English/Persian hosting guides, READMEs, installation docs, acceptance matrix, changelog, handoff, tasks and project memory. Docs-only; `git diff --check` clean; live provider runs remain unverified.

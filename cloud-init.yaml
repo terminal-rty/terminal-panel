@@ -1,0 +1,282 @@
+#cloud-config
+write_files:
+  - path: /usr/local/sbin/terminal-panel-bootstrap.sh
+    owner: root:root
+    permissions: '0755'
+    content: |
+      #!/usr/bin/env bash
+      set -Eeuo pipefail
+      umask 022
+
+      LOG_FILE="/var/log/terminal-panel-bootstrap.log"
+      INSTALLER_URL="https://raw.githubusercontent.com/terminal-rty/terminal-panel/main/install.sh"
+      PANEL_PORT="4100"
+      XRAY_PORT="24443"
+      PUBLIC_IP=""
+      INSTALLER_TMP=""
+
+      mkdir -p /var/log /var/lib/terminal-panel-bootstrap
+      exec > >(tee -a "$LOG_FILE") 2>&1
+
+      log() { printf '[terminal-panel-bootstrap] %s\n' "$*"; }
+      warn() { printf '[terminal-panel-bootstrap] WARNING: %s\n' "$*" >&2; }
+      fail() { printf '[terminal-panel-bootstrap] ERROR: %s\n' "$*" >&2; exit 1; }
+
+      cleanup() {
+        if [ -n "$INSTALLER_TMP" ] && [ -f "$INSTALLER_TMP" ]; then
+          rm -f -- "$INSTALLER_TMP"
+        fi
+      }
+      trap cleanup EXIT
+      trap 'status=$?; printf "[terminal-panel-bootstrap] ERROR: line %s failed with exit code %s\n" "$LINENO" "$status" >&2' ERR
+
+      valid_ipv4() {
+        local ip="$1" octet
+        [[ "$ip" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]] || return 1
+        local IFS=.
+        for octet in $ip; do
+          [[ "$octet" =~ ^[0-9]+$ ]] || return 1
+          [ "$((10#$octet))" -ge 0 ] && [ "$((10#$octet))" -le 255 ] || return 1
+        done
+      }
+
+      apt_retry() {
+        local attempt
+        for attempt in 1 2 3 4 5; do
+          if DEBIAN_FRONTEND=noninteractive apt-get \
+            -o DPkg::Lock::Timeout=120 \
+            -o Acquire::Retries=3 \
+            "$@"; then
+            return 0
+          fi
+          [ "$attempt" -lt 5 ] || return 1
+          log "apt-get $* failed (attempt $attempt); retrying in 5 seconds..."
+          sleep 5
+        done
+      }
+
+      install_prerequisites() {
+        log "Installing prerequisite packages..."
+        apt_retry update -qq || fail "apt-get update failed after 5 attempts"
+        apt_retry install -y -qq --no-install-recommends \
+          apt-transport-https \
+          ca-certificates \
+          curl \
+          gnupg \
+          iptables \
+          iptables-persistent \
+          || fail "Could not install prerequisite packages"
+      }
+
+      detect_public_ipv4() {
+        local attempt ip url
+        for attempt in 1 2 3 4 5; do
+          ip="$(curl -fsS --max-time 3 --connect-timeout 2 \
+            -H 'Authorization: Bearer Oracle' \
+            'http://169.254.169.254/opc/v2/vnics/' 2>/dev/null \
+            | sed -n 's/.*"publicIp"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' \
+            | head -n 1 || true)"
+          ip="$(printf '%s' "${ip:-}" | tr -d '[:space:]')"
+          if valid_ipv4 "$ip"; then
+            printf '%s' "$ip"
+            return 0
+          fi
+          sleep 2
+        done
+        for url in https://api.ipify.org https://ifconfig.me/ip https://icanhazip.com; do
+          for attempt in 1 2; do
+            ip="$(curl -4 -fsS --max-time 8 --connect-timeout 4 "$url" 2>/dev/null | tr -d '[:space:]' || true)"
+            if valid_ipv4 "${ip:-}"; then
+              printf '%s' "$ip"
+              return 0
+            fi
+            sleep 2
+          done
+        done
+        return 1
+      }
+
+      configure_firewall() {
+        log "Allowing panel HTTPS, ACME HTTP validation and Local Node Xray through host iptables..."
+        command -v iptables >/dev/null 2>&1 || fail "iptables is not installed"
+        local port
+        for port in 80 443 "$XRAY_PORT"; do
+          if iptables -C INPUT -p tcp --dport "$port" -j ACCEPT 2>/dev/null; then
+            log "iptables already allows TCP $port"
+          else
+            iptables -I INPUT 1 -p tcp --dport "$port" -j ACCEPT
+            log "iptables now allows TCP $port"
+          fi
+        done
+        command -v netfilter-persistent >/dev/null 2>&1 \
+          || fail "netfilter-persistent is not installed; cannot persist firewall rules"
+        netfilter-persistent save
+        if command -v systemctl >/dev/null 2>&1; then
+          systemctl enable netfilter-persistent >/dev/null 2>&1 \
+            || warn "Could not enable netfilter-persistent; firewall rules may not reload after reboot"
+        fi
+      }
+
+      sync_existing_public_ip() {
+        local public_ip="$1" env_file="/etc/terminal-panel/terminal-panel.env" tmp
+        [ -f "$env_file" ] || return 0
+        tmp="$(mktemp "${env_file}.XXXXXX")"
+        chmod 600 "$tmp"
+        awk -v new_ip="$public_ip" '
+          /^TERMINAL_LOCAL_PUBLIC_HOST=/ {
+            old = $0
+            sub(/^[^=]*=/, "", old)
+            if (old ~ /^([0-9]{1,3}\.){3}[0-9]{1,3}$/ && old != new_ip) {
+              print "TERMINAL_LOCAL_PUBLIC_HOST=" new_ip
+              next
+            }
+          }
+          /^TERMINAL_PUBLIC_URL=/ {
+            old = $0
+            sub(/^[^=]*=/, "", old)
+            sub(/^https:\/\//, "", old)
+            if (old ~ /^([0-9]{1,3}\.){3}[0-9]{1,3}$/ && old != new_ip) {
+              print "TERMINAL_PUBLIC_URL=https://" new_ip
+              next
+            }
+          }
+          { print }
+        ' "$env_file" > "$tmp"
+        if cmp -s "$env_file" "$tmp"; then
+          rm -f -- "$tmp"
+          return 0
+        fi
+        chown root:root "$tmp"
+        chmod 600 "$tmp"
+        mv -f -- "$tmp" "$env_file"
+        log "Updated existing panel public IP configuration to ${public_ip}."
+      }
+
+      run_panel_installer() {
+        local public_ip="$1"
+        log "Downloading the TERMINAL Panel installer..."
+        INSTALLER_TMP="$(mktemp /root/terminal-panel-install.XXXXXX.sh)"
+        curl -fsSL --retry 3 --retry-delay 5 --connect-timeout 15 --max-time 120 \
+          -o "$INSTALLER_TMP" "$INSTALLER_URL" \
+          || fail "Could not download $INSTALLER_URL"
+        chmod 700 "$INSTALLER_TMP"
+        log "Running the installer (systemd mode, open first-run setup, HTTPS public URL)..."
+        bash "$INSTALLER_TMP" \
+          --mode systemd \
+          --panel-port "$PANEL_PORT" \
+          --public-host "$public_ip" \
+          --bind 127.0.0.1 \
+          --public-url "https://${public_ip}" \
+          --setup-mode open \
+          --xray-port "$XRAY_PORT"
+        rm -f -- "$INSTALLER_TMP"
+        INSTALLER_TMP=""
+        log "TERMINAL Panel service is installed."
+      }
+
+      install_caddy() {
+        if command -v caddy >/dev/null 2>&1; then
+          log "Caddy is already installed: $(caddy version)"
+          return 0
+        fi
+        log "Installing Caddy from the official Cloudsmith apt repository..."
+        install -d -m 0755 /usr/share/keyrings /etc/apt/sources.list.d
+        curl -1sSLf --retry 3 --retry-delay 5 --connect-timeout 15 --max-time 60 \
+          'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' \
+          | gpg --batch --yes --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg \
+          || fail "Could not install the Caddy repository signing key"
+        chmod 0644 /usr/share/keyrings/caddy-stable-archive-keyring.gpg
+        curl -1sSLf --retry 3 --retry-delay 5 --connect-timeout 15 --max-time 60 \
+          -o /etc/apt/sources.list.d/caddy-stable.list \
+          'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' \
+          || fail "Could not add the Caddy apt repository"
+        chmod 0644 /etc/apt/sources.list.d/caddy-stable.list
+        apt_retry update -qq || fail "apt-get update failed while adding the Caddy repository"
+        apt_retry install -y -qq --no-install-recommends caddy \
+          || fail "Could not install Caddy from the official repository"
+        command -v caddy >/dev/null 2>&1 || fail "Caddy package did not install the caddy command"
+        log "Caddy installed: $(caddy version)"
+      }
+
+      write_caddyfile() {
+        local public_ip="$1" tmp
+        log "Writing Caddy configuration for https://${public_ip} ..."
+        install -d -m 0755 /etc/caddy
+        tmp="$(mktemp /etc/caddy/Caddyfile.XXXXXX)"
+        cat > "$tmp" <<EOF
+      {
+        default_sni ${public_ip}
+      }
+
+      https://${public_ip} {
+        tls {
+          issuer acme {
+            profile shortlived
+          }
+        }
+        reverse_proxy 127.0.0.1:${PANEL_PORT}
+      }
+      EOF
+        chmod 0644 "$tmp"
+        if ! caddy validate --config "$tmp" --adapter caddyfile; then
+          rm -f -- "$tmp"
+          fail "Generated Caddyfile is invalid"
+        fi
+        mv -f -- "$tmp" /etc/caddy/Caddyfile
+        log "Caddyfile written to /etc/caddy/Caddyfile"
+      }
+
+      start_caddy() {
+        log "Enabling and restarting Caddy..."
+        systemctl enable caddy >/dev/null 2>&1 || warn "Could not enable Caddy service"
+        systemctl restart caddy || fail "Could not start Caddy service"
+      }
+
+      verify_https() {
+        local public_ip="$1" code started_at
+        log "Waiting for the Let's Encrypt IP certificate and panel health check at https://${public_ip}/login.html ..."
+        started_at=$SECONDS
+        while [ $((SECONDS - started_at)) -lt 240 ]; do
+          # Test through Caddy on loopback to verify certificate validation and
+          # proxying without depending on OCI public-IP hairpin routing.
+          code="$(curl -sS -o /dev/null -w '%{http_code}' \
+            --resolve "${public_ip}:443:127.0.0.1" \
+            --connect-timeout 3 --max-time 5 \
+            "https://${public_ip}/login.html" 2>/dev/null || true)"
+          if [ "$code" = "200" ]; then
+            log "HTTPS health check passed (HTTP 200)."
+            return 0
+          fi
+          sleep 2
+        done
+        warn "HTTPS health check did not return HTTP 200 within 4 minutes."
+        journalctl -u caddy -n 40 --no-pager 2>/dev/null || true
+        fail "HTTPS is not ready. Check /var/log/terminal-panel-bootstrap.log, journalctl -u caddy and journalctl -u terminal-panel."
+      }
+
+      finish() {
+        local public_ip="$1"
+        printf 'public_ip=%s\ncompleted_at=%s\n' "$public_ip" "$(date -u +%FT%TZ)" \
+          > /var/lib/terminal-panel-bootstrap/success
+        log "Bootstrap complete."
+        log "Panel: https://${public_ip}/login.html"
+        log "Xray endpoint: ${public_ip}:${XRAY_PORT} (VLESS + REALITY; Local Node and AUTO setup are prepared by the panel)"
+        log "Open the panel now and create the owner account immediately; open setup closes permanently after the first owner exists."
+      }
+
+      install_prerequisites
+      PUBLIC_IP="$(detect_public_ipv4 || true)"
+      valid_ipv4 "$PUBLIC_IP" \
+        || fail "Could not detect the instance public IPv4 address from OCI metadata or external fallback services."
+      log "Public IPv4 address: ${PUBLIC_IP}"
+      configure_firewall
+      sync_existing_public_ip "$PUBLIC_IP"
+      run_panel_installer "$PUBLIC_IP"
+      install_caddy
+      write_caddyfile "$PUBLIC_IP"
+      start_caddy
+      verify_https "$PUBLIC_IP"
+      finish "$PUBLIC_IP"
+runcmd:
+  - - bash
+    - /usr/local/sbin/terminal-panel-bootstrap.sh

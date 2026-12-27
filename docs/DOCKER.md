@@ -58,6 +58,24 @@ Do not run `down -v` unless you have a verified backup and the master key.
 `GET /login.html` returns 200 when the panel is up. The compose health check uses Node's
 built-in `fetch` because the image has no curl or wget.
 
+## Installer (Docker mode)
+
+On a Linux VPS with a running Docker daemon, the root `install.sh` can build and run the image
+automatically:
+```
+curl -fsSL https://raw.githubusercontent.com/terminal-rty/terminal-panel/main/install.sh -o install.sh
+less install.sh
+sudo bash install.sh --mode docker --public-host YOUR_SERVER_IP
+```
+It creates the container `terminal-panel` from `terminal-panel:local`, mounts the named volume
+`terminal-panel-data` at `/data`, writes `/etc/terminal-panel/terminal-panel.env` (root-only mode
+600), publishes the panel port and Xray TCP port, enables the local Xray node and waits for
+`/login.html`. Defaults: panel TCP `4100`, Xray TCP `24443`. The installer never changes firewall
+rules. Read the setup code with `docker logs terminal-panel`. Local script tests cover the Docker
+mode config, port mappings, fake-Docker flow, health check and config preservation; a real Docker
+install is covered by a CI step that has not run yet, and the authoring sandbox has no Docker. See
+`docs/INSTALLATION.md`.
+
 ## Verification status
 
 Verified on GitHub-hosted CI (run `51759877196`, 2026-12-25): image build, non-root runtime user,

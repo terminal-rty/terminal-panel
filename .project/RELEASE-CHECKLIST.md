@@ -41,9 +41,13 @@ runtime flow verified live on a fresh temporary project (deleted afterward).
 
 ## Installation and hosting
 
-- [x] `docs/INSTALLATION.md` covers environments, prerequisites, config, first-run, storage,
+- `docs/INSTALLATION.md` covers environments, prerequisites, config, first-run, storage,
       permissions, restart, backup, update, recovery, troubleshooting.
-- [x] Installer review: repository has no automated installer or one-command install (documented honestly).
+- [x] VPS installer implemented (`install.sh`: systemd or Docker, pinned Node runtime, root-only
+      env/master key, token setup, local Xray auto-setup, no firewall changes); local test-root,
+      CLI validation, config preservation, installed-app smoke, full systemd test-root download/
+      runtime install and fake-Docker tests pass (`scripts/test-install.sh`). Real VPS systemd run
+      and real Docker-mode/CI installer step are not yet verified.
 - [x] Hosting docs updated with official provider sources (Railway, Render, Lucity verified; limits/costs);
       Railway panel + local Xray node live-verified 2026-12-25; Railway one-click template `terminal-panel`
       published and full one-click runtime verified live on a fresh temporary project (open setup, auto

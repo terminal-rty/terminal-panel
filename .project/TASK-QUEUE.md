@@ -126,8 +126,8 @@ Priority: P0 data loss, P1 essential, P2 install/usability, P3 improvements, P4 
 ## T-035 — Installation experience review
 
 - Priority: P2
-- Status: DONE (documentation); automated installer NOT_IMPLEMENTED
-- Completed: confirmed repository has no installer script or one-command install; expanded `docs/INSTALLATION.md` with supported environments, prerequisites, configuration, first-run, storage, permissions, restart, backup, update, recovery and troubleshooting.
+- Status: DONE (documentation); automated installer added later in T-041
+- Completed: expanded `docs/INSTALLATION.md` with supported environments, prerequisites, configuration, first-run, storage, permissions, restart, backup, update, recovery and troubleshooting; root `install.sh` was later added in T-041 (originally no installer existed).
 
 ## T-036 — Cloud dashboard compatibility review
 
@@ -186,3 +186,43 @@ Priority: P0 data loss, P1 essential, P2 install/usability, P3 improvements, P4 
   - Live-verified complete one-click flow on a fresh temporary Railway project from published template `terminal-panel` at `main` `bb89287`: open setup status required no code, `POST /api/auth/setup` returned 201 + authenticated owner, one online `Local Node` (`transport=local`) auto-provisioned from generated TCP Proxy env with AUTO inbound `auto-vless-reality` + default user link, local Xray process running, real VLESS + REALITY traffic via TCP Proxy returned HTTP 204, second setup returned 409 / `needsSetup:false`. Temporary project and generated credential/link/config/log files deleted; live `cooperative-adventure` untouched.
 - Remaining (optional / out of scope):
   - Render/Lucity/Fly.io remain unverified live; Railway Free plan sleep/usage/billing limits not exercised.
+
+## T-041 — Linux VPS one-command installer (`install.sh`)
+
+- Priority: P0
+- Status: IMPLEMENTED_UNVERIFIED (local test-root/fake-Docker checks pass; branch not pushed; real VPS systemd startup and real Docker-mode/CI installer steps not run)
+- Description: safe one-command Linux VPS install (systemd Node service or Docker), idempotent, preserves config/data, root-only env with generated master key and token setup, local Xray auto-setup, setup code only in logs, no firewall changes, no default admin.
+- Completed:
+  - Root `install.sh` with `--mode auto|systemd|docker`, `--public-host`, `--panel-port`, `--xray-port`, `--xray-public-port`, `--bind`, `--public-url`, `--source-dir`, `--source-url`; test-only root/Node/`file://` hooks; source archive extraction limited to panel/support files; Node 22.13.1 download with SHA-256 verification; production `npm ci --omit=dev --ignore-scripts`; app atomic swap; systemd sandboxed unit; Docker build/run/volume; health checks; setup-code instructions; no firewall edits; key never printed; re-run preserves env/data and rejects mode switching; ignored config options warn.
+  - `scripts/test-install.sh` covering invalid CLI args, isolated systemd test root, config permissions/key length/key redaction, config preservation, ignored-option warning, edited env port reload, installed app login/setup status, fake-Docker container flow/mappings/health/replacement, and source archive extraction.
+  - CI: added installer script tests to `test` job and a real Docker-mode installer smoke test + cleanup to `docker` job (unverified until pushed/run). Updated standalone archive scripts to include installer/test and docs/READMEs/acceptance/project records.
+- Verification: `TEST_NODE_BIN=/opt/node/bin/node bash scripts/test-install.sh` passed all groups; full test-root install from live GitHub `main` archive with real Node 22.13.1 download/SHA-256 and `npm ci` passed with key redaction; auto public-host detection passed; `bash -n` and `git diff --check` passed; see `.project/TEST-STATUS.md`.
+- Not run / remaining: real VPS systemd service start + health via `systemctl`; real Docker-mode install (no Docker in sandbox; fake CLI only); new CI installer steps on GitHub after owner-approved push; raw GitHub install URL after merge to `main`; live VPS Xray/SSH traffic (T-021).
+
+## T-042 — Oracle Cloud Always Free stack + installer `--setup-mode open`
+
+- Priority: P1
+- Status: IMPLEMENTED_UNVERIFIED (local Terraform/Caddy/script tests pass; branch not pushed; no live Oracle deployment or Let's Encrypt IP certificate test)
+- Description: free 24/7 deployment option beyond Railway using Oracle Cloud Always Free + Resource Manager, and `install.sh --setup-mode token|open` so the fresh cloud deployment can be claimed without a setup code safely.
+- Completed:
+  - Root Terraform stack `versions.tf`, `variables.tf`, `network.tf`, `compute.tf`, `outputs.tf` and `cloud-init.yaml`; deploy button in READMEs/docs; source archive and standalone verification include the stack files; `.gitignore`/`.dockerignore` exclude Terraform state.
+  - `cloud-init.yaml` bootstrap: apt retries with dpkg lock timeout; public IPv4 from OCI metadata + external fallbacks; idempotent host iptables ACCEPT rules for 80/443/24443 persisted with `netfilter-persistent`; existing env IP sync (tested function); `install.sh --mode systemd --bind 127.0.0.1 --public-url https://IP --setup-mode open --xray-port 24443`; Caddy from official Cloudsmith repo; Caddyfile with `default_sni`, direct-IP ACME `shortlived` profile and loopback reverse proxy; loopback `--resolve` health wait; bootstrap log and success marker.
+  - `install.sh`/`scripts/test-install.sh`: `--setup-mode token|open` validation, default `token` unchanged, env persistence and re-run preservation, open-mode test-root assertions, installed-app open-mode setup status.
+  - Docs: English + Persian Oracle guides (card verification, home region only, one AD/capacity risk, idle reclamation, ephemeral IP, open-setup warning, unverified status), `HOSTING`, `INSTALLATION`, `CONFIGURATION`, `TROUBLESHOOTING`, `ACCEPTANCE-MATRIX`, `CHANGELOG`, `HANDOFF`, `ROADMAP`, project memory.
+- Verification: `terraform fmt -check`; `terraform init -backend=false` + `terraform validate` with `oracle/oci` v10.1.0; Caddy v2.11.9 `validate` on the generated Caddyfile; YAML parse of `cloud-init.yaml` + extracted bootstrap `bash -n`; IP-sync function test; `bash scripts/test-install.sh` passed; panel tests run; `git diff --check` clean.
+- Not run / remaining: live Oracle Cloud stack apply and cloud-init on OCI; real Caddy service; Let's Encrypt direct-IP certificate issuance/renewal; VLESS traffic on OCI; push/merge branch so `install.sh` exists on `main` (Oracle bootstrap currently downloads 404 from `main`).
+
+## T-043 — No-card provider research and documentation
+
+- Priority: P1
+- Status: DOCUMENTED (official docs/pricing/API/terms reviewed 2026-12-27; no account, payment, deployment, or live panel test; docs-only)
+- Dependencies: T-042 docs; owner request for no-card free credit providers beyond Railway
+- Description: add genuinely useful no-card hosting options and exclude card-required options such as Oracle; keep claims honest about persistence, expiry, ports, and AUP limits.
+- Completed:
+  - Selfhost.dev documented as primary no-card alternative ($5 welcome credit no card once per person, EU 2 GB `cpx11` ≈ $0.0192/hr ≈ $0.46/day ~10–11 days, public TCP e.g. `24443` host→container, HTTPS platform URL/custom domain, env vars for auto Local Node); explicit warning: no persistent `/data` volume on single-container GitHub deploys (data lost on recreate/redeploy), project bills hourly until deleted, promo-only accounts deleted at zero balance, 18+/no mining/no multi-account, no VPN/proxy ban found. Compose volume needs public prebuilt image (not published). PARTIALLY_SUPPORTED.
+  - Natbox.io documented as secondary one-month no-card trial VPS (256 MB RAM / 0.5 core / 3 GB SSD / 100 GB transfer, 5 forwarded IPv4 ports + IPv6 `/80`, first port maps SSH 22, own-domain HTTPS/Caddy, `install.sh --mode systemd`, private personal VPN allowed/public proxy banned, Telegram drop-code slots, no Docker, not renewed/suspended/deleted schedule; very tight RAM; light test only).
+  - Weeny Cloud documented as third no-card short trial (7-day full-size 4 GB trial staying awake with direct TCP/UDP, then free 1 vCPU/1 GB/10 GiB/50 GB outbound that sleeps after 30 min and closes direct ports; authenticated personal proxy allowed on trial/paid; persistent disk; not live-tested).
+  - KmerHosting free tier noted as no-direct-TCP/not recommended; Oracle explicitly labeled card-required/not no-card; ruled-out provider list recorded; unverified leads (MS HOST/CreateOS/ReadyServer/vpsfree.io) not included as usable.
+  - Updated `README.md`, `README.fa.md`, `docs/HOSTING.md`, `docs/CLOUD-HOSTING.fa.md`, `docs/INSTALLATION.md`, `docs/ACCEPTANCE-MATRIX.md`, `CHANGELOG.md`, `HANDOFF.md`, `TASKS.md`, `ROADMAP.md`, `.project/*`.
+- Verification: `git diff --check`; docs-only review. No code/scripts/resources changed.
+- Not run / remaining: live Selfhost.dev deployment/billing/data-loss check; live Natbox.io trial + installer + VLESS test; live Weeny Cloud trial/port exposure/installer test; all remain unverified with this panel. No push or external account creation.

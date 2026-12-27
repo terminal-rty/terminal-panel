@@ -1,3 +1,104 @@
+# 0.1.0 release candidate — no-card hosting research and documentation — 2026-12-27 (local, unreleased)
+
+- Added no-card hosting guidance (documentation only; no code change) after reviewing official
+  docs, pricing pages, APIs and terms on 2026-12-27; no provider account, payment or live
+  deployment was created.
+- `Selfhost.dev` documented as primary no-card alternative: $5 welcome credit without card (once
+  per person, may expire, 18+), EU 2 GB `cpx11` observed at $0.0192/hr ≈ $0.46/day (~10–11 days),
+  GitHub Dockerfile app from root `Dockerfile` with container port `4100`, HTTPS platform URL or
+  custom domain, public TCP port (e.g. `24443` host→container). Documented critical limitation:
+  single-container GitHub deploys have no persistent `/data` volume (SQLite DB, master key, users,
+  Xray binary/config, backups lost on recreate/redeploy); Compose volume path needs a public
+  prebuilt image not published; project server bills hourly until deleted; promotional-credit-only
+  accounts are deleted at zero balance. Status: `PARTIALLY_SUPPORTED`, not live-tested.
+- `Natbox.io` documented as no-card one-month trial root VPS (256 MB RAM, 0.5 shared core, 3 GB
+  SSD, 100 GB monthly transfer, 5 forwarded IPv4 ports + IPv6 `/80`, EU, no Docker, own-domain HTTPS
+  via Domains tab/Caddy, limited Telegram drop-code slots, private personal VPN allowed/public
+  proxy banned, not renewed/suspended/deleted schedule); `install.sh --mode systemd` steps added;
+  very small/light test only; not live-tested.
+- `Weeny Cloud` documented as no-card 7-day full-size trial (4 GB per pricing page, awake, direct
+  TCP/UDP) then free 1 vCPU / 1 GB / 10 GiB persistent disk / 50 GB outbound tier that sleeps after
+  30 minutes and closes direct TCP/UDP ports; AUP allows authenticated personal VPN/proxy on trial
+  and paid plans; custom domains paid; not live-tested.
+- Clarified Oracle Cloud Always Free requires card verification and is **not** a no-card option;
+  noted KmerHosting free tier lacks a direct TCP/REALITY port and is not recommended; listed ruled
+  out card/ephemeral/no-TCP/AUP-ban providers and left unverified leads (MS HOST/CreateOS/
+  ReadyServer/vpsfree.io) out of usable options.
+- Updated `README.md`, `README.fa.md`, `docs/HOSTING.md`, `docs/CLOUD-HOSTING.fa.md` (Persian
+  walkthroughs and comparison table), `docs/INSTALLATION.md`, `docs/ACCEPTANCE-MATRIX.md`,
+  `HANDOFF.md`, `TASKS.md`, `ROADMAP.md` and `.project/*`.
+- Verification: docs-only; `git diff --check` passed. No code, scripts, resources, accounts,
+  deployments or push. Live behavior on Selfhost.dev, Natbox.io and Weeny Cloud remains unverified.
+
+# 0.1.0 release candidate — Oracle Cloud Always Free stack + installer open setup mode — 2026-12-27 (local, unreleased)
+
+- Added `install.sh --setup-mode token|open` (default `token`): `open` writes
+  `TERMINAL_SETUP_MODE=open` for a fresh one-click/automated deployment where the first visitor can
+  create the owner without a setup code; the panel closes open setup permanently once an owner
+  exists. Validation rejects unknown modes, existing configs keep their setup mode on re-run with
+  the usual ignored-option warning, and `token` behavior is unchanged.
+- Updated `scripts/test-install.sh` with invalid `--setup-mode` checks, open-mode test-root install
+  assertions (env, summary/warning, no setup code) and an installed-app open-mode setup-status check;
+  token-mode coverage remains. No panel application code or schema change.
+- Added an Oracle Cloud Always Free root Terraform stack for Oracle Resource Manager:
+  `versions.tf` (provider `oracle/oci >= 6.30.0, < 11.0.0`, injected ORM auth + region only),
+  `variables.tf` (tenancy/compartment/region, optional `availability_domain`, `ssh_public_key`,
+  `ssh_allowed_cidr`, `boot_volume_size_in_gbs` 50–200), `network.tf` (VCN `10.0.0.0/16`, public
+  subnet, internet gateway, route table, security list for 22 from CIDR, 80, 443, 24443),
+  `compute.tf` (per-AD shape check for `VM.Standard.E2.1.Micro`, pick first AD offering it,
+  newest Canonical Ubuntu 24.04 image, instance with ephemeral public IPv4 and 50 GB boot volume),
+  `outputs.tf` (`panel_url`, `public_ip`, `xray_endpoint`, `instance_id`, `availability_domain`).
+- Added `cloud-init.yaml`: installs prerequisites with apt retries/lock timeout, detects the public
+  IPv4 from OCI metadata (IMDSv2 `Authorization: Bearer Oracle`) with external fallbacks, inserts
+  idempotent host iptables ACCEPT rules for TCP 80/443/24443 persisted with
+  `netfilter-persistent`, runs `install.sh --mode systemd --bind 127.0.0.1 --public-url
+  https://PUBLIC_IP --setup-mode open --xray-port 24443`, installs Caddy from the official
+  Cloudsmith apt repo, writes a Caddyfile with `default_sni PUBLIC_IP`, direct-IP ACME issuer using
+  the `shortlived` profile and loopback reverse proxy to `127.0.0.1:4100`, validates it with
+  `caddy validate`, waits for a loopback `--resolve` HTTPS 200 on `/login.html`, and records a
+  success marker. Re-running the bootstrap script updates stored IP fields when the ephemeral IP
+  changes.
+- Updated `.gitignore` (Terraform state/plugins/tfvars), `.dockerignore`, `scripts/build-source-archives.sh`
+  (Oracle stack files included in the source archive), `scripts/verify-standalone.sh` (checks all
+  stack files, extracts/bootstrap `bash -n`, checks `--setup-mode` help), READMEs
+  (`README.md`, `README.fa.md`), `docs/HOSTING.md`, Persian Oracle guide in
+  `docs/CLOUD-HOSTING.fa.md`, `docs/INSTALLATION.md`, `docs/CONFIGURATION.md`,
+  `docs/TROUBLESHOOTING.md`, `docs/ACCEPTANCE-MATRIX.md`, `HANDOFF.md`, `TASKS.md`, `ROADMAP.md`
+  and `.project/*`.
+- Verification: `bash -n` on scripts; `bash scripts/test-install.sh` passed all groups including
+  open-mode; `terraform fmt -check` and `terraform init -backend=false` + `terraform validate`
+  (provider v10.1.0) passed; `cloud-init.yaml` parsed as YAML and extracted bootstrap passed
+  `bash -n`; generated Caddyfile validated with Caddy v2.11.9 (`Valid configuration`);
+  `git diff --check` clean; `cd panel && npm test` run locally (Chromium UI tests skipped locally as
+  before). Not verified: live Oracle Cloud deployment, real cloud-init run on OCI, real Caddy service
+  and Let's Encrypt direct-IP certificate issuance/renewal, live VLESS traffic on Oracle, and the
+  raw `install.sh` URL on `main` (branch not pushed/merged yet). No push, no deployment, and no
+  change to the live Railway service or template.
+
+# 0.1.0 release candidate — Linux VPS one-command installer — 2026-12-25 (local, unreleased)
+
+- Added root `install.sh`: safe one-command Linux VPS installer with `--mode auto|systemd|docker`
+  (auto prefers systemd, falls back to Docker). systemd mode installs pinned Node.js 22.13.1 with
+  SHA-256 verification, production deps from `panel/package-lock.json` with scripts disabled, app
+  in `/opt/terminal-panel/app`, data in `/var/lib/terminal-panel` (700, `terminal-panel` service
+  user), sandboxed `terminal-panel.service`, and health check. Docker mode builds
+  `terminal-panel:local`, mounts `terminal-panel-data` at `/data`, maps panel/Xray ports and checks
+  health. First install creates root-only `/etc/terminal-panel/terminal-panel.env` (600) with a
+  generated 32-byte base64 master key, `TERMINAL_SETUP_MODE=token`, `TERMINAL_LOCAL_XRAY=1`,
+  `TERMINAL_LOCAL_XRAY_AUTO=1` and an auto-detected or supplied `--public-host`. Re-runs update the
+  app while preserving config/data (and warn if config options are ignored); mode switching is
+  rejected. No default admin, no key printed, no firewall changes.
+- Added `scripts/test-install.sh` (isolated test roots, CLI validation, config/key/permission and
+  key-redaction checks, re-run preservation, installed-app setup smoke, fake-Docker flow, archive
+  extraction). CI runs this test and adds a real Docker-mode installer smoke step (workflow changes
+  not yet run on GitHub). Source archive scripts include `install.sh` and the test script; docs,
+  READMEs, acceptance matrix and project memory updated. Railway one-click template is unchanged.
+- Verification: local installer tests passed; a test-root issue from the live GitHub `main` archive
+  with actual Node.js 22.13.1 download/SHA-256/npm ci passed and auto public-host detection passed.
+  NOT verified yet: real systemd service startup on a VPS, real Docker-mode install, new CI runs,
+  and the raw GitHub install link (available only after merge to `main`). Branch not pushed.
+- No application source, dependency or database schema change.
+
 # 0.1.0 release candidate — pushed, CI green — 2026-12-25
 
 - Pushed `feature/phase4-completion` to `terminal-rty/terminal-panel` and opened PR #1 (not merged).

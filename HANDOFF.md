@@ -6,11 +6,35 @@
 
 - ریشه: سایت Free VPS Hunter (HTML/CSS/JS + Cloudflare Worker).
 - `panel/`: پنل مدیریت TERMINAL (Node.js، مستقل، پورت 4100).
+- `install.sh` و `scripts/test-install.sh`: نصب‌کننده یک‌دستوری VPS لینوکسی (systemd یا Docker) و تست‌های آن.
 - `lib/`, `api/`, `sites/`: بک‌اند VPS Hunter.
 - `scripts/`: بیلد و تست.
 - `panel/lib/`, `panel/public/`, `panel/test/`: بک‌اند و فرانت TERMINAL.
 - `panel/public/fonts/`: فونت‌های محلی (Vazirmatn، Space Grotesk، Space Mono — SIL OFL).
 - `panel/preview/phase2/`: اسکرین‌شات‌های واقعی فاز ۲ (داده ساختگی محلی).
+
+## نصب VPS با یک دستور (۲۰۲۶-۱۲-۲۵، محلی — push نشده)
+
+- `install.sh` ریشه پروژه: اجرا با root، حالت خودکار اول systemd و اگر نبود Docker؛ گزینه `--mode systemd|docker`. در systemd نسخه ثابت Node.js 22.13.1 با بررسی SHA-256 و وابستگی‌های production از lockfile نصب می‌شوند، برنامه در `/opt/terminal-panel/app` و داده در `/var/lib/terminal-panel` (دسترسی 700، کاربر سرویس `terminal-panel`) قرار می‌گیرد و سرویس sandbox شده `terminal-panel.service` ساخته می‌شود. در Docker ایمیج `terminal-panel:local` ساخته و با ولوم `terminal-panel-data` روی `/data` اجرا می‌شود.
+- اولین اجرا `/etc/terminal-panel/terminal-panel.env` را فقط برای root (600) با کلید اصلی تصادفی ۳۲ بایتی، `TERMINAL_SETUP_MODE=token` (یا `open` با `--setup-mode open`)، `TERMINAL_LOCAL_XRAY=1`، `TERMINAL_LOCAL_XRAY_AUTO=1` و هاست عمومی خودکار یا `--public-host` می‌سازد. رمز پیش‌فرض مدیر ساخته نمی‌شود، کلید اصلی چاپ نمی‌شود و فایروال تغییر نمی‌کند. اجرای دوباره تنظیمات و داده را حفظ می‌کند و تغییر حالت (systemd/Docker) رد می‌شود.
+- تست محلی: `scripts/test-install.sh` (ریشه آزمایشی systemd، دسترسی‌ها/کلید، حفظ تنظیمات، هشدار نادیده‌گرفتن گزینه‌ها، خواندن پورت ویرایش‌شده env، اجرای برنامه و `/login.html` و setup status، جریان Docker با CLI تقلبی، استخراج آرشیو) پاس شد. نصب آزمایشی از آرشیو واقعی GitHub `main` با دانلود واقعی Node 22.13.1 و `npm ci` هم پاس شد. تشخیص خودکار IP عمومی پاس شد.
+- تأییدنشده: اجرای واقعی سرویس systemd روی VPS، اجرای واقعی Docker (در این محیط Docker نیست)، مراحل جدید CI (شاخه push نشده) و لینک raw گیت‌هاب (فقط بعد از merge به `main`). Railway و سرویس زنده `cooperative-adventure` دست نخورده‌اند.
+
+## Oracle Cloud Always Free و حالت open (۲۰۲۶-۱۲-۲۷، محلی — push نشده)
+
+- `install.sh` گزینه `--setup-mode token|open` گرفت (پیش‌فرض `token` بیتغییر). حالت `open` فقط برای استقرار تازه خودکار است: اولین بازدیدکننده بدون کد راه‌اندازی مدیر را میسازد و بعد از ساختهشدن مدیر برای همیشه بسته میشود. اجرای دوباره mode موجود را حفظ میکند و گزینههای نادیدهگرفتهشده هشدار میدهند. تستهای `scripts/test-install.sh` برای حالت open و env/status برنامه توسعه داده شد و پاس شد.
+- استک Terraform ریشه مخزن: `versions.tf`، `variables.tf`، `network.tf`، `compute.tf`، `outputs.tf` و `cloud-init.yaml` برای Oracle Resource Manager. یک ماشین Always Free `VM.Standard.E2.1.Micro` (اوبونتو ۲۴٫۰۴، دیسک ۵۰ گیگ، IP عمومی موقت) در home region میسازد، VCN/سابنت/فایروال ابری با پورتهای ۲۲ (قابل محدودکردن با `ssh_allowed_cidr`)، ۸۰، ۴۴۳ و ۲۴۴۴۳ میسازد، در میزبان iptables دائمی برای ۸۰/۴۴۳/۲۴۴۴۳ اضافه میکند، `install.sh --mode systemd --bind 127.0.0.1 --public-url https://IP --setup-mode open` را اجرا میکند، Caddy را از ریپوی رسمی Cloudsmith نصب میکند، Caddyfile با `default_sni` IP و گواهی مستقیم IP از Let's Encrypt (`profile shortlived`) و پروکسی به `127.0.0.1:4100` مینویسد، با `caddy validate` بررسی میکند و با curl روی loopback تا HTTP 200 صبر میکند. لاگ: `/var/log/terminal-panel-bootstrap.log`؛ نشانگر موفقیت: `/var/lib/terminal-panel-bootstrap/success`. اگر IP عوض شود، اجرای دوباره `/usr/local/sbin/terminal-panel-bootstrap.sh` فیلدهای IP در env را بهروز میکند.
+- مستندات: بخش Oracle در `README.md` و `README.fa.md`، راهنمای کامل فارسی در `docs/CLOUD-HOSTING.fa.md` (تأیید کارت، home region، یک Availability Domain، ریسک آزادشدن در بی‌کاری ۷روزه، IP موقت، امنیت open setup)، `docs/HOSTING.md`، `docs/INSTALLATION.md`، `docs/CONFIGURATION.md`، `docs/TROUBLESHOOTING.md`، `docs/ACCEPTANCE-MATRIX.md`، `CHANGELOG.md`، `TASKS.md`، `ROADMAP.md` و `.project/*`. `.gitignore`/`.dockerignore` برای Terraform بهروز شد و اسکریپتهای آرشیو/verify فایلهای استک را شامل میشوند.
+- تأییدشده محلی: `terraform fmt -check`، `terraform init -backend=false` و `terraform validate` با OCI provider 10.1.0؛ `caddy validate` نسخه 2.11.9 روی Caddyfile ساختهشده؛ پارس YAML و `bash -n` اسکریپت bootstrap؛ تست تابع بهروزرسانی IP؛ تستهای نصب و پنل.
+- تأییدنشده: دیپلوی زنده روی حساب Oracle، اجرای واقعی cloud-init/Caddy/systemd روی OCI، صدور و تمدید گواهی مستقیم IP از Let's Encrypt، ترافیک VLESS روی OCI و لینک `install.sh` روی `main` (فعلاً 404؛ بعد از merge فعال میشود). هیچ push یا دیپلوی زندهای انجام نشد.
+
+## گزینه‌های بدون کارت برای میزبانی (۲۰۲۶-۱۲-۲۷، فقط مستندات — push نشده)
+
+- درخواست مالک: گزینه‌های رایگان بدون کارت شبیه Railway که اعتبار بدهند؛ Oracle به‌خاطر نیاز به کارت کنار گذاشته شود.
+- Selfhost.dev (گزینه اصلی): ۵ دلار اعتبار خوش‌آمدگویی بدون کارت (یک‌بار برای هر شخص، ممکن است منقضی شود، ۱۸+، منع چند حساب/استخراج ارز). سرور کوچک ۲ گیگی `cpx11` در اروپا حدود ۰٫۰۱۹۲ دلار در ساعت ≈ ۰٫۴۶ دلار در روز (حدود ۱۰ تا ۱۱ روز)، از GitHub با `Dockerfile` ریشه و پورت `4100`، آدرس HTTPS پلتفرم یا دامنه اختصاصی و پورت TCP عمومی (مثلاً `24443` میزبان→کانتینر). **محدودیت مهم:** در اپ GitHub تک‌کانتینری ولوم دائمی برای `/data` وجود ندارد؛ دیتابیس/کلید/کاربران/Xray/بکاپ با هر ساخت دوباره یا دیپلوی مجدد پاک می‌شود. پروژه تا حذف نشود ساعتی حساب می‌شود؛ حساب فقط‌اعتباری در موجودی صفر حذف می‌شود. مسیر Compose با ولوم به ایمیج عمومی از پیش ساخته‌شده نیاز دارد که هنوز منتشر نشده. وضعیت: `PARTIALLY_SUPPORTED`، بدون تست زنده.
+- Natbox.io (تست یک‌ماهه بدون کارت): VPS واقعی root/SSH با ۲۵۶ مگ رم، ۰٫۵ هسته، ۳ گیگ دیسک، ۱۰۰ گیگ ترافیک ماهانه، ۵ پورت فورواردشده (اولی به SSH 22، بقیه با همان شماره داخل) و IPv6 `/80`، اروپا، بدون Docker، HTTPS با دامنه خودت (A+TXT) و Caddy، ظرفیت محدود با کد تلگرام. AUP فقط VPN شخصی خصوصی را مجاز می‌داند و VPN/پروکسی عمومی/باز را منع می‌کند. تمدید خودکار ندارد؛ ۲ روز بعد از پایان ماه متوقف و ۱۴ روز بعد حذف می‌شود. رم خیلی کم؛ فقط تست سبک؛ بدون تست زنده.
+- Weeny Cloud (تست ۷روزه): بدون کارت ۷ روز تست کامل (رم ۴ گیگ) که بیدار است و پورت مستقیم TCP/UDP دارد؛ بعد رایگان همیشگی ۱ هسته/۱ گیگ/۱۰ گیگ دیسک دائمی/۵۰ گیگ خروجی که بعد از ۳۰ دقیقه بی‌کاری می‌خوابد و پورت مستقیم را می‌بندد (فقط پروکسی احراز‌هویت‌شده روی HTTPS/WebSocket اپ). AUP در تست/پلن پولی VPN/پروکسی شخصی احراز‌هویت‌شده را مجاز می‌داند. بدون تست زنده.
+- Oracle همچنان تأیید کارت می‌خواهد و جزو بدون‌کارت نیست. KmerHosting پورت مستقیم TCP/REALITY ندارد و توصیه نمی‌شود. مستندات `README.md`، `README.fa.md`، `docs/HOSTING.md`، `docs/CLOUD-HOSTING.fa.md`، `docs/INSTALLATION.md`، `docs/ACCEPTANCE-MATRIX.md` و `.project/*` به‌روز شد. فقط مستندات؛ هیچ حساب، پرداخت، دیپلوی یا push انجام نشد.
 
 ## اجرا و تست
 
@@ -88,7 +112,7 @@ cd panel && npm test
 - نسخه‌ها: Free VPS Hunter در `package.json` و `package-lock.json` ریشه به `1.4.0` هم‌راستا شد (قبلاً ۱٫۳٫۱ و ۱٫۱٫۰ بود؛ changelog از قبل ۱٫۴٫۰ داشت). TERMINAL Panel روی `0.1.0` است. نسخه‌ها مستقل‌اند: `docs/VERSIONING.md`.
 - بسته مستقل: `scripts/verify-standalone.sh` آرشیو پنل را در پوشه موقت باز کرد، `npm ci` از lockfile، ۵۱ تست از ۵۱ پاس (UI و responsive با Chromium)، دارایی‌های ثابت ۲۰۰، setup با ۲۰۱، خروج تمیز با SIGTERM، دسترسی پوشه داده 700 و `master.key` 600 و ماندگاری مالک بعد از ری‌استارت.
 - CI: ورک‌فلو حالا مرحله‌های بک‌اند، مرورگر Chromium، responsive و job داکر (ساخت، کاربر غیرroot، compose، سلامت `/login.html`، ساخت مالک تستی، ری‌استارت و ماندگاری، پاک‌سازی) دارد؛ `workflow_dispatch` فعال است. Docker/CI هنوز UNVERIFIED است (`docs/CI.md`).
-- نصب: مخزن هیچ نصب‌کننده خودکار یا نصب یک‌دستوری ندارد؛ `docs/INSTALLATION.md` کامل شد.
+- در آن مرحله (قبل از T-041): مخزن نصب‌کننده خودکار یا نصب یک‌دستوری نداشت؛ حالا `install.sh` اضافه شده است.
 - میزبانی ابری: هویت Lucity تأیید شد (`lucity.cloud`)؛ `docs/HOSTING.md` و راهنمای فارسی `docs/CLOUD-HOSTING.fa.md` به‌روز شد. هیچ حساب/خرید/deploy انجام نشد.
 - مستندات جدید: `docs/ACCEPTANCE-MATRIX.md`، `docs/ANDROID-OWNER-GUIDE.fa.md`، `docs/CI.md`، `docs/VERSIONING.md`.
 - commitهای محلی این مرحله: `59d8445`، `579ebf4`، `488a7af` و commit به‌روزرسانی حافظه.

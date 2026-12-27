@@ -1,4 +1,59 @@
-# TEST-STATUS (2026-12-25, CI green on GitHub; local pass from 2026-12-24 below)
+# TEST-STATUS (2026-12-27 local Oracle/open-mode checks; CI-green checkpoint 2026-12-25 below)
+
+## 2026-12-27 — No-card provider documentation update (T-043, docs-only)
+
+Environment: same local sandbox; no account creation, payment, deployment, or provider live run.
+
+| Check | Result |
+| --- | --- |
+| `git diff --check` | PASSED |
+| Documentation review | Updated `README.md`, `README.fa.md`, `docs/HOSTING.md`, `docs/CLOUD-HOSTING.fa.md`, `docs/INSTALLATION.md`, `docs/ACCEPTANCE-MATRIX.md`, `CHANGELOG.md`, `HANDOFF.md`, `TASKS.md`, `ROADMAP.md`, `.project/*` for Selfhost.dev, Natbox.io, Weeny Cloud, KmerHosting notes and Oracle card-requirement clarification |
+| Code / script / resource changes | None; no Gradle/npm/build rerun required by docs-only rule |
+| Live Selfhost.dev deployment / billing / data-loss test | **Not run** (no account created; persistence limitation documented from console/API review) |
+| Live Natbox.io trial claim / installer / VLESS traffic | **Not run** (no account or Telegram slot; no real VPS) |
+| Live Weeny Cloud trial / installer / port exposure / VLESS traffic | **Not run** (no account) |
+| Live Oracle stack apply / cloud-init / Caddy / certificate | **Not run** (unchanged from T-042; card verification required) |
+
+## 2026-12-27 — Oracle Cloud Always Free stack + installer `--setup-mode open` (T-042, local branch, not pushed)
+
+Environment: aarch64 Linux sandbox, Node v24.24.0, Terraform v1.17.3, Caddy v2.11.9, OCI provider
+v10.1.0, no Oracle Cloud account, no public IP/domain for live Let's Encrypt IP certificate test.
+
+| Check | Result |
+| --- | --- |
+| `bash -n install.sh scripts/test-install.sh scripts/build-source-archives.sh scripts/verify-standalone.sh` | PASSED |
+| `bash scripts/test-install.sh` | **PASSED** all groups: syntax/CLI validation incl. invalid `--setup-mode`; systemd test-root install (token default); open-mode test-root install (env `TERMINAL_SETUP_MODE=open`, summary/warning); re-run preserves config and rejects mode switching; installed app login/setup status in token mode; installed app open-mode setup status without setup code; fake-Docker flow; source archive test |
+| `cd panel && npm test` | **PASSED with skips**: 53 tests, 51 passed, 2 skipped (`ui.test.js`, `responsive.test.js`: Chromium unavailable locally), 0 failed |
+| `terraform fmt -check -diff -recursive .` | PASSED (rc 0) |
+| `terraform init -backend=false` + `terraform validate` (provider `oracle/oci` v10.1.0) | PASSED (`Success! The configuration is valid.`) |
+| YAML parse of `cloud-init.yaml` (`yaml@2.8.1`) | PASSED: 10,977 bytes (< 32,000 limit), one write_files entry, runcmd shape, extracted script 9,237 bytes/274 lines |
+| Extracted bootstrap `bash -n`; IP-sync function test | PASSED (updates numeric IP fields in env only, keeps key/setup mode, mode 600) |
+| Generated Caddyfile (`default_sni`, `tls { issuer acme { profile shortlived } }`, reverse proxy) validated with Caddy v2.11.9 | PASSED (`Valid configuration`; adapted config shows port 443, host match and `default_sni` policies) |
+| curl with IP literal + `--resolve` SNI behavior test | PASSED: curl did not send SNI for IP literal, matching Caddy `default_sni` behavior |
+| `git diff --check` | PASSED |
+| `bash scripts/build-source-archives.sh` | PASSED: `terminal-panel-source.zip` 120 files (712K, includes all 6 Oracle stack files and updated docs), `vps-hunter-source.zip` 34 files (552K); manifests/integrity/secret scans clean |
+| `bash scripts/verify-standalone.sh` | PASSED: extracted archive, `npm ci`, panel tests 53 (51 pass, 2 Chromium skips), installer test groups passed (including open setup mode), Oracle stack files present, extracted bootstrap `bash -n`, isolated startup, setup HTTP 201, SIGTERM exit 0, permissions 700/600, owner persisted after restart |
+| Live Oracle stack apply / cloud-init on OCI | **Not run** (no Oracle account/credentials; do not mark verified) |
+| Live Caddy service + Let's Encrypt direct-IP certificate issuance/renewal | **Not run** (no public IP/ports; local `caddy validate` only) |
+| Live VLESS + REALITY traffic on OCI | **Not run** |
+| Raw `install.sh` on `main` (`https://raw.githubusercontent.com/terminal-rty/terminal-panel/main/install.sh`) | **Currently 404**; branch `feature/vps-installer` not pushed/merged, so Oracle bootstrap cannot complete until merge |
+
+## 2026-12-25 — Linux VPS installer (T-041, local branch `feature/vps-installer`, not pushed)
+
+Environment: Node v22.13.1 (`/opt/node/bin`), Linux sandbox, no Docker, no real VPS.
+
+| Check | Result |
+| --- | --- |
+| `bash -n install.sh scripts/test-install.sh scripts/verify-standalone.sh scripts/build-source-archives.sh`; `git diff --check` | PASSED |
+| `cd panel && npm test` | **PASSED with skips**: 53 tests, 51 passed, 2 skipped (`ui.test.js`, `responsive.test.js` — Chromium not installed locally), 0 failed |
+| `PATH=/opt/node/bin:$PATH bash scripts/build-source-archives.sh` | **PASSED**: `terminal-panel-source.zip` 114 files (688K, includes `install.sh`, `scripts/test-install.sh` and docs), `vps-hunter-source.zip` 33 files (544K); manifests/integrity/secret scans clean |
+| `PATH=/opt/node/bin:$PATH bash scripts/verify-standalone.sh` | **PASSED**: extracted archive, `npm ci`, 53 tests (51 pass, 2 Chromium skips), installer test groups passed, isolated startup, setup HTTP 201, SIGTERM exit 0, permissions 700/600, owner persisted after restart |
+| `TEST_NODE_BIN=/opt/node/bin/node bash scripts/test-install.sh` | **PASSED**: syntax/help/negative CLI validation; isolated systemd test root files, modes 600/700, unit, 44-char/32-byte key, key not printed; re-run preserves env; mode switch rejected; ignored config option warns; edited systemd `PORT` read on re-run; installed app serves `/login.html` 200 and setup status (`needsSetup:true`, `setupMode:token`, `setupRequiresCode:true`), setup code logged, clean SIGTERM; fake-Docker mode (env, host/Xray mappings, volume, env-file, health, container replacement, config preservation, mode mismatch); source archive extraction with custom ports and unrelated files excluded |
+| Full test-root systemd install from live GitHub `main` archive (no test Node override) | **PASSED**: downloaded source archive, installed Node.js v22.13.1 arm64 with SHA-256 check, installed production deps (`ssh2` present), created config/unit, exit 0, master key absent from stdout/stderr |
+| Auto public-host detection (test root) | **PASSED**: detected a valid non-empty host from public IP services; value not recorded |
+| Real systemd service start/health on a VPS | **Not run** (no VPS/systemd host in sandbox) |
+| Real Docker-mode installer (`docker build`/`docker run`/volume/health) | **Not run** (Docker absent; fake CLI only) |
+| New CI installer steps (`scripts/test-install.sh` and Docker-mode smoke) | **Not run** (workflow change not pushed; pending owner-approved push) |
 
 ## 2026-12-25 — One-click Railway deploy (T-040, merged PR #8; CI green; live runtime flow verified)
 
@@ -99,7 +154,9 @@ Inside the isolated package `npm test` included:
 
 ## Not run / unverified
 
-- Docker build and compose are verified on GitHub-hosted CI only, not in the local sandbox (no Docker).
+- Docker build and compose are verified on GitHub CI, not in the local sandbox (no Docker).
+- VPS installer `install.sh` real systemd service startup on a VPS and real Docker-mode install
+  (fake CLI and test-root checks only locally); new CI installer steps pending push/run.
 - First CI run on GitHub: green (2026-12-25); docs-only pushes re-run the workflow.
 - Real VPS Xray install/apply and SSH (T-021).
 - Live provider hosting: Railway panel + local Xray node verified 2026-12-25; Render/Lucity/Fly.io

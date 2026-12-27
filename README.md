@@ -5,6 +5,38 @@ and plain JavaScript, HTML and CSS. No framework.
 
 [فارسی](README.fa.md)
 
+## Install on a Linux VPS (one command)
+
+Run this on a fresh Ubuntu/Debian (or another systemd Linux) VPS as root. It installs a pinned
+Node.js runtime and starts TERMINAL Panel as a systemd service; if Docker is installed and systemd
+is not, it uses Docker instead.
+
+Review first (recommended):
+```
+curl -fsSL https://raw.githubusercontent.com/terminal-rty/terminal-panel/main/install.sh -o install.sh
+less install.sh
+sudo bash install.sh --public-host YOUR_SERVER_IP
+```
+Or the one-command form after reviewing:
+```
+curl -fsSL https://raw.githubusercontent.com/terminal-rty/terminal-panel/main/install.sh | sudo bash -s -- --public-host YOUR_SERVER_IP
+```
+`--public-host` is optional only when the server public IP can be auto-detected. The installer:
+- writes a root-only `/etc/terminal-panel/terminal-panel.env` with a generated master key and
+  `TERMINAL_SETUP_MODE=token` (no default password, no open setup);
+- installs the app under `/opt/terminal-panel` and keeps data in `/var/lib/terminal-panel`
+  (or a Docker volume `terminal-panel-data` at `/data` in Docker mode);
+- enables the built-in Local Node (VLESS + REALITY on TCP port `24443` by default);
+- never changes firewall rules. Open TCP `4100` (panel) and TCP `24443` (VPN) yourself.
+
+For an internet-facing panel, put HTTPS in front (Caddy/Nginx) or bind the panel to localhost with
+`--bind 127.0.0.1 --public-url https://panel.example.com`. Read the setup code from
+`journalctl -u terminal-panel -n 100 --no-pager` (or `docker logs terminal-panel`), open
+`http://YOUR_SERVER_IP:4100/login.html`, create your own owner account, wait for **Local Node**
+and **AUTO** setup, then copy the default VLESS link or QR code from **Users**. Re-run the
+installer to update; existing configuration and data are preserved. Full guide and options:
+[docs/INSTALLATION.md](docs/INSTALLATION.md).
+
 ## One-click deploy on Railway
 
 [![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/new/template/terminal-panel?utm_medium=integration&utm_source=button&utm_campaign=generic)
@@ -26,6 +58,89 @@ Security and limits: open setup only works before the first owner exists and clo
 afterward, so create the admin account immediately after deploying. On the Railway Free plan the
 service sleeps when idle and usage credit/volume limits apply. See [Hosting compatibility](docs/HOSTING.md).
 
+## Free credit without a card: Selfhost.dev
+
+[Selfhost.dev](https://console.selfhost.dev/) gives **$5 welcome credit at signup with no card**.
+Create a project with the smallest 2 GB server in an EU region (for example `cpx11`, 2 vCPU / 2 GB /
+40 GB at about $0.0192/hr ≈ $0.46/day, so $5 lasts roughly **10–11 days**; console pricing and
+availability are authoritative). Add a GitHub repository app for this repository, branch `main`,
+build pack `Dockerfile`, Dockerfile path `Dockerfile`, container port `4100`, and these environment
+variables before the first deploy:
+
+```
+PORT=4100
+TERMINAL_SECURE_COOKIES=1
+TERMINAL_LOCAL_XRAY=1
+TERMINAL_LOCAL_XRAY_PORT=24443
+TERMINAL_LOCAL_XRAY_AUTO=1
+TERMINAL_LOCAL_PUBLIC_HOST=<project server public IP>
+TERMINAL_LOCAL_PUBLIC_PORT=24443
+TERMINAL_SETUP_MODE=open
+```
+
+Add a public TCP port: host `24443` → container `24443`, protocol TCP. Deploy, open the HTTPS
+platform URL at `/login.html`, create the owner immediately (if using open setup), wait for
+**Local Node** and AUTO, then copy the default VLESS link or QR from **Users**. An optional custom
+domain can be added under **Settings → Networking** with the TXT and CNAME/A records shown.
+
+**Important:** single-container GitHub deploys on Selfhost.dev have **no persistent volume**.
+`/data` (SQLite database, master key, users, Xray binary/config, backups) is lost whenever the
+container is recreated or redeployed, including env/build changes. Compose with a named volume
+needs a pre-built public image, and this repository does not publish one yet. Treat Selfhost.dev as
+a ~10-day temporary deployment, not permanent storage. The project server bills every hour it
+exists (even if apps are paused) until you delete the project; accounts with only promotional credit
+are deleted at zero balance; welcome credit is once per person, may expire, and requires age 18+.
+Not live-tested here. Full steps and caveats: [docs/HOSTING.md](docs/HOSTING.md) and
+[docs/CLOUD-HOSTING.fa.md](docs/CLOUD-HOSTING.fa.md).
+
+## More no-card VPS trials: Natbox.io and Weeny Cloud
+
+- **Natbox.io** — one-month free VPS trial with no card (limited slots released via
+  [Telegram](https://t.me/s/natboxio) with a drop code): 256 MB RAM, 0.5 shared core, 3 GB SSD,
+  100 GB monthly transfer, 5 forwarded IPv4 ports (the first maps to internal SSH 22; the others
+  keep the same port number inside), routed IPv6 `/80`, EU, root SSH. Add your own domain in the
+  Domains tab (A + TXT) for HTTPS via Caddy, then run `install.sh --mode systemd` with one extra
+  forwarded port as `--xray-port`. No Docker on the trial; private personal VPN is allowed, but
+  public/open VPN or proxy is banned. The trial does not auto-renew: it is suspended 2 days after
+  the month ends and deleted 14 days later. 256 MB RAM is tight—light test use only. Not live-tested;
+  steps and exact commands are in [docs/HOSTING.md](docs/HOSTING.md) and
+  [docs/CLOUD-HOSTING.fa.md](docs/CLOUD-HOSTING.fa.md).
+- **Weeny Cloud** — no card: 7-day full-size trial (4 GB RAM) then free forever 1 vCPU / 1 GB /
+  10 GiB persistent disk / 50 GB outbound per month, root SSH and HTTPS app URL. The trial stays
+  awake and can open direct TCP/UDP ports; the free tier sleeps after 30 quiet minutes and closes
+  direct TCP ports (only an authenticated proxy over the app HTTPS/WebSocket URL is allowed). AUP
+  allows authenticated personal VPN/proxy on trial and paid plans. Not suitable as an always-on
+  Local Node on the free tier and not live-tested with this panel; provider notes:
+  <https://weeny.cloud/recipes/xray>.
+
+## Free 24/7 option: Oracle Cloud Always Free
+
+**Card verification is required at Oracle signup; use the no-card options above if you do not have
+a card.**
+
+[![Deploy to Oracle Cloud](https://oci-resourcemanager-plugin.plugins.oci.oraclecloud.com/latest/deploy-to-oracle-cloud.svg)](https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=https%3A%2F%2Fgithub.com%2Fterminal-rty%2Fterminal-panel%2Farchive%2Frefs%2Fheads%2Fmain.zip)
+
+For a free VM that does not sleep, use the root Terraform stack with Oracle Cloud Resource Manager.
+It creates one Always Free AMD Micro instance (1 GB RAM, Ubuntu 24.04, 50 GB boot volume, public
+IPv4), the panel with Local Node Xray on TCP `24443`, host firewall rules, and Caddy with a direct-IP
+Let's Encrypt certificate for HTTPS.
+
+1. Sign in to Oracle Cloud (Always Free; card verification is required at signup) and open the
+   deploy button in your tenancy **home region**.
+2. Keep the auto-filled `tenancy_ocid`, `compartment_ocid` and `region`. Optional: paste an SSH
+   public key and restrict `ssh_allowed_cidr` to your own IP. Click through and **Apply** the stack.
+3. Wait 3–5 minutes, then open the `panel_url` output (`https://PUBLIC_IP/login.html`) and create
+   the owner account immediately. Wait for **Local Node** and **AUTO**, then copy the default VLESS
+   link or QR code from **Users**.
+
+Oracle Always Free is free only in the tenancy home region and capacity can temporarily be
+unavailable. Oracle may reclaim Always Free instances that stay idle for 7 days (95th-percentile
+CPU and network below 20%), and free-tier terms can change. The Oracle stack is validated locally
+with `terraform validate` and Caddy config validation, but a live Oracle deployment and Let's
+Encrypt IP certificate issuance were not tested here. It also downloads `install.sh` from `main`,
+so deploy after the installer is merged. Full limitations and the Persian walkthrough are in
+[Hosting compatibility](docs/HOSTING.md) and [docs/CLOUD-HOSTING.fa.md](docs/CLOUD-HOSTING.fa.md).
+
 ## Features
 
 - Mobile-first design: green/black dark theme, green/white light theme and system default.
@@ -33,7 +148,7 @@ service sleeps when idle and usage credit/volume limits apply. See [Hosting comp
 - Secure first-run setup with a one-time code and an owner-chosen password; optional one-click open
   setup for fresh cloud deployments. No default admin account.
 - Server registry with SSH connection tests, AUTO Xray setup and PRO VLESS + REALITY inbounds.
-- Built-in local Xray node on the panel host (Railway one-click template or Docker) without SSH/systemd.
+- Built-in local Xray node on the panel host (VPS installer/trials, Oracle Cloud stack, Railway one-click template, Selfhost.dev or Docker) without SSH/systemd.
 - VPN users with volume, expiry, subscription links and QR codes; limits enforced on the Xray core.
 - Activity log with pagination, category filter and date range.
 - Backup management: create consistent SQLite backups, validate integrity, documented local restore.
@@ -75,16 +190,27 @@ Browser tests skip automatically when Playwright Chromium is not installed.
 ## Version
 
 TERMINAL Panel version: `0.1.0` (`VERSION`, `panel/package.json`). Free VPS Hunter in the workspace
-root is a separate product with its own version (`1.4.0`). There is no local shell installer script
-(`docs/INSTALLATION.md` lists local methods); the Railway deploy button above is the one-click cloud path.
+root is a separate product with its own version (`1.4.0`). For a VPS, use the `install.sh` command
+above; local Node/Docker methods, the Oracle Cloud stack, the Railway one-click cloud path,
+Selfhost.dev and the no-card Natbox.io/Weeny Cloud trials are alternatives.
 
 ## Limits
 
+- The VPS `install.sh` script (now with `--setup-mode token|open`, default `token`) is checked
+  locally with test roots and syntax/argument tests; a live run on a real VPS and its Docker path
+  are not yet verified here (`scripts/test-install.sh`).
 - The local Xray node and full one-click Railway template flow are verified live on Railway; remote
   VPS Xray install/apply over SSH is tested with a local simulator, not on a real VPS.
+- The Oracle Cloud Always Free stack (`*.tf` + `cloud-init.yaml`) is checked locally (`terraform
+  validate`, Caddy config validation, YAML/script parsing), but it was not deployed to a live Oracle
+  account; Let's Encrypt direct-IP certificate issuance and renewal, and the real systemd/Caddy
+  services on an OCI instance, are not live-verified.
 - Docker build and compose startup are verified in GitHub Actions CI and a Railway deployment; Docker
   is not installed in the authoring sandbox.
 - Render, Lucity and Fly.io are documented but were not tested live.
+- Selfhost.dev, Natbox.io and Weeny Cloud were reviewed from official docs/terms only; no account
+  or live deployment was created. Selfhost.dev's single-container GitHub deploy has no persistent
+  `/data` volume and loses data on recreate/redeploy.
 - The web UI does not restore backups. Use `panel/scripts/restore.mjs` with the panel stopped.
 - VPS Hunter is a separate product and is not part of this panel release.
 
