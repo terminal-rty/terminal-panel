@@ -101,5 +101,6 @@ Run `docker build -t terminal-panel .` and check the output. This environment ha
   95th-percentile CPU and network utilization stay below 20% for 7 days. Redeploy the stack and
   restore from a backup; there is no supported way to fake load.
 - **Script fails downloading `install.sh` (404)**: the Oracle bootstrap uses
-  `https://raw.githubusercontent.com/terminal-rty/terminal-panel/main/install.sh`. It works only
-  after the installer is merged into `main`.
+  `https://raw.githubusercontent.com/terminal-rty/terminal-panel/main/install.sh`. The installer is
+  live on `main` (merged via PR #10); if this fails, check GitHub availability/network and that the
+  stack zip is from `main`.

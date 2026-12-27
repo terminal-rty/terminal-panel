@@ -187,8 +187,8 @@ stack for Oracle Cloud Resource Manager using the Always Free AMD Micro shape, r
   (OCI v10.1.0), Caddy validate, YAML parse, bootstrap `bash -n` + IP-sync test, installer and panel
   tests passed. No live Oracle account/deployment, no real cloud-init/Caddy/systemd run on OCI, no
   live Let's Encrypt IP certificate issuance/renewal, and no live Oracle VLESS traffic. The stack's
-  cloud-init downloads `install.sh` from `main`, which currently returns 404 until the branch is
-  pushed/merged. No push, deployment, or production/Railway change was made.
+  cloud-init downloads `install.sh` from `main`, which at the time returned 404 until the branch
+  was pushed/merged (later merged via PR #10). No push, deployment, or production/Railway change was made.
 
 ## D-020 No-card provider docs: Selfhost.dev primary, Natbox/Weeny trials; Oracle excluded from no-card list (2026-12-27)
 
@@ -240,3 +240,65 @@ reviewed on 2026-12-27; no account, payment, or live deployment was created for 
   caveats, plus `docs/HOSTING.md`, `docs/CLOUD-HOSTING.fa.md`, `README.md`, `README.fa.md`,
   `docs/INSTALLATION.md`, `docs/ACCEPTANCE-MATRIX.md`, and project records. Documentation-only:
   `git diff --check` passes; no provider account, payment, deployment, or push was performed.
+
+
+## D-021 Expand no-card provider set, add side-by-side GitHub provider buttons, and add UI redesign prompt (2026-12-27)
+
+Owner asked for all usable no-card hosting sites to be listed side-by-side like Railway on GitHub,
+regardless of small specs/limits, excluding card-required providers (Oracle) and AUP-banned
+providers. A ready-to-copy prompt for a more minimal TERMINAL UI, a more stylish admin login, and
+systematic bug/lag fixes was also requested in project instructions.
+
+- **Included no-card providers** (official docs/pricing/terms reviewed 2026-12-27 only; no account,
+  payment, deployment or live panel test):
+  - **Selfhost.dev** — $5 welcome credit, no card; EU 2 GB `cpx11` ≈ $0.46/day (~10–11 days);
+    public TCP; single-container GitHub deploy has **no persistent `/data`** (data lost on
+    recreate/redeploy); hourly billing until project deleted; promo-only accounts deleted at zero
+    balance. `PARTIALLY_SUPPORTED`.
+  - **Natbox.io** — one-month no-card trial VPS; 256 MB RAM / 3 GB disk; Telegram drop-code slots;
+    own-domain HTTPS/Caddy; private personal VPN allowed, public/open proxy banned; not renewed and
+    deleted after expiry per terms. `DOCUMENTED`.
+  - **Weeny Cloud** — 7-day full-size no-card trial, then free 1 vCPU / 1 GB / 10 GiB persistent
+    disk / 50 GB outbound; free tier sleeps after 30 quiet minutes and closes direct TCP/UDP ports
+    (authenticated personal proxy over app HTTPS/WebSocket only); direct ports on trial/paid only.
+    `DOCUMENTED`.
+  - **KmerHosting Free VPS** — $0 indefinitely, no card; 1 vCPU / 256 MB RAM / 3 GB disk / 3 GB
+    monthly traffic; France LXC; one per account after approval; stops after 30 days unused,
+    deleted after 60; AUP bans mining/spam/attacks/phishing/illegal use. Free has only one shared
+    TCP port (SSH) plus same UDP (WireGuard works) and own-domain HTTPS/WebSocket via Domains tab;
+    no extra raw TCP port, so built-in Local Node VLESS + REALITY cannot be exposed directly;
+    dashboard/remote-server use only. `PARTIALLY_SUPPORTED`.
+  - **Vertex Nodes** — no-card Discord login free Proxmox KVM: 4 GB RAM / 2 vCores / 50 GB disk,
+    free native IPv6 (optional dedicated IPv4 costs 2,500 BOLTs; $5+ top-up unlocks upgrades),
+    root SSH/systemd/Docker/WireGuard/Tailscale, LA/Chicago/Amsterdam subject to capacity;
+    IPv6-only by default for panel HTTPS/VLESS; separate free 6 GB Pterodactyl Docker option; terms
+    allow changes/suspension without notice and ban illegal content/spam/malware/DDoS (no explicit
+    VPN/proxy ban found). `DOCUMENTED`.
+  - **MS HOST Free Docker tier** — no card (`Free /1 Month`): 0.2 vCPU / 512 MB RAM / 5 GB storage.
+    GitHub Docker deploy with automatic HTTPS/custom domain; Docker guide shows optional ports and
+    volumes and warns data outside volumes may be lost on redeploy, but Free-tier volume/raw-TCP
+    availability is unconfirmed; terms ban abuse/mining/DDoS/botnets/malware/phishing/illegal use
+    (no explicit VPN/proxy ban found). `PARTIALLY_SUPPORTED`.
+  - **Solare** — signup says "Free servers, no card required"; free Dawn KVM VPS with root access,
+    specs shown only after signup; shared node public address with only dashboard-assigned ports
+    reachable (ports change after dashboard restart); TOS says free is never lifetime and may be
+    reduced/suspended/deleted; keep daily backups; AUP bans open proxies and VPN exit points for
+    others; private-VPN and panel suitability unconfirmed. `DOCUMENTED`.
+  - **CreateOS Deploy Free** — official docs/`llms.txt` say self-serve platform has a free tier
+    and no card required; pricing lists Free $0 with 500 initial credits, unlimited projects/deploy
+    projects, CPU up to 1 core, RAM up to 2 GB, 5 domains, 1 environment replica; GitHub repo,
+    Docker image, upload or template deploy with default `*.createos.nodeops.network` subdomain;
+    always-on, persistent volumes, raw TCP and credit expiry unconfirmed; separate Free Sandbox is
+    ephemeral HTTPS-only and unsuitable. `DOCUMENTED`.
+- **Excluded**: Oracle Cloud (card verification required; stays separately documented with an
+  explicit warning and not in the no-card button row); vpsfree.io, NeoHeberg, Simafri and
+  ReadyServer (AUP/terms ban VPN/proxy/tunnel/relay or anonymising services); plus card-required,
+  ephemeral/sleeping, static/no-raw-TCP and AUP-banning hosts.
+- **GitHub/docs layout**: added an adjacent side-by-side clickable badge/button row (no blank lines
+  or gaps) for Railway plus all eight no-card providers at the top of `README.md` and
+  `README.fa.md` and in `docs/HOSTING.md` and `docs/CLOUD-HOSTING.fa.md`; each button links directly
+  to the provider/deploy page. Railway remains the only live-verified provider.
+- **UI prompt**: added `docs/UI-REDESIGN-PROMPT.md` (ready-to-copy Persian prompt covering minimal
+  TERMINAL UI, more stylish admin login, systematic bug/lag fixes, preserved features/security/
+  RTL-LTR/themes/tests and honest validation reporting) and linked it from `AGENTS.md`, READMEs and
+  project records. Docs-only task; `git diff --check` and link/text checks are the validation.

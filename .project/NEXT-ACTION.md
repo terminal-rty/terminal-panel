@@ -1,37 +1,23 @@
 # NEXT-ACTION
 
-Checkpoint: 2026-12-27. PRs #1-#8 are merged into `main` (`bb89287`); main CI run `51819398534`
-is green; docs PR #9 is on `main` (`2576dbd`). T-039 local Xray host and T-040 one-click Railway
-deploy are complete and live-verified. The published Railway template `terminal-panel` was deployed
-into a fresh temporary project and verified end-to-end; the temporary project was deleted. Do not
-modify the live `cooperative-adventure` service without owner approval.
+Checkpoint: 2026-12-27. `main` is at `5fcc740` (PR #10 merged: Linux installer `install.sh`,
+`--setup-mode open`, Oracle stack; main CI run `52086662401` green). Raw `install.sh` URL is live.
+The published Railway template `terminal-panel` remains the only live-verified provider path; the
+live `cooperative-adventure` service must not be modified without owner approval.
 
-T-041 Linux VPS installer (`install.sh` + `scripts/test-install.sh` + docs/CI/project updates) is
-committed locally on branch `feature/vps-installer` (not pushed; waiting for owner approval).
-
-T-042 Oracle Cloud Always Free stack (`versions.tf`, `variables.tf`, `network.tf`, `compute.tf`,
-`outputs.tf`, `cloud-init.yaml`) and `install.sh --setup-mode token|open` (default `token`) are
-implemented locally on the same branch with docs/READMEs/Persian guide updated. Local Terraform
-fmt/init/validate (OCI provider v10.1.0), Caddy v2.11.9 validation, YAML parse, bootstrap `bash -n`/
-IP-sync test, installer tests and archive/standalone scripts pass. Real Oracle deployment/cloud-init/
-Caddy service, Let's Encrypt direct-IP issuance and OCI VLESS traffic are NOT verified. Real VPS
-systemd startup, real Docker mode and the new CI installer steps are NOT yet verified.
-
-T-043 no-card provider documentation (2026-12-27): added Selfhost.dev (primary, $5 no-card welcome
-credit, EU 2 GB ≈ $0.46/day ~10–11 days, public TCP, **no persistent `/data` volume on single-
-container GitHub deploys**), Natbox.io (one-month no-card root VPS trial via Telegram drop code,
-256 MB RAM; AUP private personal VPN only) and Weeny Cloud (7-day full-size trial then free tier
-that sleeps and closes direct ports) to English/Persian hosting guides, READMEs, installation docs
-and project records; clarified Oracle requires card verification and is excluded from no-card list.
-Docs-only; no account/payment/deployment/push. All three are UNVERIFIED live with the panel.
+T-043/T-044 docs are on branch `feature/no-card-providers-ui-prompt` (docs-only): expanded no-card
+provider guide for Selfhost.dev, Natbox.io, Weeny Cloud, KmerHosting, Vertex Nodes, MS HOST, Solare
+and CreateOS with honest statuses/caveats, adjacent clickable provider button/badge rows in both
+READMEs and hosting docs, and a ready-to-copy UI redesign/admin-login/bug-fix prompt at
+`docs/UI-REDESIGN-PROMPT.md` linked from `AGENTS.md`. No provider account, payment, deployment or
+live test was created. All eight no-card providers remain UNVERIFIED live with the panel.
 
 ## Next safe steps (no owner permission needed)
 
-1. Before pushing: verify `git status` contains only installer/Oracle stack/docs/test/workflow
-   changes, `git diff --check` is clean, and re-run the local checks (`bash -n`, `bash
-   scripts/test-install.sh`, `terraform fmt -check`, Caddy config validation, `cd panel && npm
-   test`, `bash scripts/build-source-archives.sh`, `bash scripts/verify-standalone.sh`). Commit
-   locally in small logical commits; do not push without approval.
+1. For the current docs-only branch: verify `git status` contains only expected docs/project files,
+   `git diff --check` is clean, then commit/push/open and merge the docs PR if owner approval is in
+   effect. For future code changes, rerun the relevant local checks (`cd panel && npm test`, `bash
+   -n`, installer/Terraform checks when touched) and rebuild archives/standalone package.
 2. Keep the published Railway template `terminal-panel` and docs aligned with app env vars and
    Railway behavior. If template config changes, verify it on a fresh temporary Railway project and
    delete that project afterward.
@@ -47,13 +33,9 @@ Docs-only; no account/payment/deployment/push. All three are UNVERIFIED live wit
 
 ## Needs owner action
 
-1. Approve pushing branch `feature/vps-installer` (and opening a PR) so the new CI test runs,
-   including the Docker-mode installer smoke test. The raw `install.sh` URL becomes available only
-   after merge to `main`; the Oracle stack bootstrap depends on it, so the Oracle deploy button
-   starts working only after merge.
-2. After merge, deploy the Oracle stack once on an Oracle Cloud Always Free account (card
-   verification, home region) and report the result or bootstrap/Caddy logs (no secrets) so a live
-   run can be recorded or fixed; do not claim Oracle is live-verified before that.
+1. Deploy the Oracle stack once on an Oracle Cloud Always Free account (card verification, home
+   region) and report the result or bootstrap/Caddy logs (no secrets) so a live run can be recorded
+   or fixed; do not claim Oracle is live-verified before that. `install.sh` is now live on `main`.
 3. Run the installer once on a disposable/real Ubuntu or Debian VPS for end-to-end systemd + local
    Xray + VLESS traffic verification (T-021/T-041); report any log lines without secrets.
 4. Railway service: monitor trial/plan/usage/sleep limits and keep `TERMINAL_MASTER_KEY` separate
@@ -64,15 +46,19 @@ Docs-only; no account/payment/deployment/push. All three are UNVERIFIED live wit
 6. Optional no-card live tests (owner account; no secrets in report): Selfhost.dev (expect `/data`
    loss on redeploy until a public image + Compose volume path exists), Natbox.io trial via
    Telegram drop code (use a spare domain for HTTPS and keep VPN private), Weeny Cloud 7-day trial
-   (direct port only during trial). Do not claim these verified until actually run.
+   (direct port only during trial), KmerHosting free VPS (own-domain HTTPS dashboard only; no extra
+   raw TCP port for Local Node), Vertex Nodes free KVM (IPv6-only unless IPv4 purchased with BOLTs),
+   MS HOST Free Docker (verify volume/raw TCP in dashboard), Solare free Dawn (check assigned specs
+   and ports after signup; free is never lifetime), CreateOS Free Deploy (verify always-on,
+   persistence, raw TCP and credit expiry). Do not claim these verified until actually run.
 6. LICENSE is MIT (owner approved 2026-12-25).
 
 ## Do not repeat
 
 - Do not redo completed development phases or general audits.
-- Do not claim Docker, GitHub Actions, live hosting, Oracle Cloud stack, Let's Encrypt IP
-  certificate issuance, real-VPS behavior, or Selfhost.dev/Natbox.io/Weeny Cloud panel runs passed
-  unless they actually ran. Do not present Oracle as no-card.
+- Do not claim live hosting, Oracle Cloud stack, Let's Encrypt IP certificate issuance, real-VPS
+  behavior, or any no-card provider panel runs passed unless they actually ran. Do not present
+  Oracle as no-card. UI redesign prompt has not been executed; do not claim UI changes/tests from it.
 - Do not claim the VPS installer's real systemd/Docker paths passed from local test-root/fake-Docker runs.
 - Do not commit `exports/`, archives, `.terraform/` or `*.tfstate`; do not publish private workspace
   docs, secrets, panel credentials, VPN links or private keys.

@@ -3,6 +3,10 @@
 Status values: VERIFIED (we ran it), DOCUMENTED (provider docs and our config agree,
 not tested here), PARTIALLY_SUPPORTED, UNSUPPORTED, UNKNOWN.
 
+Direct provider pages:
+
+[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/new/template/terminal-panel?utm_medium=integration&utm_source=button&utm_campaign=generic)[![Selfhost.dev $5 free credit](https://img.shields.io/badge/Selfhost.dev-%245%20free%20credit-2f81f7?style=for-the-badge)](https://console.selfhost.dev/)[![Natbox.io 1 month trial](https://img.shields.io/badge/Natbox.io-1%20month%20trial-0ea5e9?style=for-the-badge)](https://natbox.io/free-vps-trial)[![Weeny Cloud 7 day trial](https://img.shields.io/badge/Weeny%20Cloud-7%20day%20trial-10b981?style=for-the-badge)](https://weeny.cloud/free)[![KmerHosting Free VPS](https://img.shields.io/badge/KmerHosting-Free%20VPS-6366f1?style=for-the-badge)](https://kmerhosting.com/services/free-vps)[![Vertex Nodes Free KVM VPS](https://img.shields.io/badge/Vertex%20Nodes-Free%20KVM%20VPS-8b5cf6?style=for-the-badge)](https://vertexnodes.top/vps)[![MS HOST Free Docker](https://img.shields.io/badge/MS%20HOST-Free%20Docker-f97316?style=for-the-badge)](https://host.meerasolution.com/pricing/docker)[![Solare Free server](https://img.shields.io/badge/Solare-Free%20server-ef4444?style=for-the-badge)](https://solare.cc/)[![CreateOS Free tier](https://img.shields.io/badge/CreateOS-Free%20tier-14b8a6?style=for-the-badge)](https://createos.sh/app)
+
 Live verification (2026-12-25): Railway was tested end-to-end with the panel and the local Xray
 node (Docker deploy, `/data` volume, HTTPS domain, TCP Proxy, VLESS + REALITY traffic and stats).
 The published Railway template `terminal-panel` was also deployed into a fresh temporary project:
@@ -18,8 +22,10 @@ to a live Oracle account and Let's Encrypt direct-IP certificate issuance/renewa
 live. Render, Lucity and Fly.io were not tested live. Oracle Cloud requires card verification at
 signup, so it is not a no-card option. No-card providers added on 2026-12-27 from official docs
 and terms only (no account, payment or live deployment): Selfhost.dev ($5 welcome credit), Natbox.io
-(one-month trial) and Weeny Cloud (seven-day full-size trial plus free tier). Pricing and limits
-change; check the provider's current page before you decide.
+(one-month trial), Weeny Cloud (seven-day full-size trial plus free tier), KmerHosting (free LXC
+VPS), Vertex Nodes (free Proxmox KVM), MS HOST (free Docker tier), Solare (free Dawn server) and
+CreateOS (free Deploy tier). Pricing and limits change; check the provider's current page before
+you decide.
 
 What was tested locally (unit test, 2026-12-24): `PORT` is used as the listen port;
 `RAILWAY_PUBLIC_DOMAIN` and `RENDER_EXTERNAL_URL` set the public HTTPS URL (so secure cookies turn on);
@@ -38,6 +44,11 @@ Web dashboards are hosted here. Panel SSH/Xray features target your own VPS, not
 | Selfhost.dev (project server + GitHub Dockerfile app) | Yes, platform HTTPS URL or custom domain | **No** on single-container GitHub deploys (container filesystem; `/data` is lost on recreate/redeploy) | PARTIALLY_SUPPORTED (docs reviewed; not deployed; no persistent-volume option found in console/API) | $5 welcome credit, no card; EU 2 GB server from about $0.0192/hr (~$0.46/day, roughly 10–11 days). Public TCP ports allowed (use e.g. `24443` TCP; host port must not be a reserved platform port). Project server bills hourly while it exists, even if apps are paused; promo-only accounts are deleted at zero balance; welcome credit is once per person and may expire. Compose/volume path needs a prebuilt public image; repo `compose.yaml` builds locally and no public image is published. See below. |
 | Natbox.io free trial | Yes, root SSH VPS with `install.sh` + Caddy own-domain HTTPS | Yes, 3 GB SSD | DOCUMENTED (terms/docs reviewed; no trial claimed or deployed) | One-month no-card trial, one per person, slot via Telegram drop code; EU; 256 MB RAM / 0.5 shared core / 3 GB SSD / 100 GB monthly transfer; 5 forwarded IPv4 TCP/UDP ports (first maps to SSH 22, others keep the same port number inside) plus routed IPv6 `/80`; no Docker on trial; private personal VPN allowed, public/open VPN or proxy banned; not renewed automatically, suspended 2 days after month end and deleted 14 days later. Very small: test/light use only. See below. |
 | Weeny Cloud (trial/free tier) | Yes, root SSH VPS with `install.sh` or app HTTPS URL | Yes, 10 GiB persistent disk on free tier | DOCUMENTED (docs/AUP reviewed; no account or deployment) | No card: 7 days full-size trial (4 GB RAM) then free forever 1 vCPU / 1 GB RAM / 10 GiB disk / 50 GB outbound per month. Trial stays awake and can open direct TCP/UDP ports; free tier sleeps after 30 quiet minutes and closes direct TCP/UDP ports (it allows authenticated proxy traffic only through the app HTTPS/WebSocket URL, not raw TCP). AUP allows authenticated personal VPNs/proxies (also friends) on trial and paid plans. Not suitable for an always-on Local Node on the free tier. See below. |
+| KmerHosting Free VPS | Yes, own-domain HTTPS via Domains tab reverse proxy; no extra raw TCP port on Free | Yes, 3 GB LXC disk | PARTIALLY_SUPPORTED (dashboard/remote servers via own domain; built-in Local Node impossible on Free; official docs only, no request/deploy) | $0 indefinitely, no card; 1 vCPU / 256 MB RAM / 3 GB disk / 3 GB monthly traffic; France; one per account on request after approval (limited places, usually 1–24 h), personal use only. Shared IPv4 gives one SSH TCP port and the same number on UDP (WireGuard works) plus own-domain HTTPS 80/443 via the Domains tab; no extra TCP/UDP ports on Free (paid plans from $1/mo add ports). Stops after 30 days without use (reminder day 27) and deleted at day 60; AUP bans mining, spam, attacks, phishing and illegal use. See below. |
+| Vertex Nodes free Proxmox KVM | Yes, root SSH + systemd `install.sh` with own AAAA domain/Caddy HTTPS (or tunnel) | Yes, 50 GB VM disk | DOCUMENTED (official docs/terms reviewed; no account, VPS or deployment) | No card, Discord login; free 4 GB RAM / 2 vCores / 50 GB disk, native IPv6 included (IPv4 costs 2,500 BOLTs; $5+ top-up unlocks upgrades), Los Angeles/Chicago/Amsterdam subject to capacity, Ubuntu 24.04/Debian 13/CentOS Stream, root SSH/systemd/Docker/WireGuard/Tailscale; free 6 GB Pterodactyl Docker option is separate. **IPv6-only by default** for panel HTTPS and VLESS clients unless you buy IPv4 or use a tunnel. Terms allow modification/suspension without notice; AUP bans illegal content, spam, malware and DDoS (no explicit VPN/proxy ban found). See below. |
+| MS HOST Free Docker tier | Yes, GitHub Dockerfile deploy with automatic HTTPS/custom domain | Unconfirmed on Free (Docker guide mentions optional volumes; data outside volumes can be lost on redeploy) | PARTIALLY_SUPPORTED (Free Docker tier docs/FAQ; volume/raw-TCP availability unconfirmed; not deployed) | No card per FAQ; `Free /1 Month`, up to 1 project, 0.2 vCPU / 512 MB RAM / 5 GB storage, reclaimable after expiry while available; GitHub Docker deploy (port 4100); optional port and volume settings documented but Free availability and public raw TCP unconfirmed; terms ban malware/phishing/illegal use and resource abuse/mining/DDoS/botnets (no explicit VPN/proxy ban found); very small CPU/RAM. See below. |
+| Solare free Dawn plan | Yes, KVM VPS with root access; actual specs/ports/HTTPS shown only in dashboard after signup (unconfirmed) | Yes, KVM disk (size shown after signup) | DOCUMENTED (site/TOS reviewed; free specs, ports, HTTPS and private-VPN suitability unconfirmed; not registered) | Signup says "Free servers, no card required"; one account per IP/browser; shared node public address with only dashboard-assigned ports reachable (port changes apply after restart); TOS says free is never lifetime and can reduce/suspend/delete free servers for inactivity, capacity, maintenance or abuse; keep daily backups; AUP bans mining, attacks, spam, open proxies or VPN exit points for others. See below. |
+| CreateOS Deploy Free tier | Yes, GitHub/Docker/upload/template deploy with default subdomain and custom domains (up to 5) | Unconfirmed (persistent volumes/disks not documented for Deploy) | DOCUMENTED (official docs/pricing/llms.txt; self-serve Free tier claimed no card; always-on/persistence/raw TCP/credit expiry unconfirmed; not deployed) | Free $0 with 500 initial credits, unlimited projects/deploy projects, CPU up to 1 core, RAM up to 2 GB, 5 domains, 1 environment replica; per-second consumption billing; default `myproject.createos.nodeops.network` subdomain; Free Sandbox is ephemeral HTTPS-only and not suitable; no explicit VPN/proxy ban found. See below. |
 | Docker on your own host | Yes | Named volume `/data` | VERIFIED by CI (build/compose); manual and `install.sh` Docker paths documented | `docker compose up -d --build`; the `install.sh --mode docker` path is covered by local script tests and a CI step pending its first run. |
 | Railway | Yes, root `Dockerfile` | Volume at `/data` | VERIFIED (2026-12-25, panel + local Xray node + one-click template) | `RAILWAY_PUBLIC_DOMAIN` is detected. Live test covered Docker deploy, `/data` volume, HTTPS panel domain, TCP Proxy, VLESS + REALITY traffic and quota stats. The published template `terminal-panel` provisions the volume, domain, TCP Proxy, environment and generated master key automatically. Official docs (2026-12-24): Free plan has $5 monthly usage credit, services sleep when idle, and 1 volume of 0.5 GB; Hobby/Pro are paid (5 GB / 50 GB volumes). Volumes mount at runtime, not build time. See https://docs.railway.com/volumes and https://docs.railway.com/pricing/free-plan. |
 | Render | Yes, Docker or Node | Persistent disk at `/data` (paid) | PARTIALLY_SUPPORTED | Free web services spin down after 15 minutes idle and have an ephemeral disk. SQLite data is lost on redeploy without a persistent disk. `RENDER_EXTERNAL_URL` is detected. Persistent disks are for paid services only. See https://render.com/docs/disks and https://render.com/docs/free. |
@@ -134,7 +145,7 @@ authentication; the provider block only needs `region`. Optional variables: `ssh
 the `ubuntu` user), `ssh_allowed_cidr` (default `0.0.0.0/0`), `availability_domain` and
 `boot_volume_size_in_gbs`. The stack archive is the whole `main` repository (~13 MB). It downloads
 `install.sh` from `https://raw.githubusercontent.com/terminal-rty/terminal-panel/main/install.sh`,
-so the deploy button only works after the installer is merged to `main` (currently 404 there).
+which is live on `main` (merged via PR #10).
 
 Limits and caveats:
 
@@ -274,8 +285,8 @@ docs/AUP/terms (checked 2026-12-27):
   ends and deleted 14 days after that unless you choose a paid plan (files, IPs and ports stay if
   you upgrade). Do not rely on it without exporting important data first.
 
-Steps (the installer has only local test-root evidence; a real VPS run is still unverified, and
-its raw GitHub URL returns 404 until branch `feature/vps-installer` is merged to `main`):
+Steps (the installer has only local test-root evidence; a real VPS run is still unverified; the
+raw GitHub URL is live on `main`):
 
 1. Create an account at <https://my.natbox.io>, wait for a slot drop in Telegram, and claim the
    trial at <https://my.natbox.io/free-trial/claim>. Choose Ubuntu 24.04 or Debian.
@@ -344,25 +355,129 @@ tier uses an `onweeny.com` URL and sleeps, so VPN clients cannot keep it awake. 
 exposure was not tested live. Treat this as an optional lead rather than a complete copy-paste
 walkthrough.
 
+### KmerHosting Free VPS (no card, $0 indefinitely; limited ports)
+
+[KmerHosting Free VPS](https://kmerhosting.com/services/free-vps) (official docs and network page
+checked 2026-12-27) is a no-card LXC server: **$0, free indefinitely**, 1 vCPU, 256 MB RAM, 3 GB
+disk, 3 GB traffic per month at 200 Mbit/s, root access over SSH and browser, France hosts
+`host77` and `host173`, container nesting available. One free server per account, on request after
+approval (limited places; waitlist when full; usually ready in 1–24 hours); personal use only
+(commercial use requires a paid plan). To keep it, use it at least once every 30 days: reminder at
+day 27, server stopped at day 30 (data kept), server and data deleted at day 60; reactivation keeps
+data, address and SSH port. Upgrading to a paid plan starts at $1/month and adds extra ports.
+
+Ports (`/docs/services/vps-network`): the shared public IPv4 gives the Free VPS **one TCP port
+mapped to internal SSH 22**, the **same port number on UDP** (personal VPNs such as WireGuard work),
+and HTTP/HTTPS 80/443 **only for your own domain** added in the **Domains** tab targeting an
+internal app port (Let's Encrypt HTTPS and WebSocket work). There are no extra TCP/UDP ports on
+Free. **Panel path:** host the dashboard behind your own domain (the Domains tab proxies HTTPS to
+the internal panel port, e.g. `4100`; run `install.sh --mode systemd --public-url
+https://panel.example.com` or Node directly and verify the panel is reachable through the
+provider's proxy). The built-in Local Node VLESS + REALITY needs its own raw TCP port (and the
+default `install.sh` assumes that port is publicly reachable), so it cannot be exposed on Free;
+you can still manage remote SSH servers from the panel and run a manual WireGuard endpoint on the
+UDP port (WireGuard is not managed by the panel). 256 MB RAM / 3 GB disk is very tight for
+Node + SQLite + backups. AUP bans mining, spam, attacks, phishing and anything illegal; abuse ends
+the server without notice. Status: **PARTIALLY_SUPPORTED** (dashboard via own domain and remote
+server management; built-in Local Node not possible on Free), official docs only, no account or
+deployment.
+
+### Vertex Nodes (no card free Proxmox KVM; IPv6-only until paid IPv4)
+
+[Vertex Nodes](https://vertexnodes.top/vps) (docs and terms checked 2026-12-27) offers a **free
+Proxmox VE KVM VPS** with Discord login at `dash.vertexnodes.top`, **zero credit card and no invite
+wall**, subject to regional capacity. Free baseline: 4 GB RAM, 2 vCores, 50 GB disk, free native
+IPv6, full root SSH, own kernel, systemd, Docker/Compose, WireGuard and Tailscale; Ubuntu 24.04,
+Debian 13 or CentOS Stream; Los Angeles, Chicago or Amsterdam. Optional dedicated public IPv4 costs
+2,500 BOLTs; a $5+ prepaid top-up unlocks VPS upgrades (memory, CPU, disk); there is also a
+separate free 6 GB Pterodactyl Docker option (not a full KVM VPS for the panel).
+
+**Panel path:** create the free KVM VPS with an SSH key, then run `install.sh --mode systemd`
+with the VM's public host and `--xray-port 24443`. Because the free VPS has **IPv6 only**, use a
+domain with an `AAAA` record pointing to the VM (and Caddy/Nginx for HTTPS) and give clients an
+IPv6-capable path to the VLESS endpoint; otherwise add IPv4 with BOLTs ($5 top-up) or front it
+with a tunnel. IPv6 reachability from client networks is not universal, and panel/VLESS over IPv6
+was not tested with this project. Terms say services can be modified, suspended or discontinued
+at any time without notice; AUP bans illegal content, spam, malware and DDoS, with no explicit
+VPN/proxy ban found (check current terms). Status: **DOCUMENTED** (root KVM VPS compatible with
+`install.sh` in principle; IPv6 caveat and capacity), no account, VPS or live test.
+
+### MS HOST free Docker tier (no card, 1-month Free tier; persistence/ports unconfirmed)
+
+[MS HOST](https://host.meerasolution.com/pricing/docker) (Docker guide, pricing, FAQ and terms
+checked 2026-12-27) offers a separate **Free Docker tier** with **no credit card required** per its
+FAQ. Pricing lists `Free /1 Month`: up to 1 project on the Docker stack, 0.2 vCPU, 512 MB RAM,
+5 GB storage, "reclaim a new Free Tier after expiry while available"; other stacks also have
+separate free tiers on the same account. Deploy a GitHub repository with the root `Dockerfile`,
+container/app port `4100`, and environment variables as in Selfhost.dev (including `PORT=4100`,
+Local Node variables and optionally `TERMINAL_SETUP_MODE=open`); the platform gives automatic HTTPS
+and a free custom domain. The Docker guide shows optional **Port & Volume** settings and warns that
+data outside configured volumes may be lost during redeployment, but public docs do not say
+whether the **Free** tier permits volumes or public raw TCP ports, and the homepage "24/7 zero
+sleep" claim could not be verified for the Free tier — confirm in the dashboard before relying on
+persistence or an Xray port. Terms ban malware/phishing/illegal use and resource abuse, mining,
+DDoS/botnets; no explicit VPN/proxy ban was found. 0.2 vCPU / 512 MB is very small and slow.
+Status: **PARTIALLY_SUPPORTED** (Docker deploy with auto HTTPS; Free-tier volumes/raw TCP
+unconfirmed), official docs only, no account or deployment.
+
+### Solare (no card free server; shared node address, free plan not permanent)
+
+[Solare](https://solare.cc/) (homepage, signup app and terms of service checked 2026-12-27) states
+at signup: **"Free servers, no card required. One account per IP and browser."** It offers KVM VPS
+with root access under a free **Dawn** plan (plus paid Solar/Zenith plans), but free Dawn
+specifications are shown only in the dashboard after signup. A VPS shares the node public address;
+**only ports assigned to your server in the dashboard are reachable**, port changes apply after a
+dashboard restart, and no particular port or address is guaranteed. The TOS states free services
+are **never lifetime** and may be reduced, changed, suspended or deleted at any time for
+inactivity, capacity, maintenance, abuse prevention or node retirement, with no uptime commitment;
+keep your own daily backups; one account per person (no alternate/shared/bought accounts; accounts
+on the same network/device may be linked or blocked). AUP bans mining, network attacks/scans,
+spam, illegal content, and open proxies or **VPN exit points for others**; VPNs/proxies are also
+banned for creating accounts. Private personal VPN use is not explicitly guaranteed. If the
+dashboard assigns a root SSH VPS with suitable TCP ports for the panel and Xray plus a way to get
+HTTPS (own domain on an assigned web port or provider support), the installer may work, but
+that is unconfirmed — check the assigned specs, ports and HTTPS options after signup before
+relying on it. Status: **DOCUMENTED** (no-card signup and VPS terms; specs/ports/panel suitability
+unconfirmed), no account or live test.
+
+### CreateOS Deploy free tier (no card per public docs; credit-based, persistence/TCP unconfirmed)
+
+[CreateOS](https://createos.sh/app) (pricing, Deploy docs and machine-readable `llms.txt` checked
+2026-12-27): official docs state the self-serve platform "has a free tier and no card required".
+Pricing lists a **Free** tier at $0 with 500 initial credits (1.2x top-up multiplier), unlimited
+projects and deploy projects, CPU up to 1 core, RAM up to 2 GB, 5 domains, 1 environment replica,
+logs and analytics; usage is consumption-billed per second for CPU/RAM/disk, so 500 credits is
+small. Deploy supports GitHub repository, Docker image, manual upload and templates; quickstart
+shows a port setting, environment variables and a default subdomain
+`myproject.createos.nodeops.network`, with custom domains supported (limit 5 on Free). Public docs
+do not confirm whether Free deployments are always-on or sleep, whether persistent volumes/disks
+can be attached (no volume documentation was found for Deploy), whether raw public TCP ports
+beyond HTTP(S) are allowed, or credit expiry — verify in the dashboard before relying on it. The
+separate **Free Sandbox** (1 concurrent sandbox, no disks/templates, HTTPS-only ingress, 2–1,440
+min lifetime, auto-destroy) is **not** suitable for an always-on panel. Sign-in supports email,
+GitHub or Google (Wallet is not recommended in the docs). No explicit VPN/proxy ban was found in
+the reviewed material. Status: **DOCUMENTED** (Free Deploy tier, no-card claim and limits from
+official docs; always-on/persistence/raw TCP unconfirmed), no account or deployment.
+
 ### Other no-card options and exclusions
 
 - **Oracle Cloud Always Free** is free 24/7 only in the home region but **requires card
   verification at signup**, so it is not a no-card answer. Keep it for users who have a card; the
   stack above remains locally validated only.
-- **KmerHosting Free VPS** (1 vCPU, 256 MB RAM, 3 GB disk/traffic per month, France, approval/
-  waitlist) has no-card free LXC servers, but exposes only one shared IPv4 TCP port (SSH) and the
-  same UDP port; web/HTTPS requires an own-domain reverse proxy. There is no direct TCP port for the
-  panel/Xray, so the built-in VLESS + REALITY Local Node cannot run there (the panel also does not
-  manage the WebSocket/XHTTP transports that might work behind HTTPS). It can at most host the
-  dashboard for remote servers, usage limits are tiny, and accounts must be used every 30 days or
-  are stopped/deleted. Not recommended for this panel.
+- **vpsfree.io** — its acceptable-use policy explicitly bans VPN/proxy/tunnel software on free
+  servers even for personal use; excluded.
+- **NeoHeberg** — terms ban public proxies/VPNs/relays and automated or unusual use of free
+  services; excluded.
+- **Simafri** — free VPS AUP bans proxies, VPNs and traffic relays; excluded.
+- **ReadyServer** — terms ban anonymising services, proxies and CDN-like use; excluded.
 - Ruled out for this no-card one-day-connected goal: providers requiring a card (e.g. Oracle, Fly.io
   without card, Northflank, many PaaS trials), hosts with ephemeral disks or free sleepers that lose
-  SQLite, hosts that expose no public TCP/raw port, and hosts whose AUP bans VPN/proxy services
-  (Serv00, alwaysdata, Zerops and similar). ClawCloud Run is reported shut down. Several small
-  trials (e.g. Square Cloud, Light Cloud, Simafri, EthioDeploy) were rejected for card, quota,
-  ephemeral storage, no raw TCP, or unverifiable terms. No new provider account, payment or
-  deployment was created during this research.
+  SQLite (e.g. Render Free, Heroku-style hosts), static-only hosts (Vercel/Netlify/Pages), hosts
+  that expose no public TCP/raw port, and hosts whose AUP bans VPN/proxy services (Serv00,
+  alwaysdata, Zerops and similar). ClawCloud Run is reported shut down. Several small trials
+  (e.g. Square Cloud, Light Cloud, EthioDeploy) were rejected for card, quota, ephemeral storage,
+  no raw TCP, or unverifiable terms. No new provider account, payment or deployment was created
+  during this research.
 
 ## Using the panel host itself as a local Xray node (PaaS)
 
@@ -431,10 +546,10 @@ Railway's free plan sleep, usage credit and volume limits from the table above s
 Live verification on Railway (2026-12-25) confirmed the panel HTTPS domain, `/data` volume,
 local Xray install/apply, TCP Proxy mapping, end-to-end VLESS + REALITY traffic, and quota
 stats recording. Render, Lucity and Fly.io were not tested live; treat their TCP/port mapping
-as provider-side and check current provider docs and pricing before relying on it. The no-card
-providers above were also not deployed live: Selfhost.dev lacks persistent `/data` on its GitHub
-single-container path, while Natbox.io and Weeny Cloud trials would use the systemd `install.sh`
-path (itself only locally tested so far).
+as provider-side and check current provider docs and pricing before relying on it. The eight
+no-card providers above were also not deployed live: Selfhost.dev lacks persistent `/data` on its
+GitHub single-container path; Natbox.io, Weeny Cloud, Vertex Nodes, KmerHosting, MS HOST, Solare
+and CreateOS are documented from official docs/terms only (see their sections and statuses).
 
 ### Lucity and plain Docker hosts
 

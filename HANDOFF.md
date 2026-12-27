@@ -1,5 +1,15 @@
 # HANDOFF — پروژه TERMINAL + Free VPS Hunter
 
+## به‌روزرسانی ۲۰۲۶-۱۲-۲۷ — همهٔ گزینه‌های بدون کارت، دکمه‌های کنار‌هم روی گیت‌هاب و پرامپت بازطراحی UI
+
+- PR #10 روی `main` ادغام شد (`5fcc740`): `install.sh` روی `main` فعال است، `--setup-mode open` و استک Oracle اضافه شدند؛ CI اصلی (`52086662401`) سبز است. شاخهٔ مستندات جدید `feature/no-card-providers-ui-prompt` است.
+- همهٔ گزینه‌های قابل‌استفادهٔ بدون کارت (با هر مشخصات/محدودیت، بدون حذف به‌خاطر کوچک‌بودن) اضافه شدند: Selfhost.dev، Natbox.io، Weeny Cloud، KmerHosting، Vertex Nodes، MS HOST، Solare و CreateOS. Oracle کارت می‌خواهد و جدا با هشدار آمده و در ردیف بدون کارت نیست. vpsfree.io، NeoHeberg، Simafri و ReadyServer به‌خاطر منع VPN/پروکسی/relay در قوانین حذف شدند.
+- ردیف دکمه/بج‌های کنار‌هم (مثل Railway، بدون فاصله) با لینک مستقیم به صفحهٔ هر ارائه‌دهنده در `README.md`، `README.fa.md`، `docs/HOSTING.md` و `docs/CLOUD-HOSTING.fa.md` اضافه شد. فقط Railway زنده تأیید شده؛ هر هشت گزینهٔ دیگر فقط مستندات/قوانین رسمی (۲۰۲۶-۱۲-۲۷) هستند و زنده تست نشده‌اند.
+- نکات مهم هر گزینه ثبت شد: Selfhost.dev دیسک دائمی `/data` در تک‌کانتینر GitHub ندارد؛ Natbox.io رم ۲۵۶ مگ/کد تلگرام/VPN فقط شخصی؛ Weeny رایگان می‌خوابد و پورت مستقیم را می‌بندد؛ KmerHosting پورت TCP خام اضافه ندارد و Local Node مستقیم ممکن نیست؛ Vertex پیش‌فرض فقط IPv6 است؛ MS HOST ماندگاری/پورت رایگان نامشخص؛ Solare مشخصات/پورت بعد از ثبت‌نام و رایگان غیردائمی؛ CreateOS اعتباری و ماندگاری/TCP نامشخص (Sandbox جداگانه مناسب نیست).
+- پرامپت آمادهٔ فارسی در `docs/UI-REDESIGN-PROMPT.md` ساخته شد: UI مینیمال‌تر TERMINAL، صفحه ورود ادمین شیک‌تر، رفع سیستماتیک باگ/لگ، با حفظ امنیت/قابلیت‌ها/تم‌ها/RTL-LTR/تست‌ها. لینک آن در `AGENTS.md`، READMEها و رکوردها آمده. هنوز اجرا نشده و هیچ کد UI تغییر نکرده است.
+- `README`ها، `docs/HOSTING.md`، `docs/CLOUD-HOSTING.fa.md`، `docs/INSTALLATION.md`، `docs/ACCEPTANCE-MATRIX.md`، `CHANGELOG.md`، `TASKS.md`، `ROADMAP.md` و `.project/*` به‌روز شدند. اعتبارسنجی: `git diff --check` و بررسی لینک/تصویر؛ فقط مستندات، بدون کد/اسکریپت/حساب/پرداخت/دیپلوی.
+
+
 کوتاه و فارسی. قبل از هر تغییر، این فایل را بخوان.
 
 ## ساختار
@@ -18,7 +28,7 @@
 - `install.sh` ریشه پروژه: اجرا با root، حالت خودکار اول systemd و اگر نبود Docker؛ گزینه `--mode systemd|docker`. در systemd نسخه ثابت Node.js 22.13.1 با بررسی SHA-256 و وابستگی‌های production از lockfile نصب می‌شوند، برنامه در `/opt/terminal-panel/app` و داده در `/var/lib/terminal-panel` (دسترسی 700، کاربر سرویس `terminal-panel`) قرار می‌گیرد و سرویس sandbox شده `terminal-panel.service` ساخته می‌شود. در Docker ایمیج `terminal-panel:local` ساخته و با ولوم `terminal-panel-data` روی `/data` اجرا می‌شود.
 - اولین اجرا `/etc/terminal-panel/terminal-panel.env` را فقط برای root (600) با کلید اصلی تصادفی ۳۲ بایتی، `TERMINAL_SETUP_MODE=token` (یا `open` با `--setup-mode open`)، `TERMINAL_LOCAL_XRAY=1`، `TERMINAL_LOCAL_XRAY_AUTO=1` و هاست عمومی خودکار یا `--public-host` می‌سازد. رمز پیش‌فرض مدیر ساخته نمی‌شود، کلید اصلی چاپ نمی‌شود و فایروال تغییر نمی‌کند. اجرای دوباره تنظیمات و داده را حفظ می‌کند و تغییر حالت (systemd/Docker) رد می‌شود.
 - تست محلی: `scripts/test-install.sh` (ریشه آزمایشی systemd، دسترسی‌ها/کلید، حفظ تنظیمات، هشدار نادیده‌گرفتن گزینه‌ها، خواندن پورت ویرایش‌شده env، اجرای برنامه و `/login.html` و setup status، جریان Docker با CLI تقلبی، استخراج آرشیو) پاس شد. نصب آزمایشی از آرشیو واقعی GitHub `main` با دانلود واقعی Node 22.13.1 و `npm ci` هم پاس شد. تشخیص خودکار IP عمومی پاس شد.
-- تأییدنشده: اجرای واقعی سرویس systemd روی VPS، اجرای واقعی Docker (در این محیط Docker نیست)، مراحل جدید CI (شاخه push نشده) و لینک raw گیت‌هاب (فقط بعد از merge به `main`). Railway و سرویس زنده `cooperative-adventure` دست نخورده‌اند.
+- تأییدنشده: اجرای واقعی سرویس systemd روی VPS، اجرای واقعی Docker (در این محیط Docker نیست) و لینک raw گیت‌هاب در زمان نوشتن (اکنون با PR #10 روی `main` فعال است). Railway و سرویس زنده `cooperative-adventure` دست نخورده‌اند.
 
 ## Oracle Cloud Always Free و حالت open (۲۰۲۶-۱۲-۲۷، محلی — push نشده)
 
@@ -26,7 +36,7 @@
 - استک Terraform ریشه مخزن: `versions.tf`، `variables.tf`، `network.tf`، `compute.tf`، `outputs.tf` و `cloud-init.yaml` برای Oracle Resource Manager. یک ماشین Always Free `VM.Standard.E2.1.Micro` (اوبونتو ۲۴٫۰۴، دیسک ۵۰ گیگ، IP عمومی موقت) در home region میسازد، VCN/سابنت/فایروال ابری با پورتهای ۲۲ (قابل محدودکردن با `ssh_allowed_cidr`)، ۸۰، ۴۴۳ و ۲۴۴۴۳ میسازد، در میزبان iptables دائمی برای ۸۰/۴۴۳/۲۴۴۴۳ اضافه میکند، `install.sh --mode systemd --bind 127.0.0.1 --public-url https://IP --setup-mode open` را اجرا میکند، Caddy را از ریپوی رسمی Cloudsmith نصب میکند، Caddyfile با `default_sni` IP و گواهی مستقیم IP از Let's Encrypt (`profile shortlived`) و پروکسی به `127.0.0.1:4100` مینویسد، با `caddy validate` بررسی میکند و با curl روی loopback تا HTTP 200 صبر میکند. لاگ: `/var/log/terminal-panel-bootstrap.log`؛ نشانگر موفقیت: `/var/lib/terminal-panel-bootstrap/success`. اگر IP عوض شود، اجرای دوباره `/usr/local/sbin/terminal-panel-bootstrap.sh` فیلدهای IP در env را بهروز میکند.
 - مستندات: بخش Oracle در `README.md` و `README.fa.md`، راهنمای کامل فارسی در `docs/CLOUD-HOSTING.fa.md` (تأیید کارت، home region، یک Availability Domain، ریسک آزادشدن در بی‌کاری ۷روزه، IP موقت، امنیت open setup)، `docs/HOSTING.md`، `docs/INSTALLATION.md`، `docs/CONFIGURATION.md`، `docs/TROUBLESHOOTING.md`، `docs/ACCEPTANCE-MATRIX.md`، `CHANGELOG.md`، `TASKS.md`، `ROADMAP.md` و `.project/*`. `.gitignore`/`.dockerignore` برای Terraform بهروز شد و اسکریپتهای آرشیو/verify فایلهای استک را شامل میشوند.
 - تأییدشده محلی: `terraform fmt -check`، `terraform init -backend=false` و `terraform validate` با OCI provider 10.1.0؛ `caddy validate` نسخه 2.11.9 روی Caddyfile ساختهشده؛ پارس YAML و `bash -n` اسکریپت bootstrap؛ تست تابع بهروزرسانی IP؛ تستهای نصب و پنل.
-- تأییدنشده: دیپلوی زنده روی حساب Oracle، اجرای واقعی cloud-init/Caddy/systemd روی OCI، صدور و تمدید گواهی مستقیم IP از Let's Encrypt، ترافیک VLESS روی OCI و لینک `install.sh` روی `main` (فعلاً 404؛ بعد از merge فعال میشود). هیچ push یا دیپلوی زندهای انجام نشد.
+- تأییدنشده: دیپلوی زنده روی حساب Oracle، اجرای واقعی cloud-init/Caddy/systemd روی OCI، صدور و تمدید گواهی مستقیم IP از Let's Encrypt و ترافیک VLESS روی OCI. (تاریخی: در زمان نوشتن `install.sh` روی `main` نبود؛ اکنون با PR #10 فعال است.)
 
 ## گزینه‌های بدون کارت برای میزبانی (۲۰۲۶-۱۲-۲۷، فقط مستندات — push نشده)
 

@@ -36,7 +36,7 @@ v10.1.0, no Oracle Cloud account, no public IP/domain for live Let's Encrypt IP 
 | Live Oracle stack apply / cloud-init on OCI | **Not run** (no Oracle account/credentials; do not mark verified) |
 | Live Caddy service + Let's Encrypt direct-IP certificate issuance/renewal | **Not run** (no public IP/ports; local `caddy validate` only) |
 | Live VLESS + REALITY traffic on OCI | **Not run** |
-| Raw `install.sh` on `main` (`https://raw.githubusercontent.com/terminal-rty/terminal-panel/main/install.sh`) | **Currently 404**; branch `feature/vps-installer` not pushed/merged, so Oracle bootstrap cannot complete until merge |
+| Raw `install.sh` on `main` (`https://raw.githubusercontent.com/terminal-rty/terminal-panel/main/install.sh`) | **Now HTTP 200**; PR #10 merged, so Oracle bootstrap can download it |
 
 ## 2026-12-25 — Linux VPS installer (T-041, local branch `feature/vps-installer`, not pushed)
 
@@ -172,3 +172,14 @@ cd panel && npx playwright install chromium
 LD_LIBRARY_PATH=/path/to/syslibs FONTCONFIG_FILE=/path/to/fonts.conf npm test
 ```
 On a normal desktop or in GitHub Actions (`npx playwright install --with-deps chromium`) no workaround is needed.
+
+
+## 2026-12-27 — Expanded no-card provider docs, provider button row, UI prompt (docs-only, branch `feature/no-card-providers-ui-prompt`)
+
+| Check | Result |
+| --- | --- |
+| `git diff --check` | PASSED (no whitespace/conflict errors) |
+| Provider badge/image and link checks in READMEs + hosting docs | PASSED (Railway button + 8 no-card badge links adjacent, direct provider URLs, HTTP 200 for checked provider pages and Railway button SVG) |
+| Docs-only code/build impact | None; no panel code/scripts/resources changed, so panel tests/Gradle-style builds not required for this task |
+| Live panel deployment on any no-card provider | **Not run** (no account/payment/deployment; owner action) |
+| UI redesign prompt execution | **Not run** (prompt added for a follow-up implementation session) |

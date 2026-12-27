@@ -254,7 +254,7 @@ Statuses: TODO, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, DONE, UNVERIFIED
   - `install.sh`/`scripts/test-install.sh`: `--setup-mode token|open` validation, default `token` unchanged, env persistence and re-run preservation, open-mode test-root assertions, installed-app open-mode setup status.
   - Docs: English + Persian Oracle guides (card verification, home region only, one AD/capacity risk, idle reclamation, ephemeral IP, open-setup warning, unverified status), `HOSTING`, `INSTALLATION`, `CONFIGURATION`, `TROUBLESHOOTING`, `ACCEPTANCE-MATRIX`, `CHANGELOG`, `HANDOFF`, `ROADMAP`, project memory.
 - Verification: `terraform fmt -check`; `terraform init -backend=false` + `terraform validate` with `oracle/oci` v10.1.0; Caddy v2.11.9 `validate` on the generated Caddyfile; YAML parse of `cloud-init.yaml` + extracted bootstrap `bash -n`; IP-sync function test; `bash scripts/test-install.sh` passed; panel tests run; `git diff --check` clean.
-- Not run / remaining: live Oracle Cloud stack apply and cloud-init on OCI; real Caddy service; Let's Encrypt direct-IP certificate issuance/renewal; VLESS traffic on OCI; push/merge branch so `install.sh` exists on `main` (Oracle bootstrap currently downloads 404 from `main`).
+- Not run / remaining: live Oracle Cloud stack apply and cloud-init on OCI; real Caddy service; Let's Encrypt direct-IP certificate issuance/renewal; VLESS traffic on OCI. (Historical: branch was merged via PR #10; `install.sh` is live on `main`.)
 
 ## T-043 No-card provider research and documentation
 
@@ -271,3 +271,10 @@ Statuses: TODO, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, DONE, UNVERIFIED
 - INCOMPLETE (recorded, not hidden): logs show the latest 50 events without pagination (T-020); backup status is read-only (T-022).
 - NOT_APPLICABLE: pagination on servers/inbounds/users (APIs return full lists, no pagination exists); protocol selection beyond VLESS REALITY (backend limitation).
 - UNVERIFIED: real-server actions (T-021); GitHub Actions and Docker build are not executed in this environment.
+
+
+## T-044 Expanded no-card providers, side-by-side GitHub buttons and UI redesign prompt
+- Priority: P1 (provider docs); P3 (UI prompt)
+- Status: DONE (docs-only, 2026-12-27; no account/payment/deployment/live test)
+- Details: Added KmerHosting, Vertex Nodes, MS HOST, Solare and CreateOS to the existing Selfhost.dev/Natbox.io/Weeny Cloud docs with honest PARTIALLY_SUPPORTED/DOCUMENTED statuses and caveats (KmerHosting no extra raw TCP/Local Node limitation; Vertex IPv6-only default; MS HOST free volume/raw-TCP unconfirmed; Solare specs after signup/free not lifetime; CreateOS credits/persistence/TCP unconfirmed and Free Sandbox unsuitable); kept Oracle card-required and excluded from no-card row; recorded vpsfree.io/NeoHeberg/Simafri/ReadyServer AUP exclusions. Added adjacent side-by-side clickable provider badge/button rows to READMEs and hosting docs. Added `docs/UI-REDESIGN-PROMPT.md` (minimal TERMINAL UI, stylish admin login, systematic bug/lag fixes) and linked from `AGENTS.md`. Updated installation/acceptance/changelog/handoff/roadmap/project memory. Replaced stale 404/merge notes with PR #10 merged state.
+- Verification: `git diff --check`; provider page/badge-link checks. No code/scripts changed; no live tests.

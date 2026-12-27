@@ -210,19 +210,32 @@ Priority: P0 data loss, P1 essential, P2 install/usability, P3 improvements, P4 
   - `install.sh`/`scripts/test-install.sh`: `--setup-mode token|open` validation, default `token` unchanged, env persistence and re-run preservation, open-mode test-root assertions, installed-app open-mode setup status.
   - Docs: English + Persian Oracle guides (card verification, home region only, one AD/capacity risk, idle reclamation, ephemeral IP, open-setup warning, unverified status), `HOSTING`, `INSTALLATION`, `CONFIGURATION`, `TROUBLESHOOTING`, `ACCEPTANCE-MATRIX`, `CHANGELOG`, `HANDOFF`, `ROADMAP`, project memory.
 - Verification: `terraform fmt -check`; `terraform init -backend=false` + `terraform validate` with `oracle/oci` v10.1.0; Caddy v2.11.9 `validate` on the generated Caddyfile; YAML parse of `cloud-init.yaml` + extracted bootstrap `bash -n`; IP-sync function test; `bash scripts/test-install.sh` passed; panel tests run; `git diff --check` clean.
-- Not run / remaining: live Oracle Cloud stack apply and cloud-init on OCI; real Caddy service; Let's Encrypt direct-IP certificate issuance/renewal; VLESS traffic on OCI; push/merge branch so `install.sh` exists on `main` (Oracle bootstrap currently downloads 404 from `main`).
+- Not run / remaining: live Oracle Cloud stack apply and cloud-init on OCI; real Caddy service; Let's Encrypt direct-IP certificate issuance/renewal; VLESS traffic on OCI. (Historical: branch was merged via PR #10; `install.sh` is live on `main`.)
 
-## T-043 — No-card provider research and documentation
+## T-043 — No-card provider research, side-by-side provider links and documentation
 
 - Priority: P1
-- Status: DOCUMENTED (official docs/pricing/API/terms reviewed 2026-12-27; no account, payment, deployment, or live panel test; docs-only)
-- Dependencies: T-042 docs; owner request for no-card free credit providers beyond Railway
-- Description: add genuinely useful no-card hosting options and exclude card-required options such as Oracle; keep claims honest about persistence, expiry, ports, and AUP limits.
+- Status: DONE (docs-only; official docs/pricing/terms reviewed 2026-12-27; no account, payment, deployment or live panel test)
+- Dependencies: owner request for all usable no-card hosting sites regardless of specs; exclude card-required Oracle and AUP-banned providers
+- Description: add every usable no-card provider with honest caveats, show all added sites side-by-side like Railway with direct links, and keep Railway as the only live-verified provider.
 - Completed:
-  - Selfhost.dev documented as primary no-card alternative ($5 welcome credit no card once per person, EU 2 GB `cpx11` ≈ $0.0192/hr ≈ $0.46/day ~10–11 days, public TCP e.g. `24443` host→container, HTTPS platform URL/custom domain, env vars for auto Local Node); explicit warning: no persistent `/data` volume on single-container GitHub deploys (data lost on recreate/redeploy), project bills hourly until deleted, promo-only accounts deleted at zero balance, 18+/no mining/no multi-account, no VPN/proxy ban found. Compose volume needs public prebuilt image (not published). PARTIALLY_SUPPORTED.
-  - Natbox.io documented as secondary one-month no-card trial VPS (256 MB RAM / 0.5 core / 3 GB SSD / 100 GB transfer, 5 forwarded IPv4 ports + IPv6 `/80`, first port maps SSH 22, own-domain HTTPS/Caddy, `install.sh --mode systemd`, private personal VPN allowed/public proxy banned, Telegram drop-code slots, no Docker, not renewed/suspended/deleted schedule; very tight RAM; light test only).
-  - Weeny Cloud documented as third no-card short trial (7-day full-size 4 GB trial staying awake with direct TCP/UDP, then free 1 vCPU/1 GB/10 GiB/50 GB outbound that sleeps after 30 min and closes direct ports; authenticated personal proxy allowed on trial/paid; persistent disk; not live-tested).
-  - KmerHosting free tier noted as no-direct-TCP/not recommended; Oracle explicitly labeled card-required/not no-card; ruled-out provider list recorded; unverified leads (MS HOST/CreateOS/ReadyServer/vpsfree.io) not included as usable.
-  - Updated `README.md`, `README.fa.md`, `docs/HOSTING.md`, `docs/CLOUD-HOSTING.fa.md`, `docs/INSTALLATION.md`, `docs/ACCEPTANCE-MATRIX.md`, `CHANGELOG.md`, `HANDOFF.md`, `TASKS.md`, `ROADMAP.md`, `.project/*`.
-- Verification: `git diff --check`; docs-only review. No code/scripts/resources changed.
-- Not run / remaining: live Selfhost.dev deployment/billing/data-loss check; live Natbox.io trial + installer + VLESS test; live Weeny Cloud trial/port exposure/installer test; all remain unverified with this panel. No push or external account creation.
+  - Selfhost.dev, Natbox.io, Weeny Cloud (existing) plus KmerHosting Free VPS, Vertex Nodes, MS HOST Free Docker, Solare and CreateOS Deploy Free added to `README.md`, `README.fa.md`, `docs/HOSTING.md`, `docs/CLOUD-HOSTING.fa.md`, `docs/INSTALLATION.md`, `docs/ACCEPTANCE-MATRIX.md` and project records.
+  - Adjacent side-by-side clickable badge/button row (Railway + eight no-card providers, no gaps) added to both READMEs, `docs/HOSTING.md` and `docs/CLOUD-HOSTING.fa.md`; each button links to the provider/deploy page. Oracle stays separate with card-required warning.
+  - Provider caveats recorded: Selfhost.dev no persistent `/data` on single-container GitHub deploy; Natbox.io 256 MB/Telegram slots/private personal VPN only; Weeny Cloud free tier sleeps and closes direct TCP/UDP; KmerHosting $0/256 MB/no extra raw TCP so Local Node not directly exposable; Vertex Nodes IPv6-only by default; MS HOST Free volume/raw-TCP unconfirmed; Solare specs/ports after signup and free never lifetime; CreateOS credit-based/free persistence/TCP unconfirmed, Free Sandbox unsuitable.
+  - Exclusions recorded: Oracle (card verification), vpsfree.io/NeoHeberg/Simafri/ReadyServer (AUP/terms ban VPN/proxy/relay/anonymising services), plus card-required/ephemeral/no-TCP/AUP-ban hosts.
+  - Updated `.project/*`, `CHANGELOG.md`, `HANDOFF.md`, `TASKS.md`, `ROADMAP.md`.
+- Verification: `git diff --check`; docs/link/image URL checks. No code/scripts/resources changed.
+- Not run: live panel deployment on any of the eight no-card providers; all remain unverified live with this panel.
+
+## T-044 — Ready-to-copy UI redesign, admin-login and bug/lag prompt
+
+- Priority: P3
+- Status: DONE (docs-only; prompt added and linked)
+- Dependencies: owner request for a minimal TERMINAL UI, a more stylish admin login and fixing all bugs/lag
+- Description: add a ready-to-use prompt in project instructions covering minimal TERMINAL UI, a more stylish admin login, and systematic bug/lag/performance fixes while preserving features, security, RTL/LTR, themes and tests.
+- Completed:
+  - Added `docs/UI-REDESIGN-PROMPT.md` with a ready-to-copy Persian prompt, constraints, design direction, login direction, bug/performance checklist, validation and reporting requirements.
+  - Linked it from `AGENTS.md`, `README.md`, `README.fa.md` and project records.
+  - No UI code changed in this docs-only task; the prompt is intended for a follow-up implementation session.
+- Verification: `git diff --check`; docs review.
+- Not run: the prompt itself has not been executed; no UI changes/tests were performed in this task.

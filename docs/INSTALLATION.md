@@ -7,10 +7,10 @@ TERMINAL Panel is an independent Node.js web application. It does not need VPS H
 - **`install.sh` at the repository root is the Linux VPS installer.** It works on systemd hosts
   (installs a pinned Node.js runtime and a `terminal-panel.service`) or Docker hosts (builds the
   root `Dockerfile` and runs a container with a persistent volume).
-- **Cloud paths:** the one-click Railway template, the no-card Selfhost.dev walkthrough, the Natbox.io
-  and Weeny Cloud trial paths, and the Oracle Cloud Always Free Terraform stack (all in Option C
-  below). The Oracle stack reuses `install.sh --mode systemd` with Caddy HTTPS and requires card
-  verification at signup; it is not a no-card option.
+- **Cloud paths:** the one-click Railway template, the no-card Selfhost.dev, Natbox.io, Weeny Cloud,
+  KmerHosting, Vertex Nodes, MS HOST, Solare and CreateOS paths, and the Oracle Cloud Always Free
+  Terraform stack (all in Option C below). The Oracle stack reuses `install.sh --mode systemd` with
+  Caddy HTTPS and requires card verification at signup; it is not a no-card option.
 - The installer is idempotent: re-running updates the app while preserving the existing
   configuration and data. It never changes firewall rules, never creates a default admin account
   and never prints the generated master key.
@@ -24,7 +24,7 @@ TERMINAL Panel is an independent Node.js web application. It does not need VPS H
   ```
   curl -fsSL https://raw.githubusercontent.com/terminal-rty/terminal-panel/main/install.sh | sudo bash -s -- --public-host YOUR_SERVER_IP
   ```
-  The commands above become live after this installer is merged into `main`.
+  The raw `install.sh` URL is live on `main` (merged via PR #10).
 
 ## Supported environments
 
@@ -35,10 +35,15 @@ TERMINAL Panel is an independent Node.js web application. It does not need VPS H
 | Selfhost.dev (GitHub Dockerfile app + public TCP port) | PARTIALLY_SUPPORTED; official docs/API reviewed, not deployed live | $5 welcome credit without a card (EU 2 GB server ≈ $0.46/day, ~10–11 days); HTTPS platform URL or custom domain; public TCP port e.g. `24443`; **single-container GitHub deploys have no persistent `/data` volume** and lose data on recreate/redeploy; billing continues hourly until the project is deleted. See `docs/HOSTING.md`. |
 | Natbox.io one-month free trial VPS | DOCUMENTED; terms/docs reviewed, no trial claimed or live run | Root SSH VPS with 256 MB RAM / 0.5 core / 3 GB SSD / 100 GB transfer, EU, 5 forwarded IPv4 ports (first maps to internal SSH 22; others keep the same port number) plus IPv6 `/80`; own-domain HTTPS via Domains tab and Caddy; run `install.sh --mode systemd`; private personal VPN allowed, public/open proxy banned; limited slots via Telegram; light/test use only. See `docs/HOSTING.md`. |
 | Weeny Cloud trial/free tier | DOCUMENTED; docs/AUP reviewed, no account or deployment | No card: 7-day full-size trial then free 1 vCPU / 1 GB / 10 GiB / 50 GB outbound; root SSH and persistent disk; trial stays awake and supports direct TCP/UDP ports; free tier sleeps after 30 quiet minutes and closes direct TCP/UDP ports. See `docs/HOSTING.md`. |
+| KmerHosting Free VPS | PARTIALLY_SUPPORTED; official docs reviewed, no request/deployment | No card, $0 indefinitely: 1 vCPU / 256 MB RAM / 3 GB disk / 3 GB monthly traffic, France LXC, one per account after approval. Only one shared TCP port (SSH) plus UDP; own-domain HTTPS via Domains tab; no extra raw TCP port, so built-in Local Node VLESS + REALITY cannot be exposed directly. Dashboard/remote-server use only. See `docs/HOSTING.md`. |
+| Vertex Nodes free Proxmox KVM | DOCUMENTED; official docs/terms reviewed, no account/deployment | No card, Discord login: 4 GB RAM / 2 vCores / 50 GB disk, **IPv6-only by default** (IPv4 costs 2,500 BOLTs; $5+ top-up for upgrades), LA/Chicago/Amsterdam subject to capacity; root SSH/systemd/Docker/WireGuard/Tailscale; no explicit VPN/proxy ban found. See `docs/HOSTING.md`. |
+| MS HOST Free Docker tier | PARTIALLY_SUPPORTED; docs/FAQ reviewed, no deployment | No card; `Free /1 Month`, 1 project, 0.2 vCPU / 512 MB RAM / 5 GB, GitHub Docker deploy with automatic HTTPS/custom domain; Free-tier volume/raw-TCP availability unconfirmed; data outside volumes may be lost on redeploy. See `docs/HOSTING.md`. |
+| Solare free Dawn plan | DOCUMENTED; site/TOS reviewed, no account/deployment | Signup says no card required; KVM VPS with root access, specs shown only after signup; shared node address with dashboard-assigned ports; TOS says free is never lifetime and may be reduced/suspended/deleted; AUP bans open proxies and VPN exit points for others; private-VPN/panel suitability unconfirmed. See `docs/HOSTING.md`. |
+| CreateOS Deploy Free tier | DOCUMENTED; official docs/llms.txt reviewed, no deployment | Docs claim no-card self-serve Free tier: $0 with 500 initial credits, up to 1 core / 2 GB RAM / 5 domains / 1 replica; GitHub/Docker/upload/template deploy with default subdomain; always-on, persistent volumes, raw TCP and credit expiry unconfirmed. Separate Free Sandbox is ephemeral/HTTPS-only and unsuitable. See `docs/HOSTING.md`. |
 | Linux or macOS with Node.js 22.13+ | Supported; verified locally with Node 24.22.1 | Easiest for testing. |
 | Windows with Node.js 22.13+ | Supported by Node.js; not tested here | Use the same commands in PowerShell or a terminal. |
 | Docker / Docker Compose (Linux host, VPS, cloud) | Verified in GitHub Actions CI and Railway | Build and compose startup passed in CI; Docker is not installed in the authoring sandbox. |
-| Cloud dashboard hosts (Railway, Selfhost.dev, Render, Lucity) | Railway VERIFIED (panel + local Xray node + one-click template); Selfhost.dev partially supported (no persistent `/data` on single-container GitHub deploy); Render/Lucity documented only | See `docs/CLOUD-HOSTING.fa.md` and `docs/HOSTING.md`. |
+| Cloud dashboard hosts (Railway, Selfhost.dev, Render, Lucity, MS HOST, CreateOS) and free VPS trials (Natbox.io, Weeny Cloud, KmerHosting, Vertex Nodes, Solare) | Railway VERIFIED (panel + local Xray node + one-click template); all no-card providers documented from official sources only (Selfhost.dev/KmerHosting/MS HOST partially supported; Natbox.io/Weeny Cloud/Vertex Nodes/Solare/CreateOS documented); Render/Lucity documented only | See `docs/CLOUD-HOSTING.fa.md` and `docs/HOSTING.md`. |
 | Android phone | Browser access to a running panel only | A phone browser can use the panel, but the server must run on a computer or host. This repo has no Android app. |
 
 The panel is not a static site. Static-only hosts (for example Vercel/Netlify/Cloudflare Pages)
@@ -294,8 +299,26 @@ official docs/API only and not live-tested. Full steps and caveats are in `docs/
 For a no-card trial VPS with root SSH, Natbox.io offers a one-month trial (256 MB RAM, 3 GB disk,
 limited slots via Telegram) and Weeny Cloud offers a 7-day full-size trial before a free tier that
 sleeps and closes direct TCP ports. Use `install.sh --mode systemd` with Caddy for Natbox.io; see
-`docs/HOSTING.md` for exact limits and the Natbox forward-port/AUP rules. Both are documented only
-and have not been live-tested with this panel.
+`docs/HOSTING.md` for exact limits and the Natbox forward-port/AUP rules.
+
+More no-card options (all documented only, official docs/terms reviewed 2026-12-27; none live-tested):
+- **KmerHosting Free VPS**: $0 indefinitely, 1 vCPU / 256 MB RAM / 3 GB disk, France LXC, one per
+  account after approval. Own-domain HTTPS via Domains tab can proxy to the internal panel port, but
+  Free has no extra raw TCP port; built-in Local Node VLESS + REALITY cannot be exposed directly
+  (dashboard/remote-server use only; manual WireGuard on the UDP port is not panel-managed).
+- **Vertex Nodes**: Discord login, free Proxmox KVM 4 GB / 2 vCores / 50 GB, root SSH/systemd/
+  Docker/WireGuard/Tailscale; **IPv6-only by default** (own AAAA domain/Caddy or buy IPv4 with
+  BOLTs), subject to capacity; no explicit VPN/proxy ban found.
+- **MS HOST Free Docker**: Free /1 Month, 0.2 vCPU / 512 MB RAM / 5 GB; GitHub Dockerfile deploy
+  with automatic HTTPS; Free-tier volume and public raw TCP availability are unconfirmed.
+- **Solare**: free Dawn KVM VPS with no card at signup; specs and assigned ports shown only in the
+  dashboard, free is never lifetime, and AUP bans open proxies/VPN exit points for others.
+- **CreateOS Deploy Free**: $0 with 500 initial credits per docs, up to 1 core / 2 GB RAM, 5
+  domains; persistence, always-on, raw TCP and credit expiry are unconfirmed (the separate Free
+  Sandbox is ephemeral/HTTPS-only and unsuitable).
+
+Always verify current limits, persistence, ports and terms in the provider dashboard before relying
+on them; see `docs/HOSTING.md` and `docs/CLOUD-HOSTING.fa.md`.
 
 For a free 24/7 VM that does not sleep, the repository root is an Oracle Cloud Always Free
 Terraform stack for Oracle Resource Manager (**card verification required at signup**):
@@ -308,13 +331,12 @@ firewall ports, runs `install.sh --mode systemd --bind 127.0.0.1 --public-url ht
 `docs/HOSTING.md` and the Persian walkthrough `docs/CLOUD-HOSTING.fa.md` for signup/home-region,
 card-verification, capacity, idle-reclamation and IP-change caveats. The stack was validated
 locally only; it was not deployed to a live Oracle account and Let's Encrypt IP certificate issuance
-was not live-tested. It also downloads `install.sh` from `main`, so it works only after the
-installer is merged there.
+was not live-tested. It downloads `install.sh` from `main`, where the installer is now live (PR #10).
 
 For other providers, use the root `Dockerfile` on a host that runs containers and provides a
 persistent disk or volume mounted at `/data`. Read `docs/CLOUD-HOSTING.fa.md` (Persian) and
-`docs/HOSTING.md` before you choose; Render, Lucity, Fly.io, Selfhost.dev, Natbox.io and Weeny Cloud
-were not tested live with this panel.
+`docs/HOSTING.md` before you choose; Render, Lucity, Fly.io, Selfhost.dev, Natbox.io, Weeny Cloud,
+KmerHosting, Vertex Nodes, MS HOST, Solare and CreateOS were not tested live with this panel.
 
 ## First-run setup
 
