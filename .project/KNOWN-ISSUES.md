@@ -27,8 +27,9 @@
    is still not installed in the local sandbox (T-023, `docs/CI.md`).
 4. Live provider hosting: Railway panel + local Xray node verified 2026-12-25 on the owner service,
    and the published `terminal-panel` one-click template runtime flow verified on a fresh temporary
-   project (deleted afterward). Render/Lucity/Fly.io remain DOCUMENTED/PARTIALLY_SUPPORTED based on
-   official docs and were not tested live; Railway pricing/sleep/usage limits were not exercised.
+   project (deleted afterward). Railway pricing/sleep/usage limits were not exercised. Railway is the
+   only documented third-party cloud provider; all other added provider listings/buttons/docs and
+   the Oracle stack files were removed on 2026-12-27 (T-045).
 5. Linux VPS installer `install.sh` is implemented with systemd and Docker modes and passes local
    test-root/fake-Docker checks, including config preservation, permissions, installed-app health
    and a full GitHub-source/Node-runtime test-root install. It supports `--setup-mode token|open`
@@ -36,54 +37,11 @@
    Docker-mode installer run are NOT verified yet; installer/CI steps have run on GitHub (PR #10
    CI green), but the Docker-mode installer smoke on a real host is still unverified. The raw
    GitHub install URL is live on `main` (merged via PR #10).
-5a. Oracle Cloud Always Free stack (`versions.tf`, `variables.tf`, `network.tf`, `compute.tf`,
-   `outputs.tf`, `cloud-init.yaml`) is implemented and locally validated only: `terraform fmt -check`
-   + `terraform validate` with OCI provider v10.1.0, Caddy v2.11.9 config validation, YAML parse,
-   bootstrap `bash -n`/function test, installer open-mode tests and panel tests. Not verified live:
-   Oracle stack apply/cloud-init on a real Always Free account, real Caddy/systemd services, direct-IP
-   Let's Encrypt certificate issuance/renewal (`shortlived` profile), and VLESS traffic on OCI. The
-   bootstrap downloads `install.sh` from `main`, which is now live (PR #10). Always Free limits apply:
-   home region only, card verification, single AD for AMD Micro, possible out-of-capacity errors,
-   ephemeral public IPv4, and possible reclamation after 7 days idle (95th-percentile CPU/network
-   <20%). Do not claim Oracle is live-tested before an actual run.
-5b. No-card providers added from official docs/pricing/terms on 2026-12-27 were NOT tested live and
-   no account/payment/deployment was created:
-   - Selfhost.dev (`PARTIALLY_SUPPORTED`): $5 no-card welcome credit, EU 2 GB ≈ $0.46/day
-     (~10–11 days), public TCP port, but single-container GitHub deploys have **no persistent
-     `/data` volume** and lose SQLite/master key/users/Xray/backups on recreate/redeploy; project
-     bills hourly until deleted; promo-only accounts deleted at zero balance; Compose volume path
-     needs a public prebuilt image which is not published.
-   - Natbox.io (`DOCUMENTED`): one-month no-card root VPS trial, 256 MB RAM / 0.5 core / 3 GB disk /
-     100 GB transfer, 5 forwarded IPv4 ports (first maps SSH 22; others keep the same port inside),
-     own-domain HTTPS required, private personal VPN allowed/public proxy banned, limited Telegram
-     drop-code slots, not renewed and deleted later; 256 MB RAM is very tight.
-   - Weeny Cloud (`DOCUMENTED`): 7-day full-size trial, then free tier with 1 GB RAM/10 GiB
-     persistent disk that sleeps after 30 minutes and closes direct TCP/UDP ports; direct ports and
-     awake only on trial or paid; AUP allows authenticated personal VPN/proxy on trial/paid.
-   - KmerHosting (`PARTIALLY_SUPPORTED`): $0 indefinitely, no card, 1 vCPU / 256 MB RAM / 3 GB
-     disk / 3 GB monthly traffic, France LXC, one per account after approval, stops after 30 days
-     unused/deleted after 60; only one shared TCP port (SSH) plus same UDP and own-domain HTTPS
-     via Domains tab; no extra raw TCP port, so built-in Local Node VLESS + REALITY cannot be
-     exposed directly (dashboard/remote-server use only).
-   - Vertex Nodes (`DOCUMENTED`): no-card Discord login free Proxmox KVM 4 GB / 2 vCores / 50 GB;
-     **IPv6-only by default** (optional IPv4 costs 2,500 BOLTs; $5+ top-up unlocks upgrades);
-     root SSH/systemd/Docker/WireGuard/Tailscale; LA/Chicago/Amsterdam subject to capacity; terms
-     allow changes/suspension without notice; no explicit VPN/proxy ban found.
-   - MS HOST (`PARTIALLY_SUPPORTED`): no-card `Free /1 Month` Docker tier, 0.2 vCPU / 512 MB RAM /
-     5 GB, GitHub Docker deploy with automatic HTTPS/custom domain; Free-tier volume and public raw
-     TCP availability unconfirmed; data outside volumes may be lost on redeploy.
-   - Solare (`DOCUMENTED`): signup says free servers/no card; free Dawn KVM VPS with root access,
-     specs shown only after signup; shared node address with only dashboard-assigned ports reachable;
-     TOS says free is never lifetime and may be reduced/suspended/deleted; AUP bans open proxies and
-     VPN exit points for others; private-VPN and panel suitability unconfirmed.
-   - CreateOS (`DOCUMENTED`): docs claim free tier/no card; pricing lists $0 with 500 initial
-     credits, up to 1 core / 2 GB RAM / 5 domains / 1 environment replica; GitHub/Docker/upload/
-     template deploy with default subdomain; always-on, persistent volumes, raw TCP and credit
-     expiry unconfirmed; separate Free Sandbox is ephemeral HTTPS-only and unsuitable.
-   Oracle Cloud requires card verification and is not a no-card option. vpsfree.io, NeoHeberg,
-   Simafri and ReadyServer are excluded because their AUP/terms ban VPN/proxy/tunnel/relay or
-   anonymising services. Other card/ephemeral/no-TCP/AUP-ban candidates remain excluded. See
-   `docs/HOSTING.md` for the full list and caveats. All no-card providers wait for owner live tests.
+5a. Removed on 2026-12-27: Oracle Cloud stack (`versions.tf`, `variables.tf`, `network.tf`,
+   `compute.tf`, `outputs.tf`, `cloud-init.yaml`) and all non-Railway provider docs/buttons were
+   deleted by owner request; do not restore or claim those providers are supported. `install.sh
+   --setup-mode open` and `scripts/test-install.sh` open-mode coverage were retained because they
+   are provider-independent.
 6. Restore from a backup is not available in the web UI by design. Use `panel/scripts/restore.mjs` with
    the panel stopped. The restore/rollback flow is covered by `panel/test/persistence-upgrade.test.js`
    and the standalone verification.

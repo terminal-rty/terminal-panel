@@ -202,7 +202,7 @@ Priority: P0 data loss, P1 essential, P2 install/usability, P3 improvements, P4 
 ## T-042 — Oracle Cloud Always Free stack + installer `--setup-mode open`
 
 - Priority: P1
-- Status: IMPLEMENTED_UNVERIFIED (local Terraform/Caddy/script tests pass; branch not pushed; no live Oracle deployment or Let's Encrypt IP certificate test)
+- Status: REMOVED (stack files deleted 2026-12-27 in T-045; `--setup-mode open` retained and tested; historical implementation was local-only/unverified)
 - Description: free 24/7 deployment option beyond Railway using Oracle Cloud Always Free + Resource Manager, and `install.sh --setup-mode token|open` so the fresh cloud deployment can be claimed without a setup code safely.
 - Completed:
   - Root Terraform stack `versions.tf`, `variables.tf`, `network.tf`, `compute.tf`, `outputs.tf` and `cloud-init.yaml`; deploy button in READMEs/docs; source archive and standalone verification include the stack files; `.gitignore`/`.dockerignore` exclude Terraform state.
@@ -215,7 +215,7 @@ Priority: P0 data loss, P1 essential, P2 install/usability, P3 improvements, P4 
 ## T-043 — No-card provider research, side-by-side provider links and documentation
 
 - Priority: P1
-- Status: DONE (docs-only; official docs/pricing/terms reviewed 2026-12-27; no account, payment, deployment or live panel test)
+- Status: REMOVED (all non-Railway provider docs/links/buttons deleted 2026-12-27 in T-045; historical docs-only research was never live-tested)
 - Dependencies: owner request for all usable no-card hosting sites regardless of specs; exclude card-required Oracle and AUP-banned providers
 - Description: add every usable no-card provider with honest caveats, show all added sites side-by-side like Railway with direct links, and keep Railway as the only live-verified provider.
 - Completed:
@@ -230,7 +230,7 @@ Priority: P0 data loss, P1 essential, P2 install/usability, P3 improvements, P4 
 ## T-044 — Ready-to-copy UI redesign, admin-login and bug/lag prompt
 
 - Priority: P3
-- Status: DONE (docs-only; prompt added and linked)
+- Status: PARTIAL (UI prompt retained; provider-doc portion of its commit removed in T-045; prompt not executed)
 - Dependencies: owner request for a minimal TERMINAL UI, a more stylish admin login and fixing all bugs/lag
 - Description: add a ready-to-use prompt in project instructions covering minimal TERMINAL UI, a more stylish admin login, and systematic bug/lag/performance fixes while preserving features, security, RTL/LTR, themes and tests.
 - Completed:
@@ -239,3 +239,15 @@ Priority: P0 data loss, P1 essential, P2 install/usability, P3 improvements, P4 
   - No UI code changed in this docs-only task; the prompt is intended for a follow-up implementation session.
 - Verification: `git diff --check`; docs review.
 - Not run: the prompt itself has not been executed; no UI changes/tests were performed in this task.
+
+## T-045 — Railway-only hosting cleanup (remove all added providers except Railway)
+
+- Priority: P1
+- Status: DONE (local docs/files on branch `docs/railway-only-hosting`; validated; ready to merge to `main`)
+- Dependencies: owner request to remove every added hosting site except Railway
+- Description: remove all non-Railway provider docs, buttons, links and caveats, and the Oracle Cloud stack; keep Railway and provider-independent installer/local-node features.
+- Completed:
+  - Rewrote `README.md`, `README.fa.md`, `docs/HOSTING.md`, `docs/CLOUD-HOSTING.fa.md`, `docs/INSTALLATION.md`, `docs/ACCEPTANCE-MATRIX.md` for Railway-only third-party hosting (self-hosted VPS/Docker retained); removed removed-provider references from `docs/TROUBLESHOOTING.md`, `docs/ANDROID-OWNER-GUIDE.fa.md`, `docs/UI-REDESIGN-PROMPT.md`, `docs/CONFIGURATION.md`, `panel/README.md`, `Dockerfile`.
+  - Deleted Oracle stack files `cloud-init.yaml`, `compute.tf`, `network.tf`, `outputs.tf`, `variables.tf`, `versions.tf`; cleaned `.dockerignore`, `.gitignore`, `scripts/verify-standalone.sh`, `scripts/build-source-archives.sh`.
+  - Preserved `install.sh` (`--setup-mode token|open`), `scripts/test-install.sh`, Railway one-click template and `docs/UI-REDESIGN-PROMPT.md`; updated records/changelog/handoff/tasks/roadmap/project memory.
+- Verification: `git diff --check`; `bash -n` on changed scripts; `bash scripts/test-install.sh` (including open setup mode); targeted panel tests and `cd panel && npm test` with Chromium workaround. No provider account/payment/deployment or live infrastructure change.

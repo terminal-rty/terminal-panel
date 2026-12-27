@@ -130,7 +130,7 @@ SSH settings (all optional):
 
 Run `npm install` in `panel/` once before the first start. `ssh2` is the only runtime dependency.
 
-## Deploy on a VPS, Railway, Render or Docker
+## Deploy on a VPS, Railway or Docker
 
 - **Linux VPS (one command):** run the root installer on an Ubuntu/Debian-like VPS with systemd or
   Docker: `curl -fsSL https://raw.githubusercontent.com/terminal-rty/terminal-panel/main/install.sh -o install.sh && less install.sh && sudo bash install.sh --public-host YOUR_SERVER_IP`.
@@ -143,9 +143,9 @@ Run `npm install` in `panel/` once before the first start. `ssh2` is the only ru
 The repository has a root `Dockerfile` that runs the panel with Node 22 and stores data in `/data`.
 
 - **Railway one-click template:** [Deploy on Railway](https://railway.com/new/template/terminal-panel?utm_medium=integration&utm_source=button&utm_campaign=generic) (`terminal-panel`). It creates the `/data` volume, HTTPS domain on port `8080`, TCP Proxy on port `24443`, `TERMINAL_SETUP_MODE=open`, `TERMINAL_LOCAL_XRAY=1`, `TERMINAL_LOCAL_XRAY_PORT=24443`, `TERMINAL_LOCAL_XRAY_AUTO=1` and an auto-generated `TERMINAL_MASTER_KEY`. Open the domain, create the admin account (no setup code), wait for the first dashboard load while the panel installs Xray and creates `Local Node`, then copy the default user's VLESS link from **Users**. Open setup closes permanently after the first owner exists, so create the account immediately. See `docs/HOSTING.md`.
-- **Railway / Render manual:** fork the repository, create a service from it, generate a domain, and let the host use the root `Dockerfile`. No environment variables are required.
+- **Railway manual:** fork the repository, create a service from it, generate a domain, and let the host use the root `Dockerfile`. No environment variables are required.
   - The master key is created automatically in `/data/master.key` on first start.
-  - The public URL is taken from `RAILWAY_PUBLIC_DOMAIN` or `RENDER_EXTERNAL_URL` automatically, and secure cookies turn on for HTTPS.
+  - The public URL is taken from `RAILWAY_PUBLIC_DOMAIN` automatically, and secure cookies turn on for HTTPS.
   - On first start a one-time setup code is printed in the deploy logs. Open /login.html and use it to create the owner account with your own username and password. Set `TERMINAL_SETUP_TOKEN` to use a fixed code instead.
   - Optional: `TERMINAL_MASTER_KEY`, `TERMINAL_SETUP_TOKEN`, `TERMINAL_PUBLIC_URL`, `TERMINAL_SECURE_COOKIES=1` override the automatic values.
   - Do not set `PORT` or `TERMINAL_HOST`; the host sets `PORT` and the image already listens on `0.0.0.0`.

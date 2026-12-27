@@ -224,7 +224,7 @@ Statuses: TODO, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, DONE, UNVERIFIED
 ## T-036 Cloud dashboard compatibility review
 - Priority: P2
 - Status: DONE (docs); live hosting UNVERIFIED
-- Details: Railway, Render and Lucity official docs verified; `docs/HOSTING.md` and Persian `docs/CLOUD-HOSTING.fa.md` updated. No accounts/purchases/deployments.
+- Details: Railway, Render and Lucity official docs verified at the time; `docs/HOSTING.md` and Persian `docs/CLOUD-HOSTING.fa.md` updated. Non-Railway provider listings were removed on 2026-12-27 (T-045). No accounts/purchases/deployments.
 
 ## T-037 Final acceptance matrix
 - Priority: P1
@@ -246,7 +246,7 @@ Statuses: TODO, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, DONE, UNVERIFIED
 ## T-042 Oracle Cloud Always Free stack + installer `--setup-mode open`
 
 - Priority: P1
-- Status: IMPLEMENTED_UNVERIFIED (local Terraform/Caddy/script tests pass; branch not pushed; no live Oracle deployment or Let's Encrypt IP certificate test)
+- Status: REMOVED (Oracle stack deleted 2026-12-27 in T-045; `--setup-mode open` retained; historical entry below)
 - Description: free 24/7 deployment option beyond Railway using Oracle Cloud Always Free + Resource Manager, and `install.sh --setup-mode token|open` so the fresh cloud deployment can be claimed without a setup code safely.
 - Completed:
   - Root Terraform stack `versions.tf`, `variables.tf`, `network.tf`, `compute.tf`, `outputs.tf` and `cloud-init.yaml`; deploy button in READMEs/docs; source archive and standalone verification include the stack files; `.gitignore`/`.dockerignore` exclude Terraform state.
@@ -259,7 +259,7 @@ Statuses: TODO, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, DONE, UNVERIFIED
 ## T-043 No-card provider research and documentation
 
 - Priority: P1
-- Status: DOCUMENTED (official sources reviewed 2026-12-27; docs-only; no account/payment/deployment/live test)
+- Status: REMOVED (all non-Railway provider docs deleted 2026-12-27 in T-045; historical entry below)
 - Details: Selfhost.dev primary ($5 no-card credit, EU 2 GB ≈ $0.46/day ~10–11 days, public TCP, HTTPS URL/domain, auto Local Node env steps; no persistent `/data` volume on single-container GitHub deploy, data lost on recreate/redeploy, hourly billing until project deleted, promo-only zero-balance deletion, Compose volume needs unpublished public image); Natbox.io one-month no-card trial VPS (256 MB RAM/0.5 core/3 GB SSD/100 GB, 5 forwarded IPv4 ports with same-number mapping after first SSH port, IPv6 `/80`, own-domain HTTPS/Caddy, no Docker, private personal VPN only, Telegram slots, not renewed/deleted); Weeny Cloud 7-day full-size no-card trial then free tier (1 vCPU/1 GB/10 GiB/50 GB outbound, sleeps 30 min, closes direct TCP/UDP; direct ports only trial/paid). Oracle labeled card-required/not no-card; KmerHosting not recommended (no direct TCP/REALITY); card/ephemeral/no-TCP/AUP-ban providers ruled out; unverified leads excluded. Updated READMEs, English/Persian hosting guides, installation, acceptance matrix, changelog, handoff, roadmap, project memory.
 - Verification: `git diff --check`; docs-only.
 - Not run: live Selfhost.dev/Natbox.io/Weeny Cloud panel deployment, billing/expiry behavior, installer and VLESS traffic tests; all remain unverified.
@@ -275,6 +275,12 @@ Statuses: TODO, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, DONE, UNVERIFIED
 
 ## T-044 Expanded no-card providers, side-by-side GitHub buttons and UI redesign prompt
 - Priority: P1 (provider docs); P3 (UI prompt)
-- Status: DONE (docs-only, 2026-12-27; no account/payment/deployment/live test)
+- Status: PARTIAL (UI prompt retained; provider docs/buttons removed 2026-12-27 in T-045; historical entry below)
 - Details: Added KmerHosting, Vertex Nodes, MS HOST, Solare and CreateOS to the existing Selfhost.dev/Natbox.io/Weeny Cloud docs with honest PARTIALLY_SUPPORTED/DOCUMENTED statuses and caveats (KmerHosting no extra raw TCP/Local Node limitation; Vertex IPv6-only default; MS HOST free volume/raw-TCP unconfirmed; Solare specs after signup/free not lifetime; CreateOS credits/persistence/TCP unconfirmed and Free Sandbox unsuitable); kept Oracle card-required and excluded from no-card row; recorded vpsfree.io/NeoHeberg/Simafri/ReadyServer AUP exclusions. Added adjacent side-by-side clickable provider badge/button rows to READMEs and hosting docs. Added `docs/UI-REDESIGN-PROMPT.md` (minimal TERMINAL UI, stylish admin login, systematic bug/lag fixes) and linked from `AGENTS.md`. Updated installation/acceptance/changelog/handoff/roadmap/project memory. Replaced stale 404/merge notes with PR #10 merged state.
 - Verification: `git diff --check`; provider page/badge-link checks. No code/scripts changed; no live tests.
+
+## T-045 Railway-only hosting cleanup (remove all added providers except Railway)
+- Priority: P1
+- Status: DONE (local branch `docs/railway-only-hosting`; validated; prepared for PR/merge to `main`)
+- Details: Removed Selfhost.dev, Natbox.io, Weeny Cloud, KmerHosting, Vertex Nodes, MS HOST, Solare, CreateOS and Oracle Cloud docs/buttons/links; deleted Oracle stack files `cloud-init.yaml`, `compute.tf`, `network.tf`, `outputs.tf`, `variables.tf`, `versions.tf`; cleaned archive/verify/ignore references. READMEs, hosting guides, installation, troubleshooting, acceptance matrix, panel README, Dockerfile and project records now list Railway as the only third-party cloud host while keeping self-hosted VPS/Docker, `install.sh` (`--setup-mode token|open`), Railway template and the UI redesign prompt.
+- Verification: `git diff --check`; `bash -n` changed scripts; `bash scripts/test-install.sh` including open setup mode; targeted panel tests and full local `cd panel && npm test` with Chromium. No provider account/payment/deployment or live infrastructure change.

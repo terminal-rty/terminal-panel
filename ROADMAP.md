@@ -85,3 +85,10 @@
 - Added every usable no-card provider with caveats: KmerHosting Free VPS (LXC, no extra raw TCP/REALITY port, own-domain HTTPS dashboard only), Vertex Nodes (free KVM, IPv6-only default), MS HOST Free Docker (one-month free, volume/raw-TCP unconfirmed), Solare (free Dawn, specs/ports after signup, not lifetime), CreateOS Deploy Free (credit-based, persistence/TCP unconfirmed) alongside Selfhost.dev, Natbox.io and Weeny Cloud. Oracle stays card-required/separate; AUP-banned vpsfree.io/NeoHeberg/Simafri/ReadyServer excluded.
 - Added adjacent side-by-side clickable provider button/badge rows (Railway + 8 no-card providers, direct links) in both READMEs and hosting docs. Railway remains the only live-verified provider; all no-card options are official-docs-only and unverified live.
 - Added ready-to-copy Persian prompt `docs/UI-REDESIGN-PROMPT.md` for more minimal TERMINAL UI, more stylish admin login, and systematic bug/lag fixes, linked from `AGENTS.md` and project docs. Not executed yet; no UI code changed.
+
+## PHASE 12 — Railway-only hosting cleanup — DONE 2026-12-27
+
+- Removed all non-Railway hosting provider listings, buttons, links, comparison entries and caveats added on 2026-12-27 (Selfhost.dev, Natbox.io, Weeny Cloud, KmerHosting, Vertex Nodes, MS HOST, Solare, CreateOS) and removed the Oracle Cloud Always Free Terraform/cloud-init stack and its docs/troubleshooting/archive/ignore references.
+- Kept Railway as the only third-party cloud host (live-verified 2026-12-25; one-click template) plus self-hosted Linux VPS/Docker docs, `install.sh` (including `--setup-mode token|open`), `scripts/test-install.sh`, Local Node Xray and `docs/UI-REDESIGN-PROMPT.md`.
+- Updated READMEs, hosting/installation/troubleshooting/acceptance/configuration docs, panel README, Dockerfile, changelog, handoff, tasks, roadmap and `.project/*`; historical provider entries remain as history only.
+- Verification: `git diff --check`; `bash -n` changed scripts; installer tests including open mode; targeted and full panel tests. No provider account, payment, deployment or live infrastructure change.

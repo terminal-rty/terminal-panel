@@ -48,11 +48,11 @@ runtime flow verified live on a fresh temporary project (deleted afterward).
       CLI validation, config preservation, installed-app smoke, full systemd test-root download/
       runtime install and fake-Docker tests pass (`scripts/test-install.sh`). Real VPS systemd run
       and real Docker-mode/CI installer step are not yet verified.
-- [x] Hosting docs updated with official provider sources (Railway, Render, Lucity verified; limits/costs);
+- [x] Hosting docs now cover Railway as the only third-party cloud host (plus self-hosted VPS/Docker);
       Railway panel + local Xray node live-verified 2026-12-25; Railway one-click template `terminal-panel`
       published and full one-click runtime verified live on a fresh temporary project (open setup, auto
-      Local Node/AUTO setup, real VLESS + REALITY HTTP 204 via TCP Proxy; project deleted); Render/Lucity
-      remain docs-only.
+      Local Node/AUTO setup, real VLESS + REALITY HTTP 204 via TCP Proxy; project deleted). Other added
+      providers and the Oracle stack were removed on 2026-12-27.
 - [x] Acceptance matrix lists every requirement with honest statuses (`docs/ACCEPTANCE-MATRIX.md`).
 
 ## Release

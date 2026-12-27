@@ -1,5 +1,13 @@
 # HANDOFF — پروژه TERMINAL + Free VPS Hunter
 
+## به‌روزرسانی ۲۰۲۶-۱۲-۲۷ — حذف همهٔ سایت‌های میزبانی اضافه‌شده به‌جز Railway
+
+- درخواست مالک: حذف همهٔ سایت‌های میزبانی که در GitHub اضافه شده بودند به‌جز Railway.
+- وضعیت فعلی GitHub (شاخه `docs/railway-only-hosting`): فقط Railway به‌عنوان میزبان ابری شخص ثالث در `README.md`، `README.fa.md`، `docs/HOSTING.md`، `docs/CLOUD-HOSTING.fa.md`، `docs/INSTALLATION.md` و `docs/ACCEPTANCE-MATRIX.md` مانده است. همهٔ دکمه‌ها/بخش‌ها/لینک‌های Selfhost.dev، Natbox.io، Weeny Cloud، KmerHosting، Vertex Nodes، MS HOST، Solare و CreateOS حذف شدند.
+- استک Oracle Cloud حذف شد: `cloud-init.yaml`، `compute.tf`، `network.tf`، `outputs.tf`، `variables.tf` و `versions.tf` از مخزن پاک شدند؛ ارجاع‌های آن‌ها از `.dockerignore`، `.gitignore`، `scripts/verify-standalone.sh` و `scripts/build-source-archives.sh` برداشته شد. بخش Oracle از `docs/TROUBLESHOOTING.md` و راهنماها حذف شد.
+- امکانات مستقل از ارائه‌دهنده حفظ شدند: `install.sh` (از جمله `--setup-mode token|open`)، `scripts/test-install.sh`، Railway one-click template و مستندات نصب VPS/Docker. `docs/UI-REDESIGN-PROMPT.md` دست‌نخورده ماند.
+- رکوردهای قدیمی Oracle/بدون‌کارت در `CHANGELOG.md`، `HANDOFF.md`، `TASKS.md`، `ROADMAP.md` و `.project/*` تاریخی هستند؛ در ابتدای فایل‌های وضعیت، حذف و وضعیت فعلی ثبت شده است. اعتبارسنجی: `git diff --check`، `bash -n` اسکریپت‌های تغییریافته، `bash scripts/test-install.sh` (شامل حالت open) و تست‌های مرتبط پنل.
+
 ## به‌روزرسانی ۲۰۲۶-۱۲-۲۷ — همهٔ گزینه‌های بدون کارت، دکمه‌های کنار‌هم روی گیت‌هاب و پرامپت بازطراحی UI
 
 - PR #10 روی `main` ادغام شد (`5fcc740`): `install.sh` روی `main` فعال است، `--setup-mode open` و استک Oracle اضافه شدند؛ CI اصلی (`52086662401`) سبز است. شاخهٔ مستندات جدید `feature/no-card-providers-ui-prompt` است.
@@ -30,7 +38,7 @@
 - تست محلی: `scripts/test-install.sh` (ریشه آزمایشی systemd، دسترسی‌ها/کلید، حفظ تنظیمات، هشدار نادیده‌گرفتن گزینه‌ها، خواندن پورت ویرایش‌شده env، اجرای برنامه و `/login.html` و setup status، جریان Docker با CLI تقلبی، استخراج آرشیو) پاس شد. نصب آزمایشی از آرشیو واقعی GitHub `main` با دانلود واقعی Node 22.13.1 و `npm ci` هم پاس شد. تشخیص خودکار IP عمومی پاس شد.
 - تأییدنشده: اجرای واقعی سرویس systemd روی VPS، اجرای واقعی Docker (در این محیط Docker نیست) و لینک raw گیت‌هاب در زمان نوشتن (اکنون با PR #10 روی `main` فعال است). Railway و سرویس زنده `cooperative-adventure` دست نخورده‌اند.
 
-## Oracle Cloud Always Free و حالت open (۲۰۲۶-۱۲-۲۷، محلی — push نشده)
+## Oracle Cloud Always Free و حالت open (۲۰۲۶-۱۲-۲۷، محلی — historical؛ استک Oracle در ۲۰۲۶-۱۲-۲۷ حذف شد)
 
 - `install.sh` گزینه `--setup-mode token|open` گرفت (پیش‌فرض `token` بیتغییر). حالت `open` فقط برای استقرار تازه خودکار است: اولین بازدیدکننده بدون کد راه‌اندازی مدیر را میسازد و بعد از ساختهشدن مدیر برای همیشه بسته میشود. اجرای دوباره mode موجود را حفظ میکند و گزینههای نادیدهگرفتهشده هشدار میدهند. تستهای `scripts/test-install.sh` برای حالت open و env/status برنامه توسعه داده شد و پاس شد.
 - استک Terraform ریشه مخزن: `versions.tf`، `variables.tf`، `network.tf`، `compute.tf`، `outputs.tf` و `cloud-init.yaml` برای Oracle Resource Manager. یک ماشین Always Free `VM.Standard.E2.1.Micro` (اوبونتو ۲۴٫۰۴، دیسک ۵۰ گیگ، IP عمومی موقت) در home region میسازد، VCN/سابنت/فایروال ابری با پورتهای ۲۲ (قابل محدودکردن با `ssh_allowed_cidr`)، ۸۰، ۴۴۳ و ۲۴۴۴۳ میسازد، در میزبان iptables دائمی برای ۸۰/۴۴۳/۲۴۴۴۳ اضافه میکند، `install.sh --mode systemd --bind 127.0.0.1 --public-url https://IP --setup-mode open` را اجرا میکند، Caddy را از ریپوی رسمی Cloudsmith نصب میکند، Caddyfile با `default_sni` IP و گواهی مستقیم IP از Let's Encrypt (`profile shortlived`) و پروکسی به `127.0.0.1:4100` مینویسد، با `caddy validate` بررسی میکند و با curl روی loopback تا HTTP 200 صبر میکند. لاگ: `/var/log/terminal-panel-bootstrap.log`؛ نشانگر موفقیت: `/var/lib/terminal-panel-bootstrap/success`. اگر IP عوض شود، اجرای دوباره `/usr/local/sbin/terminal-panel-bootstrap.sh` فیلدهای IP در env را بهروز میکند.
@@ -38,7 +46,7 @@
 - تأییدشده محلی: `terraform fmt -check`، `terraform init -backend=false` و `terraform validate` با OCI provider 10.1.0؛ `caddy validate` نسخه 2.11.9 روی Caddyfile ساختهشده؛ پارس YAML و `bash -n` اسکریپت bootstrap؛ تست تابع بهروزرسانی IP؛ تستهای نصب و پنل.
 - تأییدنشده: دیپلوی زنده روی حساب Oracle، اجرای واقعی cloud-init/Caddy/systemd روی OCI، صدور و تمدید گواهی مستقیم IP از Let's Encrypt و ترافیک VLESS روی OCI. (تاریخی: در زمان نوشتن `install.sh` روی `main` نبود؛ اکنون با PR #10 فعال است.)
 
-## گزینه‌های بدون کارت برای میزبانی (۲۰۲۶-۱۲-۲۷، فقط مستندات — push نشده)
+## گزینه‌های بدون کارت برای میزبانی (۲۰۲۶-۱۲-۲۷، فقط مستندات — historical؛ همه در ۲۰۲۶-۱۲-۲۷ حذف شدند)
 
 - درخواست مالک: گزینه‌های رایگان بدون کارت شبیه Railway که اعتبار بدهند؛ Oracle به‌خاطر نیاز به کارت کنار گذاشته شود.
 - Selfhost.dev (گزینه اصلی): ۵ دلار اعتبار خوش‌آمدگویی بدون کارت (یک‌بار برای هر شخص، ممکن است منقضی شود، ۱۸+، منع چند حساب/استخراج ارز). سرور کوچک ۲ گیگی `cpx11` در اروپا حدود ۰٫۰۱۹۲ دلار در ساعت ≈ ۰٫۴۶ دلار در روز (حدود ۱۰ تا ۱۱ روز)، از GitHub با `Dockerfile` ریشه و پورت `4100`، آدرس HTTPS پلتفرم یا دامنه اختصاصی و پورت TCP عمومی (مثلاً `24443` میزبان→کانتینر). **محدودیت مهم:** در اپ GitHub تک‌کانتینری ولوم دائمی برای `/data` وجود ندارد؛ دیتابیس/کلید/کاربران/Xray/بکاپ با هر ساخت دوباره یا دیپلوی مجدد پاک می‌شود. پروژه تا حذف نشود ساعتی حساب می‌شود؛ حساب فقط‌اعتباری در موجودی صفر حذف می‌شود. مسیر Compose با ولوم به ایمیج عمومی از پیش ساخته‌شده نیاز دارد که هنوز منتشر نشده. وضعیت: `PARTIALLY_SUPPORTED`، بدون تست زنده.

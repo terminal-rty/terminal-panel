@@ -1,4 +1,4 @@
-# TERMINAL panel container for Railway, Render, Fly.io and any Docker host.
+# TERMINAL panel container for Railway and any Docker host.
 # Build from the repository root: docker build -t terminal-panel .
 
 FROM node:22-bookworm-slim

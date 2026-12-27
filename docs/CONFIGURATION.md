@@ -41,7 +41,6 @@ via `--public-url`) plus a reverse proxy for HTTPS and secure cookies.
 | `TERMINAL_ENFORCE_INTERVAL_MS` | `60000` | Quota/expiry enforcement timer. `0` disables it. |
 | `RAILWAY_PUBLIC_DOMAIN` | empty | Public URL detected automatically on Railway. |
 | `RAILWAY_TCP_PROXY_DOMAIN` / `RAILWAY_TCP_PROXY_PORT` | injected by Railway | Public TCP Proxy endpoint read automatically for `TERMINAL_LOCAL_XRAY_AUTO=1`. |
-| `RENDER_EXTERNAL_URL` | empty | Public URL detected automatically on Render. |
 
 ## UI settings (stored in the browser, not in the server config)
 
