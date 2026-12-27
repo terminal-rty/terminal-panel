@@ -1,3 +1,25 @@
+# 0.1.0 release candidate — Railway-only hosting cleanup — 2026-12-27 (local, unreleased)
+
+- Removed every hosting provider/docs/button added beyond Railway per owner request:
+  Selfhost.dev, Natbox.io, Weeny Cloud, KmerHosting, Vertex Nodes, MS HOST, Solare, CreateOS and
+  Oracle Cloud. `README.md`, `README.fa.md`, `docs/HOSTING.md`, `docs/CLOUD-HOSTING.fa.md`,
+  `docs/INSTALLATION.md`, `docs/ACCEPTANCE-MATRIX.md`, `docs/TROUBLESHOOTING.md`,
+  `docs/ANDROID-OWNER-GUIDE.fa.md`, `docs/UI-REDESIGN-PROMPT.md`, `docs/CONFIGURATION.md`,
+  `panel/README.md` and `Dockerfile` now reference Railway as the only third-party cloud host
+  (self-hosted VPS/Docker and installer docs remain).
+- Deleted Oracle Cloud root stack files `cloud-init.yaml`, `compute.tf`, `network.tf`,
+  `outputs.tf`, `variables.tf` and `versions.tf`, and removed their references from
+  `.dockerignore`, `.gitignore`, `scripts/verify-standalone.sh` and
+  `scripts/build-source-archives.sh`.
+- Preserved provider-independent functionality: `install.sh` (including `--setup-mode token|open`),
+  `scripts/test-install.sh` open-mode tests, Railway one-click template, local Xray node, and
+  `docs/UI-REDESIGN-PROMPT.md`. Historical provider/Oracle records remain in changelog/project
+  memory as history only.
+- Verification: `git diff --check`; `bash -n` on changed shell scripts; `bash scripts/test-install.sh`
+  all groups (token + open setup modes); targeted panel tests 11/11; `cd panel && npm test` 68/68
+  with Chromium (0 skipped); source archives rebuilt cleanly. No provider account, payment,
+  deployment or live infrastructure change.
+
 # 0.1.0 release candidate — all no-card providers, GitHub provider buttons and UI redesign prompt — 2026-12-27 (local, unreleased)
 
 - Expanded no-card hosting docs (documentation only; official docs/pricing/terms reviewed

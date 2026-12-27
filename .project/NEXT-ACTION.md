@@ -1,23 +1,18 @@
 # NEXT-ACTION
 
-Checkpoint: 2026-12-27. `main` is at `5fcc740` (PR #10 merged: Linux installer `install.sh`,
-`--setup-mode open`, Oracle stack; main CI run `52086662401` green). Raw `install.sh` URL is live.
-The published Railway template `terminal-panel` remains the only live-verified provider path; the
-live `cooperative-adventure` service must not be modified without owner approval.
-
-T-043/T-044 docs are on branch `feature/no-card-providers-ui-prompt` (docs-only): expanded no-card
-provider guide for Selfhost.dev, Natbox.io, Weeny Cloud, KmerHosting, Vertex Nodes, MS HOST, Solare
-and CreateOS with honest statuses/caveats, adjacent clickable provider button/badge rows in both
-READMEs and hosting docs, and a ready-to-copy UI redesign/admin-login/bug-fix prompt at
-`docs/UI-REDESIGN-PROMPT.md` linked from `AGENTS.md`. No provider account, payment, deployment or
-live test was created. All eight no-card providers remain UNVERIFIED live with the panel.
+Checkpoint: 2026-12-27. Railway-only hosting cleanup (T-045) is prepared on branch
+`docs/railway-only-hosting` based on `main` (`5a16542`). All previously added non-Railway hosting
+providers and the Oracle Cloud stack have been removed from docs, links/buttons and repository
+files. Railway remains the only third-party cloud host and the only live-verified provider path;
+`install.sh` (including `--setup-mode open`), `scripts/test-install.sh`, the Railway one-click
+template, Local Node Xray and `docs/UI-REDESIGN-PROMPT.md` are retained. The live
+`cooperative-adventure` Railway service must not be modified without owner approval.
 
 ## Next safe steps (no owner permission needed)
 
-1. For the current docs-only branch: verify `git status` contains only expected docs/project files,
-   `git diff --check` is clean, then commit/push/open and merge the docs PR if owner approval is in
-   effect. For future code changes, rerun the relevant local checks (`cd panel && npm test`, `bash
-   -n`, installer/Terraform checks when touched) and rebuild archives/standalone package.
+1. Commit/push `docs/railway-only-hosting` with explicit paths only, open and merge the docs PR to
+   `main` so GitHub shows Railway-only hosting docs. Verify `main` has no Oracle stack files or
+   non-Railway provider buttons/links.
 2. Keep the published Railway template `terminal-panel` and docs aligned with app env vars and
    Railway behavior. If template config changes, verify it on a fresh temporary Railway project and
    delete that project afterward.
@@ -33,34 +28,25 @@ live test was created. All eight no-card providers remain UNVERIFIED live with t
 
 ## Needs owner action
 
-1. Deploy the Oracle stack once on an Oracle Cloud Always Free account (card verification, home
-   region) and report the result or bootstrap/Caddy logs (no secrets) so a live run can be recorded
-   or fixed; do not claim Oracle is live-verified before that. `install.sh` is now live on `main`.
-3. Run the installer once on a disposable/real Ubuntu or Debian VPS for end-to-end systemd + local
-   Xray + VLESS traffic verification (T-021/T-041); report any log lines without secrets.
-4. Railway service: monitor trial/plan/usage/sleep limits and keep `TERMINAL_MASTER_KEY` separate
+1. Run the installer once on a disposable/real Ubuntu or Debian VPS for end-to-end systemd +
+   local Xray + VLESS traffic verification (T-021/T-041); report any log lines without secrets.
+2. Railway service: monitor trial/plan/usage/sleep limits and keep `TERMINAL_MASTER_KEY` separate
    from backups. Panel account `admin` already exists; owner should sign in and copy the default
    user's VLESS link. For additional users, switch mode to PRO, create users, and click Apply.
-5. Optional: live-test Render/Lucity/Fly.io and record results; approve a separate `vps-hunter`
-   repository later (not created). Release/tag steps in `docs/RELEASE.md` still need owner action.
-6. Optional no-card live tests (owner account; no secrets in report): Selfhost.dev (expect `/data`
-   loss on redeploy until a public image + Compose volume path exists), Natbox.io trial via
-   Telegram drop code (use a spare domain for HTTPS and keep VPN private), Weeny Cloud 7-day trial
-   (direct port only during trial), KmerHosting free VPS (own-domain HTTPS dashboard only; no extra
-   raw TCP port for Local Node), Vertex Nodes free KVM (IPv6-only unless IPv4 purchased with BOLTs),
-   MS HOST Free Docker (verify volume/raw TCP in dashboard), Solare free Dawn (check assigned specs
-   and ports after signup; free is never lifetime), CreateOS Free Deploy (verify always-on,
-   persistence, raw TCP and credit expiry). Do not claim these verified until actually run.
-6. LICENSE is MIT (owner approved 2026-12-25).
+3. Optional: approve a separate `vps-hunter` repository later (not created). Release/tag steps in
+   `docs/RELEASE.md` still need owner action.
+4. LICENSE is MIT (owner approved 2026-12-25).
 
 ## Do not repeat
 
 - Do not redo completed development phases or general audits.
+- Do not restore removed non-Railway provider docs/buttons or the Oracle Cloud stack; the owner
+  explicitly requested removal of all added hosting sites except Railway.
 - Do not claim live hosting, Oracle Cloud stack, Let's Encrypt IP certificate issuance, real-VPS
-  behavior, or any no-card provider panel runs passed unless they actually ran. Do not present
-  Oracle as no-card. UI redesign prompt has not been executed; do not claim UI changes/tests from it.
+  behavior, or any removed provider panel runs passed. UI redesign prompt has not been executed;
+  do not claim UI changes/tests from it.
 - Do not claim the VPS installer's real systemd/Docker paths passed from local test-root/fake-Docker runs.
 - Do not commit `exports/`, archives, `.terraform/` or `*.tfstate`; do not publish private workspace
   docs, secrets, panel credentials, VPN links or private keys.
 - Do not push without owner approval; do not re-deploy or modify the live Railway service or any
-  Oracle/production infrastructure without owner approval.
+  production infrastructure without owner approval.

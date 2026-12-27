@@ -71,14 +71,6 @@ build/
 .cache/
 coverage/
 
-# Terraform local state, plugins and variable files (never commit state or credentials).
-.terraform/
-.terraform.lock.hcl
-*.tfstate
-*.tfstate.*
-*.tfvars
-crash.log
-
 # OS/editor junk.
 .idea/
 .vscode/

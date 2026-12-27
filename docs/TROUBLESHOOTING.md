@@ -17,7 +17,7 @@ Set `PORT` or `TERMINAL_PORT` to another port, or stop the process that uses 410
 
 ## Data disappears after redeploy
 
-The database and the master key are in the data directory. On Docker/Railway/Render, mount a
+The database and the master key are in the data directory. On Docker/Railway, mount a
 persistent volume at `/data`. Without one, the data is lost on redeploy.
 
 ## Backups are missing after redeploy
@@ -77,30 +77,3 @@ Run `docker build -t terminal-panel .` and check the output. This environment ha
 - Setup mode `open`: this is only for a fresh automated deployment and only works until the first
   owner exists. If the panel already has an owner it returns `409`; sign in normally or restore a
   backup. The default `token` mode and re-runs preserve the existing setup mode.
-
-## Oracle Cloud Always Free stack
-
-- **Stack Apply fails with no capacity for VM.Standard.E2.1.Micro**: AMD Micro is offered in one
-  availability domain per home region and capacity varies. Wait and retry, or set
-  `availability_domain` to the AD shown for Always Free Micro instances in the console. Make sure
-  the stack is in the tenancy home region.
-- **`panel_url` does not load HTTPS within a few minutes**: cloud-init continues after the compute
-  instance exists. With SSH configured (`ssh ubuntu@PUBLIC_IP`), check
-  `sudo tail -100 /var/log/terminal-panel-bootstrap.log`, `sudo journalctl -u caddy -n 80 --no-pager`
-  and `sudo journalctl -u terminal-panel -n 80 --no-pager`. Confirm the security list allows inbound
-  TCP 80/443/24443 and host iptables has ACCEPT rules. Direct-IP Let's Encrypt issuance uses Caddy's
-  `shortlived` profile and needs public port 80/443 reachability.
-- **Setup asks for no code**: the Oracle stack installs with `--setup-mode open` for a fresh one-click
-  deployment. Create the owner immediately; after the first owner exists open setup is permanently
-  disabled.
-- **Public IP changed after stop/restart**: rerun the idempotent bootstrap with SSH:
-  `sudo bash /usr/local/sbin/terminal-panel-bootstrap.sh`. It updates the stored IP in
-  `/etc/terminal-panel/terminal-panel.env`, rewrites `/etc/caddy/Caddyfile` and gets a new
-  certificate while keeping panel data.
-- **Oracle reclaimed the instance for being idle**: Always Free instances can be reclaimed if the
-  95th-percentile CPU and network utilization stay below 20% for 7 days. Redeploy the stack and
-  restore from a backup; there is no supported way to fake load.
-- **Script fails downloading `install.sh` (404)**: the Oracle bootstrap uses
-  `https://raw.githubusercontent.com/terminal-rty/terminal-panel/main/install.sh`. The installer is
-  live on `main` (merged via PR #10); if this fails, check GitHub availability/network and that the
-  stack zip is from `main`.

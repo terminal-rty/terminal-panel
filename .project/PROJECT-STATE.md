@@ -1,4 +1,25 @@
-# PROJECT-STATE — verified checkpoint (2026-12-27 local; pushed/CI-green checkpoint 2026-12-25)
+# PROJECT-STATE — verified checkpoint (2026-12-27 local Railway-only cleanup; pushed/CI-green checkpoint 2026-12-25)
+
+## Railway-only hosting cleanup (T-045, 2026-12-27, branch `docs/railway-only-hosting`)
+
+- Owner request: remove every hosting site/provider added to GitHub except Railway.
+- Removed all non-Railway provider listings, sections, buttons, links and caveats from
+  `README.md`, `README.fa.md`, `docs/HOSTING.md`, `docs/CLOUD-HOSTING.fa.md`,
+  `docs/INSTALLATION.md`, `docs/ACCEPTANCE-MATRIX.md`, `docs/TROUBLESHOOTING.md`,
+  `docs/ANDROID-OWNER-GUIDE.fa.md`, `docs/UI-REDESIGN-PROMPT.md`, `docs/CONFIGURATION.md`,
+  `panel/README.md` and `Dockerfile`. Railway is the only documented third-party cloud host;
+  self-hosted Linux VPS/Docker paths remain documented.
+- Deleted Oracle Cloud stack files: `cloud-init.yaml`, `compute.tf`, `network.tf`,
+  `outputs.tf`, `variables.tf`, `versions.tf`; removed Terraform/Oracle references from
+  `.dockerignore`, `.gitignore`, `scripts/verify-standalone.sh`, `scripts/build-source-archives.sh`.
+- Preserved provider-independent features: `install.sh` (including `--setup-mode token|open`),
+  `scripts/test-install.sh`, Railway one-click template, Local Node Xray, and
+  `docs/UI-REDESIGN-PROMPT.md` (still not executed).
+- Verification: `git diff --check`; `bash -n` on changed scripts; installer tests including open
+  setup mode; targeted panel tests and `cd panel && npm test` with Chromium. No account/payment/
+  deployment or live infrastructure change.
+- Historical T-042/T-043/T-044 entries below describe work that is superseded by this removal;
+  provider/Oracle documentation and stack no longer exist in the current tree.
 
 ## Expanded no-card provider docs + GitHub provider buttons + UI prompt (T-043/T-044, 2026-12-27, branch `feature/no-card-providers-ui-prompt`)
 
@@ -295,12 +316,9 @@ in `docs/VERSIONING.md`.
 - LICENSE is MIT (`LICENSE`, owner decision 2026-12-25); separate `vps-hunter` repo not created.
 - Live cloud hosting: Railway panel + local Xray node VERIFIED (2026-12-25, owner service) and
   full one-click template runtime flow VERIFIED on a fresh temporary Railway project (deleted
-  afterward); Render/Lucity/Fly.io remain DOCUMENTED/PARTIALLY_SUPPORTED with no live deployment.
+  afterward). Railway is the only documented third-party cloud provider; all other added provider
+  docs/buttons and Oracle stack files were removed on 2026-12-27 (T-045).
 - Linux VPS installer `install.sh` exists and is locally checked (test-root systemd + fake-Docker
   + full GitHub-source/Node-runtime test-root); real VPS systemd startup, real Docker mode and the
   new CI installer steps are not yet verified.
-- No-card providers (Selfhost.dev, Natbox.io, Weeny Cloud) are documented only from official
-  sources on 2026-12-27; no account/deployment. Selfhost.dev single-container GitHub deploy has no
-  persistent `/data`; Natbox.io trial is tiny (256 MB RAM) and Weeny free tier sleeps/closes direct
-  ports; Oracle requires card and is not a no-card option.
 - PWA deferred (`docs/PWA-REVIEW.md`); VPS Hunter `sites-dist/` not rebuilt.

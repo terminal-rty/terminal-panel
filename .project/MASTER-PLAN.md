@@ -48,7 +48,7 @@ All future sessions must read `.project/` before they change code.
 9. Testing and reliability — DONE local: panel 51/51 with Chromium in the isolated standalone package; VPS Hunter Worker and browser UI tests pass; persistence/rollback/hosting-env tests pass.
 10. GitHub preparation — README/release docs, templates, CI workflow (backend/Chromium/responsive/Docker/persistence), `docs/CI.md`, `docs/ACCEPTANCE-MATRIX.md`, `docs/ANDROID-OWNER-GUIDE.fa.md` ran green on GitHub Actions (run `51759877196`); branch pushed and PR #1 opened; LICENSE and merge await owner approval.
 11. PWA feasibility — reviewed in `docs/PWA-REVIEW.md`; deferred (D-005/D-009), not implemented.
-12. Release candidate — 0.1.0 ready locally; installation docs complete; Linux VPS installer `install.sh` added (systemd/Docker; local test-root and fake-Docker checks pass, real VPS systemd and real Docker/CI step unverified); cloud hosting documented (Railway/Render/Lucity, live unverified); blocked for production by real-VPS (T-021), external backup upload (T-025), live installer verification (T-041) and owner approvals (push, separate repo).
+12. Release candidate — 0.1.0 ready locally; installation docs complete; Linux VPS installer `install.sh` added (systemd/Docker; local test-root and fake-Docker checks pass, real VPS systemd and real Docker/CI step unverified); cloud hosting documented (Railway is the only third-party provider; live-verified 2026-12-25, other added providers/Oracle stack removed 2026-12-27); blocked for production by real-VPS (T-021), external backup upload (T-025), live installer verification (T-041) and owner approvals (push, separate repo).
 
 ## Safety limits
 

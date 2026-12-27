@@ -1,4 +1,21 @@
-# TEST-STATUS (2026-12-27 local Oracle/open-mode checks; CI-green checkpoint 2026-12-25 below)
+# TEST-STATUS (2026-12-27 Railway-only cleanup; earlier local/CI-green checkpoints below)
+
+## 2026-12-27 — Railway-only hosting cleanup (T-045)
+
+Environment: Linux sandbox, Node v24.22.1, Chromium via local workaround; no Docker, no provider
+accounts or live deployments.
+
+| Check | Result |
+| --- | --- |
+| `git diff --check` | PASSED |
+| `bash -n scripts/verify-standalone.sh scripts/build-source-archives.sh scripts/test-install.sh install.sh` | PASSED |
+| `bash scripts/test-install.sh` | **PASSED** all groups: syntax/CLI validation, systemd test-root, open setup-mode env/status, re-run preservation, fake-Docker flow, source archive extraction |
+| Targeted panel tests (`setup.test.js`, `persistence-upgrade.test.js`, `local-xray.test.js`) | **PASSED**: 11 tests, 11 passed, 0 failed, 0 skipped |
+| `cd panel && npm test` with Chromium workaround | **PASSED**: 68 tests, 68 passed, 0 failed, 0 skipped (includes UI and responsive suites) |
+| Provider/Oracle reference audit | Removed from public docs/buttons/stack; Railway is the only documented third-party cloud host (remaining names only in historical changelog/project records and internal compatibility test/code) |
+| `bash scripts/build-source-archives.sh` | **PASSED**: `terminal-panel-source.zip` 115 files (700K), `vps-hunter-source.zip` 34 files (552K); manifests/integrity/secret scans clean |
+| `bash scripts/verify-standalone.sh` | **PASSED**: extracted archive, `npm ci` (10 packages), panel tests 53 (51 pass, 2 Chromium skips), installer tests all groups including open mode, isolated startup/setup, SIGTERM exit 0, permissions, restart persistence; no Oracle stack checks |
+| Live provider accounts/deployments/Oracle run | **Not run** (removed providers; no accounts; no live infrastructure change) |
 
 ## 2026-12-27 — No-card provider documentation update (T-043, docs-only)
 

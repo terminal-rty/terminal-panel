@@ -302,3 +302,11 @@ systematic bug/lag fixes was also requested in project instructions.
   TERMINAL UI, more stylish admin login, systematic bug/lag fixes, preserved features/security/
   RTL-LTR/themes/tests and honest validation reporting) and linked it from `AGENTS.md`, READMEs and
   project records. Docs-only task; `git diff --check` and link/text checks are the validation.
+
+## D-022 Railway-only hosting cleanup; remove all added non-Railway providers and Oracle stack (2026-12-27)
+
+Owner requested removal of every hosting site added to GitHub except Railway. D-019 (Oracle stack), D-020 and D-021 (no-card provider docs/buttons) are superseded for provider content:
+- Removed Selfhost.dev, Natbox.io, Weeny Cloud, KmerHosting, Vertex Nodes, MS HOST, Solare, CreateOS and Oracle Cloud from READMEs, English/Persian hosting guides, installation/troubleshooting/acceptance/config docs, panel README, Dockerfile and project records. Railway remains the only documented third-party cloud host and the only live-verified provider.
+- Deleted root Oracle stack files `cloud-init.yaml`, `compute.tf`, `network.tf`, `outputs.tf`, `variables.tf`, `versions.tf`; removed their references from `.gitignore`, `.dockerignore`, `scripts/verify-standalone.sh` and `scripts/build-source-archives.sh`.
+- Retained provider-independent features: `install.sh` and `--setup-mode token|open`, `scripts/test-install.sh`, Railway one-click template, Local Node Xray, self-hosted VPS/Docker docs and `docs/UI-REDESIGN-PROMPT.md`.
+- Historical entries for the removed providers/Oracle remain in changelog/project history only and do not describe the current tree. No provider account, payment, deployment or live infrastructure change.

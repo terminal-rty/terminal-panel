@@ -27,10 +27,3 @@ lib
 *.pem
 .DS_Store
 .wrangler
-.terraform
-.terraform.lock.hcl
-*.tf
-*.tfvars
-*.tfstate
-*.tfstate.*
-cloud-init.yaml
