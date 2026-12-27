@@ -75,3 +75,6 @@ These rules apply to every future development session on this project.
 
 - Update `CHANGELOG.md`, `HANDOFF.md`, `TASKS.md`, `ROADMAP.md` for significant changes.
 - Keep documentation aligned with actual behavior.
+- For UI polish/minimal redesign, admin-login styling, or bug/lag work, use the ready-to-copy
+  prompt and constraints in `docs/UI-REDESIGN-PROMPT.md`; preserve features, security, RTL/LTR,
+  themes and existing tests.

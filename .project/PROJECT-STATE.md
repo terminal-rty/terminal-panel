@@ -1,5 +1,36 @@
 # PROJECT-STATE — verified checkpoint (2026-12-27 local; pushed/CI-green checkpoint 2026-12-25)
 
+## Expanded no-card provider docs + GitHub provider buttons + UI prompt (T-043/T-044, 2026-12-27, branch `feature/no-card-providers-ui-prompt`)
+
+- Base: `origin/main` at `5fcc740` (PR #10 merged: `install.sh` live on `main`, `--setup-mode open`,
+  Oracle stack; main CI run `52086662401` both jobs passed; `.github` workflow root-only fix `75da200`).
+- User request: add all usable no-card hosting sites side-by-side like Railway on GitHub, regardless
+  of small specs/limits; exclude card-required Oracle and AUP-banned providers; include honest
+  warnings; add a ready-to-use prompt for minimal TERMINAL UI, more stylish admin login and fixing
+  all bugs/lag.
+- Completed docs-only:
+  - `README.md`, `README.fa.md`, `docs/HOSTING.md`, `docs/CLOUD-HOSTING.fa.md`: adjacent side-by-side
+    clickable badge/button row (Railway + Selfhost.dev, Natbox.io, Weeny Cloud, KmerHosting, Vertex
+    Nodes, MS HOST, Solare, CreateOS) with direct provider/deploy links, plus provider sections and
+    caveats. Oracle remains separate with card-required warning and is not in the no-card row.
+  - Added/updated KmerHosting (free LXC, no extra raw TCP port, Local Node limitation,
+    `PARTIALLY_SUPPORTED`), Vertex Nodes (free KVM, IPv6-only default, `DOCUMENTED`), MS HOST
+    (Free Docker tier, volume/raw-TCP unconfirmed, `PARTIALLY_SUPPORTED`), Solare (Dawn free VPS,
+    specs after signup, free never lifetime, `DOCUMENTED`), CreateOS (Deploy Free credits,
+    persistence/always-on/TCP unconfirmed, separate Free Sandbox unsuitable, `DOCUMENTED`), and
+    exclusions (Oracle card; vpsfree.io/NeoHeberg/Simafri/ReadyServer AUP bans).
+  - `docs/INSTALLATION.md`, `docs/ACCEPTANCE-MATRIX.md` updated; stale 404/merge statements replaced
+    with live PR #10 state.
+  - Created `docs/UI-REDESIGN-PROMPT.md` with ready-to-copy Persian prompt (minimal TERMINAL UI,
+    stylish admin login, systematic bug/lag fixes, preserved security/features/themes/RTL-LTR/tests,
+    validation/reporting); linked from `AGENTS.md`, READMEs and project records.
+  - Updated `CHANGELOG.md`, `HANDOFF.md`, `TASKS.md`, `ROADMAP.md`, `.project/*`.
+- Verification: `git diff --check`; docs-only link/text checks. No code/scripts/resources changed.
+- Not verified: live panel deployment/trial on any of the eight no-card providers; no account,
+  payment, deployment or production/Railway change. All no-card providers remain unverified live
+  (Railway remains the only live-verified provider). The UI prompt has not been executed.
+
+
 ## No-card provider docs (T-043, 2026-12-27, docs-only, branch `feature/vps-installer`, not pushed)
 
 - User request: add no-card providers that give free credit like Railway and reject card-required
@@ -65,9 +96,9 @@
   scripts/test-install.sh` all groups pass (including open mode); panel tests pass (2 Chromium
   skips locally); `git diff --check` clean.
 - NOT verified: live Oracle account deployment, real cloud-init/Caddy/systemd on OCI, Let's Encrypt
-  direct-IP certificate issuance/renewal, VLESS traffic on OCI, and raw `install.sh` URL on `main`
-  (currently 404). No push, no deploy, no production/Railway change. Branch waiting for owner
-  approval to push/merge.
+  direct-IP certificate issuance/renewal, VLESS traffic on OCI. (Historical: branch was later
+  merged via PR #10; raw `install.sh` URL is live on `main`.) No push, no deploy, no
+  production/Railway change at the time.
 
 ## Linux VPS installer (T-041, branch `feature/vps-installer`, local only, not pushed)
 

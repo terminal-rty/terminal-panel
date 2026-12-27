@@ -78,3 +78,10 @@
 - Documented Natbox.io one-month no-card trial root VPS (256 MB RAM/0.5 core/3 GB SSD/100 GB, forwarded ports + IPv6, own-domain HTTPS/Caddy, private personal VPN only, Telegram slots; very light use) and Weeny Cloud no-card 7-day full-size trial then free tier that sleeps after 30 minutes and closes direct TCP/UDP ports (direct ports only on trial/paid). Status `DOCUMENTED`.
 - Clarified Oracle requires card verification and is excluded from the no-card list; noted KmerHosting lacks direct TCP/REALITY; recorded ruled-out providers and unverified leads.
 - Updated English/Persian hosting guides, READMEs, installation docs, acceptance matrix, changelog, handoff, tasks and project memory. Docs-only; `git diff --check` clean; live provider runs remain unverified.
+
+
+## PHASE 11 — All no-card providers side-by-side + UI redesign prompt — DOCS DONE 2026-12-27
+
+- Added every usable no-card provider with caveats: KmerHosting Free VPS (LXC, no extra raw TCP/REALITY port, own-domain HTTPS dashboard only), Vertex Nodes (free KVM, IPv6-only default), MS HOST Free Docker (one-month free, volume/raw-TCP unconfirmed), Solare (free Dawn, specs/ports after signup, not lifetime), CreateOS Deploy Free (credit-based, persistence/TCP unconfirmed) alongside Selfhost.dev, Natbox.io and Weeny Cloud. Oracle stays card-required/separate; AUP-banned vpsfree.io/NeoHeberg/Simafri/ReadyServer excluded.
+- Added adjacent side-by-side clickable provider button/badge rows (Railway + 8 no-card providers, direct links) in both READMEs and hosting docs. Railway remains the only live-verified provider; all no-card options are official-docs-only and unverified live.
+- Added ready-to-copy Persian prompt `docs/UI-REDESIGN-PROMPT.md` for more minimal TERMINAL UI, more stylish admin login, and systematic bug/lag fixes, linked from `AGENTS.md` and project docs. Not executed yet; no UI code changed.

@@ -1,3 +1,46 @@
+# 0.1.0 release candidate — all no-card providers, GitHub provider buttons and UI redesign prompt — 2026-12-27 (local, unreleased)
+
+- Expanded no-card hosting docs (documentation only; official docs/pricing/terms reviewed
+  2026-12-27; no account, payment, deployment or live panel test) to include all usable no-card
+  providers regardless of small specs/limits, with honest statuses and caveats:
+  - KmerHosting Free VPS (`PARTIALLY_SUPPORTED`): $0 indefinitely, no card, 1 vCPU / 256 MB RAM /
+    3 GB disk / 3 GB monthly traffic, France LXC, one per account after approval; only one shared
+    IPv4 TCP port (SSH) plus same UDP and own-domain HTTPS/WebSocket via Domains tab; no extra raw
+    TCP port, so built-in Local Node VLESS + REALITY cannot be exposed directly (dashboard/remote
+    servers); stops after 30 days unused, deleted at 60; AUP bans mining/spam/attacks/phishing/
+    illegal use.
+  - Vertex Nodes (`DOCUMENTED`): no-card Discord login free Proxmox KVM 4 GB / 2 vCores / 50 GB;
+    IPv6-only by default (optional IPv4 costs 2,500 BOLTs; $5+ top-up unlocks upgrades); root
+    SSH/systemd/Docker/WireGuard/Tailscale; LA/Chicago/Amsterdam subject to capacity; terms allow
+    changes/suspension without notice; no explicit VPN/proxy ban found.
+  - MS HOST Free Docker (`PARTIALLY_SUPPORTED`): no-card `Free /1 Month`, 0.2 vCPU / 512 MB RAM /
+    5 GB, GitHub Docker deploy with automatic HTTPS/custom domain; Free-tier volume/raw-TCP
+    availability unconfirmed; terms ban abuse/mining/DDoS/botnets/malware/phishing/illegal use.
+  - Solare (`DOCUMENTED`): signup says free servers no card required; free Dawn KVM VPS root
+    access, specs shown only after signup; shared node address with dashboard-assigned ports;
+    TOS says free is never lifetime; AUP bans open proxies and VPN exit points for others;
+    private-VPN/panel suitability unconfirmed.
+  - CreateOS Deploy Free (`DOCUMENTED`): docs claim free tier/no card; pricing lists $0 with 500
+    initial credits, up to 1 core / 2 GB RAM / 5 domains / 1 replica; GitHub/Docker/upload/template
+    deploy with default subdomain; always-on, persistent volumes, raw TCP and credit expiry
+    unconfirmed; separate Free Sandbox is ephemeral HTTPS-only and unsuitable.
+  - Existing Selfhost.dev, Natbox.io and Weeny Cloud details kept; Oracle remains card-required and
+    excluded from the no-card row. Exclusions recorded for vpsfree.io, NeoHeberg, Simafri,
+    ReadyServer (AUP/terms ban VPN/proxy/relay/anonymising services) and other card/ephemeral/
+    no-TCP/AUP-ban hosts.
+- Added adjacent side-by-side clickable provider badge/button rows (Railway plus eight no-card
+  providers, direct provider links, no gaps) to `README.md`, `README.fa.md`, `docs/HOSTING.md` and
+  `docs/CLOUD-HOSTING.fa.md`; added/updated provider sections, comparison table, caveats and stale
+  404/merge statements (PR #10 merged, `install.sh` live on `main`). Railway remains the only
+  live-verified provider; all eight no-card providers are documented-only/unverified live.
+- Added `docs/UI-REDESIGN-PROMPT.md`: ready-to-copy Persian prompt for a more minimal TERMINAL UI,
+  a more stylish admin login, and systematic bug/lag fixes while preserving features, security,
+  RTL/LTR, dark/light themes, self-hosted assets/CSP and tests. Linked from `AGENTS.md`, READMEs
+  and project records. No UI code changed in this docs-only task.
+- Updated `docs/INSTALLATION.md`, `docs/ACCEPTANCE-MATRIX.md`, `HANDOFF.md`, `TASKS.md`,
+  `ROADMAP.md`, `.project/*`. Verified with `git diff --check` and provider link/image checks; no
+  code/scripts changed, no accounts/payments/deployments/pushes to providers.
+
 # 0.1.0 release candidate — no-card hosting research and documentation — 2026-12-27 (local, unreleased)
 
 - Added no-card hosting guidance (documentation only; no code change) after reviewing official

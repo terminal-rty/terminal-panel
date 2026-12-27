@@ -2,6 +2,12 @@
 
 پنل مدیریت مستقل VPS و VPN. رابط وب با Node.js، SQLite و جاوااسکریپت ساده (بدون فریمورک).
 
+## میزبانی در یک نگاه
+
+هر دکمه مستقیم به صفحه رسمی همان ارائه‌دهنده می‌رود؛ محدودیت‌ها، ماندگاری داده و نکات کامل پایین‌تر و در [سازگاری میزبانی](docs/HOSTING.md) آمده است. فقط Railway با این پنل زنده تأیید شده و بقیه فقط از روی مستندات و قوانین رسمی بررسی شده‌اند.
+
+[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/new/template/terminal-panel?utm_medium=integration&utm_source=button&utm_campaign=generic)[![Selfhost.dev $5 free credit](https://img.shields.io/badge/Selfhost.dev-%245%20free%20credit-2f81f7?style=for-the-badge)](https://console.selfhost.dev/)[![Natbox.io 1 month trial](https://img.shields.io/badge/Natbox.io-1%20month%20trial-0ea5e9?style=for-the-badge)](https://natbox.io/free-vps-trial)[![Weeny Cloud 7 day trial](https://img.shields.io/badge/Weeny%20Cloud-7%20day%20trial-10b981?style=for-the-badge)](https://weeny.cloud/free)[![KmerHosting Free VPS](https://img.shields.io/badge/KmerHosting-Free%20VPS-6366f1?style=for-the-badge)](https://kmerhosting.com/services/free-vps)[![Vertex Nodes Free KVM VPS](https://img.shields.io/badge/Vertex%20Nodes-Free%20KVM%20VPS-8b5cf6?style=for-the-badge)](https://vertexnodes.top/vps)[![MS HOST Free Docker](https://img.shields.io/badge/MS%20HOST-Free%20Docker-f97316?style=for-the-badge)](https://host.meerasolution.com/pricing/docker)[![Solare Free server](https://img.shields.io/badge/Solare-Free%20server-ef4444?style=for-the-badge)](https://solare.cc/)[![CreateOS Free tier](https://img.shields.io/badge/CreateOS-Free%20tier-14b8a6?style=for-the-badge)](https://createos.sh/app)
+
 ## نصب روی VPS لینوکسی (یک دستور)
 
 این دستور را روی VPS تازه (اوبونتو/دبیان یا هر لینوکس دارای systemd) با کاربر root اجرا کن.
@@ -79,9 +85,17 @@ TERMINAL_SETUP_MODE=open
 - **Natbox.io** — تست یک‌ماهه VPS رایگان بدون کارت (ظرفیت محدود با کد در [تلگرام](https://t.me/s/natboxio)): ۲۵۶ مگ رم، ۰٫۵ هسته اشتراکی، ۳ گیگ SSD، ۱۰۰ گیگ ترافیک ماهانه، ۵ پورت IPv4 فورواردشده (اولین پورت به SSH داخلی ۲۲ وصل است؛ بقیه با همان شماره داخل سرور می‌مانند)، IPv6 `/80` و root/SSH در اروپا. دامنه‌ات را در تب Domains با A + TXT اضافه کن و با Caddy پشت HTTPS ببر، بعد `install.sh --mode systemd` را با یکی از پورت‌های اضافه به‌عنوان `--xray-port` اجرا کن. در تست Docker نیست؛ VPN شخصی خصوصی مجاز است ولی VPN/پروکسی عمومی یا باز ممنوع است. تمدید خودکار ندارد: ۲ روز بعد از پایان ماه متوقف و ۱۴ روز بعد حذف می‌شود. ۲۵۶ مگ رم خیلی کم است؛ فقط برای تست سبک. زنده تست نشده؛ دستورهای کامل در [docs/HOSTING.md](docs/HOSTING.md) و [docs/CLOUD-HOSTING.fa.md](docs/CLOUD-HOSTING.fa.md).
 - **Weeny Cloud** — بدون کارت: ۷ روز تست کامل (رم ۴ گیگ) و بعد رایگان همیشگی ۱ هسته / ۱ گیگ رم / ۱۰ گیگ دیسک دائمی / ۵۰ گیگ خروجی ماهانه با root و SSH و آدرس HTTPS. در تست سرور بیدار می‌ماند و پورت مستقیم TCP/UDP قابل بازکردن است؛ در پلن رایگان بعد از ۳۰ دقیقه بی‌کاری می‌خوابد و پورت مستقیم TCP بسته می‌شود (فقط پروکسی احراز‌هویت‌شده از طریق HTTPS/WebSocket اپ مجاز است). AUP در تست و پلن پولی VPN/پروکسی شخصی احراز‌هویت‌شده را مجاز می‌داند. پلن رایگان برای Local Node همیشه‌روشن مناسب نیست و این سرویس هم با این پنل زنده تست نشده است؛ مستندات خودشان: <https://weeny.cloud/recipes/xray>.
 
+## سرورهای بدون کارت بیشتر: KmerHosting، Vertex Nodes، MS HOST، Solare و CreateOS
+
+- **KmerHosting Free VPS** — [VPS رایگان](https://kmerhosting.com/services/free-vps): **۰ دلار، رایگان همیشگی، بدون کارت**: ۱ هسته، ۲۵۶ مگ رم، ۳ گیگ دیسک و ۳ گیگ ترافیک ماهانه (۲۰۰ مگابیت)، LXC با root و SSH/مرورگر در فرانسه (`host77`/`host173`). هر حساب فقط یکی، با درخواست و تأیید (ظرفیت محدود، معمولاً ۱ تا ۲۴ ساعت)، فقط استفاده شخصی. IPv4 مشترک فقط یک پورت TCP (به SSH داخلی ۲۲) و همان شماره روی UDP (برای WireGuard) می‌دهد؛ HTTPS 80/443 فقط برای دامنه خودت از تب Domains به یک پورت داخلی برنامه (WebSocket هم کار می‌کند). در پلن رایگان پورت TCP/UDP اضافه نیست (پلن پولی از ۱ دلار ماهانه پورت اضافه می‌دهد)؛ پس می‌توانی داشبورد را پشت دامنه‌ات میزبانی کنی و سرورهای ریموت را مدیریت کنی، ولی Local Node داخلی با VLESS + REALITY (که پورت TCP جدا می‌خواهد) مستقیم روی رایگان قابل ارائه نیست. بعد از ۳۰ روز بی‌کاری متوقف (یادآوری روز ۲۷) و بعد از ۶۰ روز حذف می‌شود؛ AUP استخراج ارز، اسپم، حمله، فیشینگ و کار غیرقانونی را منع می‌کند. ۲۵۶ مگ رم خیلی کم است؛ زنده تست نشده.
+- **Vertex Nodes** — [KVM رایگان](https://vertexnodes.top/vps): بدون کارت، ورود با Discord در `dash.vertexnodes.top`؛ ۴ گیگ رم / ۲ هسته / ۵۰ گیگ دیسک، IPv6 رایگان (IPv4 اختصاصی ۲۵۰۰ BOLT و شارژ پولی از ۵ دلار)، root SSH/systemd/Docker/WireGuard/Tailscale، Ubuntu 24.04/Debian 13/CentOS Stream، لس‌آنجلس/شیکاگو/آمستردام، وابسته به ظرفیت منطقه، بدون دعوت‌نامه یا تایمر تست؛ گزینه Docker رایگان ۶ گیگی Pterodactyl هم دارد. **پیش‌فرض فقط IPv6:** دسترسی مستقیم HTTPS پنل و لینک VLESS به IPv6 نیاز دارد (دامنه AAAA/ریورس‌پروکسی یا خرید IPv4 با BOLT)؛ شارژ بالای ۵ دلار ارتقای منابع را باز می‌کند. قوانین محتوای غیرقانونی، اسپم، بدافزار و DDoS را منع و تغییر/تعلیق سرویس بدون اطلاع را مجاز کرده‌اند؛ منع صریح VPN/پروکسی پیدا نشد. زنده تست نشده.
+- **MS HOST Free Docker** — [قیمت Docker](https://host.meerasolution.com/pricing/docker): بدون کارت؛ `Free /1 Month`، حداکثر ۱ پروژه، ۰٫۲ هسته / ۵۱۲ مگ رم / ۵ گیگ ذخیره، قابل دریافت مجدد بعد از انقضا در صورت موجودی؛ دیپلوی GitHub با Dockerfile، HTTPS و دامنه اختصاصی خودکار. راهنمای Docker آن‌ها پورت و ولوم اختیاری را نشان می‌دهد و هشدار می‌دهد داده بیرون ولوم ممکن است در دیپلوی مجدد پاک شود، ولی مستندات عمومی تأیید نمی‌کند که پلن رایگان ولوم یا پورت خام عمومی می‌دهد یا نه — قبل از اتکا در داشبورد بررسی کن. قوانین بدافزار/فیشینگ/فعالیت غیرقانونی و سوءاستفاده منابع، استخراج ارز، DDoS/بات‌نت را منع می‌کنند؛ منع صریح VPN/پروکسی پیدا نشد. کوچک و کند؛ زنده تست نشده.
+- **Solare** — [solare.cc](https://solare.cc/): در ثبت‌نام نوشته **«Free servers, no card required»** (یک حساب برای هر IP و مرورگر). پلن رایگان Dawn شامل KVM VPS با root است، ولی مشخصات فقط بعد از ثبت‌نام در داشبورد نمایش داده می‌شود. VPS آدرس عمومی نود را به اشتراک می‌گذارد و فقط پورت‌هایی که در داشبورد به سرور اختصاص داده شده از بیرون در دسترس‌اند (تغییر پورت بعد از ری‌استارت از داشبورد اعمال می‌شود)؛ قوانین می‌گوید سرویس رایگان هرگز همیشگی نیست و ممکن است برای بی‌کاری، ظرفیت، تعمیرات یا سوءاستفاده کم/معلق/حذف شود و باید بکاپ روزانه بگیری. AUP استخراج ارز، حمله، اسپم، پروکسی باز و خروجی VPN برای دیگران را منع می‌کند؛ مناسب‌بودن VPN شخصی خصوصی و پورت‌های خام پنل/Local Node تأیید نشده. بعد از ثبت‌نام مشخصات/پورت‌ها را ببین؛ زنده تست نشده.
+- **CreateOS Deploy Free** — [createos.sh/app](https://createos.sh/app): مستندات/فهرست LLM رسمی می‌گوید نسخه self-serve پلن رایگان بدون کارت دارد؛ قیمت‌گذاری پلن Free را ۰ دلار با ۵۰۰ اعتبار اولیه، پروژه و دیپلوی نامحدود، حداکثر ۱ هسته و ۲ گیگ رم، ۵ دامنه و ۱ محیط replica، دیپلوی از GitHub/ایمیج Docker/آپلود/قالب و ساب‌دامین پیش‌فرض `myproject.createos.nodeops.network` نشان می‌دهد. همیشه‌روشن‌بودن، ولوم دائمی، پورت خام TCP و تاریخ دقیق انقضای اعتبار در مستندات عمومی تأیید نشده — قبل از اتکا بررسی کن. سندباکس رایگان جداگانه (۱ سندباکس هم‌زمان، بدون دیسک، فقط HTTPS، عمر ۲ تا ۱۴۴۰ دقیقه، حذف خودکار) برای پنل همیشه‌روشن **مناسب نیست**. زنده تست نشده.
+
 ## گزینه رایگان و ۲۴ساعته: Oracle Cloud Always Free
 
-**توجه: Oracle برای ثبت‌نام تأیید کارت بانکی می‌خواهد و جزو گزینه‌های بدون کارت نیست؛ اگر کارت نداری از Selfhost.dev یا Natbox.io بالا استفاده کن.**
+**توجه: Oracle برای ثبت‌نام تأیید کارت بانکی می‌خواهد و جزو گزینه‌های بدون کارت نیست؛ اگر کارت نداری از گزینه‌های بدون کارت بالا استفاده کن.**
 
 [![Deploy to Oracle Cloud](https://oci-resourcemanager-plugin.plugins.oci.oraclecloud.com/latest/deploy-to-oracle-cloud.svg)](https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=https%3A%2F%2Fgithub.com%2Fterminal-rty%2Fterminal-panel%2Farchive%2Frefs%2Fheads%2Fmain.zip)
 
@@ -102,8 +116,8 @@ Oracle Always Free فقط در home region رایگان است و ممکن اس�
 Oracle می‌تواند ماشین‌های Always Free را اگر ۷ روز بی‌کار بمانند (میانگین CPU و شبکه کمتر از ۲۰٪)
 آزاد کند و شرایط پلن رایگان ممکن است عوض شود. استک Oracle به‌صورت محلی با `terraform validate` و
 اعتبارسنجی Caddy بررسی شده، اما روی حساب واقعی Oracle اجرا نشده و صدور گواهی Let's Encrypt برای IP
-هم زنده تست نشده است. این استک هم `install.sh` را از شاخه `main` دانلود می‌کند، پس بعد از ادغام
-نصب‌کننده در `main` قابل استفاده است. محدودیت‌های کامل و راهنمای قدم‌به‌قدم فارسی در
+هم زنده تست نشده است. این استک هم `install.sh` را از شاخه `main` دانلود می‌کند که اکنون آنجا فعال است
+(ادغام PR #10). محدودیت‌های کامل و راهنمای قدم‌به‌قدم فارسی در
 [راهنمای میزبانی فارسی](docs/CLOUD-HOSTING.fa.md) و [سازگاری میزبانی](docs/HOSTING.md) آمده است.
 
 ## ویژگی‌ها
@@ -150,11 +164,11 @@ cd panel && npm test
 
 - [نصب](docs/INSTALLATION.md) · [داکر](docs/DOCKER.md) · [CI](docs/CI.md) · [تنظیمات](docs/CONFIGURATION.md) · [عیب‌یابی](docs/TROUBLESHOOTING.md)
 - [بکاپ](docs/BACKUP.md) · [بازگردانی](docs/RESTORE.md) · [بازیابی](docs/RECOVERY.md) · [ارتقا](docs/UPGRADE.md) · [برگشت](docs/ROLLBACK.md)
-- [میزبانی](docs/HOSTING.md) · [میزبانی ابری (فارسی)](docs/CLOUD-HOSTING.fa.md) · [نسخه‌ها](docs/VERSIONING.md) · [ماتریس پذیرش](docs/ACCEPTANCE-MATRIX.md) · [جزئیات پنل](panel/README.md)
+- [میزبانی](docs/HOSTING.md) · [میزبانی ابری (فارسی)](docs/CLOUD-HOSTING.fa.md) · [پرامپت بازطراحی رابط و رفع باگ](docs/UI-REDESIGN-PROMPT.md) · [نسخه‌ها](docs/VERSIONING.md) · [ماتریس پذیرش](docs/ACCEPTANCE-MATRIX.md) · [جزئیات پنل](panel/README.md)
 
 ## نسخه و نصب
 
-نسخه TERMINAL Panel برابر `0.1.0` است (`VERSION` و `panel/package.json`). Free VPS Hunter در ریشه پروژه محصول جداست و نسخه مستقل `1.4.0` دارد. برای VPS از دستور `install.sh` بالا استفاده کن؛ روش‌های محلی Node/Docker، استک Oracle Cloud، مسیر ابری یک‌کلیکی Railway، Selfhost.dev و تست‌های بدون کارت Natbox.io/Weeny Cloud جایگزین‌های آن هستند.
+نسخه TERMINAL Panel برابر `0.1.0` است (`VERSION` و `panel/package.json`). Free VPS Hunter در ریشه پروژه محصول جداست و نسخه مستقل `1.4.0` دارد. برای VPS از دستور `install.sh` بالا استفاده کن؛ روش‌های محلی Node/Docker، استک Oracle Cloud، مسیر ابری یک‌کلیکی Railway، Selfhost.dev و گزینه‌های بدون کارت Natbox.io، Weeny Cloud، KmerHosting، Vertex Nodes، MS HOST، Solare و CreateOS جایگزین‌های آن هستند.
 
 ## محدودیت‌ها
 
@@ -165,7 +179,7 @@ cd panel && npm test
 - ساخت ایمیج و اجرای داکر در GitHub Actions CI و یک دیپلوی Railway تأیید شده‌اند؛ Docker روی سیستم
   محلی محیط توسعه نصب نیست.
 - Render و Lucity و Fly.io فقط مستند شده‌اند و روی سرویس واقعی تست نشده‌اند.
-- Selfhost.dev، Natbox.io و Weeny Cloud فقط از روی مستندات و قوانین رسمی بررسی شده‌اند؛ هیچ حساب یا دیپلوی زنده‌ای برای آن‌ها ساخته نشد. استقرار تک‌کانتینری Selfhost.dev دیسک دائمی `/data` ندارد و با ساخت دوباره/دیپلوی مجدد داده پاک می‌شود.
+- همه گزینه‌های بدون کارت (Selfhost.dev، Natbox.io، Weeny Cloud، KmerHosting، Vertex Nodes، MS HOST، Solare و CreateOS) فقط از روی مستندات و قوانین رسمی بررسی شده‌اند؛ هیچ حساب، پرداخت یا دیپلوی زنده‌ای برای آن‌ها ساخته نشد و هیچ‌کدام با این پنل زنده تأیید نشده‌اند. استقرار تک‌کانتینری Selfhost.dev دیسک دائمی `/data` ندارد و با ساخت دوباره/دیپلوی مجدد داده پاک می‌شود؛ KmerHosting رایگان پورت TCP خام اضافه ندارد و مسیر فقط‌داشبورد آن تأیید نشده؛ Vertex Nodes پیش‌فرض فقط IPv6 است مگر با BOLT پول IPv4 بخری؛ موجودبودن ولوم/پورت خام در پلن رایگان MS HOST و مشخصات/ماندگاری/انقضا/پورت‌های Solare و CreateOS در مستندات عمومی تأیید نشده است.
 - بازگردانی بکاپ از داخل وب انجام نمی‌شود؛ اسکریپت `panel/scripts/restore.mjs` با پنل متوقف‌شده استفاده می‌شود.
 
 ## مجوز
