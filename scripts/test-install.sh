@@ -47,7 +47,10 @@ bash -n "$INSTALLER"
 bash "$INSTALLER" --help >"$WORK/help.txt"
 grep -q -- '--public-host' "$WORK/help.txt" || fail "help is missing --public-host"
 grep -q -- '--mode' "$WORK/help.txt" || fail "help is missing --mode"
+grep -q -- '--setup-mode' "$WORK/help.txt" || fail "help is missing --setup-mode"
 expect_fail --mode bogus
+expect_fail --setup-mode bogus
+expect_fail --setup-mode
 expect_fail --panel-port 80
 expect_fail --panel-port 10085
 expect_fail --xray-port 10085
@@ -71,6 +74,7 @@ run_install() {
 check_install_root() {
   local test_root="$1" out="$2" err="$3"
   local host="$4" panel_port="$5" xray_port="$6" public_xray_port="$7"
+  local expected_setup_mode="${8:-token}"
   local env_file="$test_root/etc/terminal-panel/terminal-panel.env"
   local unit_file="$test_root/etc/systemd/system/terminal-panel.service"
   local app_dir="$test_root/opt/terminal-panel/app"
@@ -88,7 +92,7 @@ check_install_root() {
   grep -q "^User=terminal-panel\$" "$unit_file" || fail "unit lacks service user"
   grep -q "^ReadWritePaths=$data_dir\$" "$unit_file" || fail "unit lacks ReadWritePaths"
   grep -qx 'NODE_ENV=production' "$env_file" || fail "NODE_ENV missing"
-  grep -qx 'TERMINAL_SETUP_MODE=token' "$env_file" || fail "setup mode is not token"
+  grep -qx "TERMINAL_SETUP_MODE=$expected_setup_mode" "$env_file" || fail "setup mode is not $expected_setup_mode"
   grep -qx 'TERMINAL_LOCAL_XRAY=1' "$env_file" || fail "local Xray is not enabled"
   grep -qx 'TERMINAL_LOCAL_XRAY_AUTO=1' "$env_file" || fail "local Xray auto is not enabled"
   grep -qx "TERMINAL_LOCAL_XRAY_PORT=$xray_port" "$env_file" || fail "Xray port missing"
@@ -114,6 +118,20 @@ grep -q 'TERMINAL Panel installed successfully (mode: systemd)' "$WORK/install1.
 grep -q 'WARNING: The panel URL is served over HTTP' "$WORK/install1.err" \
   || fail "HTTP warning missing"
 pass "systemd-mode files, permissions, unit, key and summary"
+
+echo "== open setup mode test-root install =="
+ROOT_OPEN="$WORK/root-open"
+run_install "$ROOT_OPEN" "$WORK/open.out" "$WORK/open.err" \
+  --source-dir "$ROOT" --public-host 203.0.113.13 --setup-mode open
+check_install_root "$ROOT_OPEN" "$WORK/open.out" "$WORK/open.err" 203.0.113.13 4100 24443 24443 open
+grep -q 'First-run owner setup (open mode):' "$WORK/open.out" \
+  || fail "open-mode summary missing"
+grep -q 'Open setup mode lets the first visitor claim the panel' "$WORK/open.err" \
+  || fail "open-mode warning missing"
+if grep -q 'First-run setup code' "$WORK/open.out"; then
+  fail "open-mode summary should not mention a setup code"
+fi
+pass "open setup mode env, summary and warning"
 
 ENV1="$ROOT1/etc/terminal-panel/terminal-panel.env"
 cp -- "$ENV1" "$WORK/env.first"
@@ -175,8 +193,44 @@ grep -q 'First-run setup code:' "$WORK/app.log" || fail "app did not print the o
 kill -TERM "$APP_PID"
 wait "$APP_PID"
 APP_PID=""
-FAKE_DOCKER_PID="$WORK/fake-docker.pid"
 pass "installed app serves login/setup status and stops cleanly"
+
+echo "== installed app open-mode setup status =="
+ENV_OPEN="$ROOT_OPEN/etc/terminal-panel/terminal-panel.env"
+(
+  set -a
+  # shellcheck disable=SC1090
+  . "$ENV_OPEN"
+  set +a
+  export PORT="$APP_PORT" TERMINAL_HOST=127.0.0.1
+  export TERMINAL_LOCAL_XRAY=0 TERMINAL_LOCAL_XRAY_AUTO=0
+  unset TERMINAL_PUBLIC_URL TERMINAL_LOCAL_PUBLIC_HOST TERMINAL_LOCAL_PUBLIC_PORT
+  exec "$TEST_NODE_BIN" "$ROOT_OPEN/opt/terminal-panel/app/panel/server.js"
+) >"$WORK/app-open.log" 2>&1 &
+APP_PID=$!
+healthy=0
+for _ in {1..40}; do
+  code="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$APP_PORT/login.html" 2>/dev/null || true)"
+  if [ "$code" = "200" ]; then healthy=1; break; fi
+  sleep 0.25
+done
+[ "$healthy" = 1 ] || fail "open-mode installed app did not become healthy"
+curl -fsS "http://127.0.0.1:$APP_PORT/api/setup/status" >"$WORK/setup-status-open.json" \
+  || fail "open-mode setup status request failed"
+"$TEST_NODE_BIN" -e '
+  const fs = require("node:fs");
+  const s = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+  if (s.needsSetup !== true || s.setupMode !== "open" || s.setupRequiresCode !== false) process.exit(1);
+' "$WORK/setup-status-open.json" || fail "unexpected open-mode setup status"
+if grep -q 'First-run setup code:' "$WORK/app-open.log"; then
+  fail "open-mode app printed a setup code"
+fi
+grep -q 'Open http://127.0.0.1:' "$WORK/app-open.log" || fail "open-mode app did not print open login hint"
+kill -TERM "$APP_PID"
+wait "$APP_PID"
+APP_PID=""
+FAKE_DOCKER_PID="$WORK/fake-docker.pid"
+pass "installed app starts in open setup mode without printing a setup code"
 
 echo "== Docker-mode flow with a fake Docker CLI (no real container) =="
 mkdir -p "$WORK/bin"

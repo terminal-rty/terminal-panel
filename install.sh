@@ -26,6 +26,7 @@ DOCKER_IMAGE="terminal-panel:local"
 DOCKER_VOLUME="terminal-panel-data"
 
 MODE="auto"
+SETUP_MODE="token"
 PUBLIC_HOST=""
 PANEL_PORT="4100"
 BIND_ADDRESS="0.0.0.0"
@@ -84,6 +85,7 @@ Options:
   --xray-public-port P   Public port if different from --xray-port (default: same)
   --bind ADDRESS         Panel bind address (default: 0.0.0.0; use 127.0.0.1 behind HTTPS proxy)
   --public-url URL       Public HTTPS base URL for links, e.g. https://panel.example.com
+  --setup-mode MODE      First-run setup: token or open (default: token)
   --mode MODE            auto, systemd, or docker (default: auto; prefers systemd on a VPS)
   --source-dir DIR       Install from a local repository checkout instead of GitHub
   --source-url URL       Override the source archive URL (advanced/mirror use)
@@ -107,6 +109,7 @@ while [ "$#" -gt 0 ]; do
     --xray-public-port) [ "$#" -ge 2 ] || fail "--xray-public-port needs a value"; XRAY_PUBLIC_PORT="$2"; CONFIG_OPTION_SET=1; shift 2 ;;
     --bind) [ "$#" -ge 2 ] || fail "--bind needs a value"; BIND_ADDRESS="$2"; CONFIG_OPTION_SET=1; shift 2 ;;
     --public-url) [ "$#" -ge 2 ] || fail "--public-url needs a value"; PUBLIC_URL="$2"; CONFIG_OPTION_SET=1; shift 2 ;;
+    --setup-mode) [ "$#" -ge 2 ] || fail "--setup-mode needs a value"; SETUP_MODE="$2"; CONFIG_OPTION_SET=1; shift 2 ;;
     --source-dir) [ "$#" -ge 2 ] || fail "--source-dir needs a value"; SOURCE_DIR="$2"; shift 2 ;;
     --source-url) [ "$#" -ge 2 ] || fail "--source-url needs a value"; SOURCE_URL="$2"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
@@ -160,6 +163,10 @@ valid_public_url() {
 case "$MODE" in
   auto|systemd|docker) ;;
   *) fail "--mode must be auto, systemd, or docker" ;;
+esac
+case "$SETUP_MODE" in
+  token|open) ;;
+  *) fail "--setup-mode must be token or open" ;;
 esac
 valid_port "$PANEL_PORT" || fail "--panel-port must be between 1024 and 65535"
 valid_port "$XRAY_PORT" || fail "--xray-port must be between 1024 and 65535"
@@ -471,7 +478,7 @@ write_env_file() {
         printf 'TERMINAL_DATA_DIR=%s\n' "$DATA_DIR"
       fi
       printf 'TERMINAL_MASTER_KEY=%s\n' "$key"
-      printf 'TERMINAL_SETUP_MODE=token\n'
+      printf 'TERMINAL_SETUP_MODE=%s\n' "$SETUP_MODE"
       printf 'TERMINAL_LOCAL_XRAY=1\n'
       printf 'TERMINAL_LOCAL_XRAY_PORT=%s\n' "$XRAY_PORT"
       printf 'TERMINAL_LOCAL_XRAY_AUTO=1\n'
@@ -512,6 +519,8 @@ load_existing_config() {
   [ -n "$v" ] && PUBLIC_HOST="$v"
   v="$(env_get TERMINAL_PUBLIC_URL || true)"
   PUBLIC_URL="$v"
+  v="$(env_get TERMINAL_SETUP_MODE || true)"
+  [ -n "$v" ] && SETUP_MODE="$v"
   valid_port "$PANEL_PORT" || fail "Existing configuration has an invalid panel port"
   valid_port "$XRAY_PORT" || fail "Existing configuration has an invalid Xray port"
   valid_port "$XRAY_PUBLIC_PORT" || fail "Existing configuration has an invalid public Xray port"
@@ -521,6 +530,10 @@ load_existing_config() {
     PUBLIC_URL="${PUBLIC_URL%/}"
     valid_public_url "$PUBLIC_URL" || fail "Existing configuration has an invalid TERMINAL_PUBLIC_URL"
   fi
+  case "$SETUP_MODE" in
+    token|open) ;;
+    *) fail "Existing configuration has an invalid TERMINAL_SETUP_MODE" ;;
+  esac
   [ "$PANEL_PORT" != "$XRAY_PORT" ] || fail "Existing configuration uses the same panel and Xray port"
   [ "$PANEL_PORT" != "$XRAY_PUBLIC_PORT" ] || fail "Existing configuration uses the same panel and public Xray port"
   chown root:root "$ENV_FILE"
@@ -614,7 +627,7 @@ wait_for_health() {
 }
 
 print_summary() {
-  local panel_url log_cmd data_desc firewall_note
+  local panel_url log_cmd data_desc firewall_note setup_help
   if [ -n "$PUBLIC_URL" ]; then
     panel_url="${PUBLIC_URL}/login.html"
   elif [ "$BIND_ADDRESS" = "127.0.0.1" ]; then
@@ -637,6 +650,25 @@ print_summary() {
   if [ -z "$PUBLIC_URL" ] || [[ "$PUBLIC_URL" != https://* ]]; then
     warn "The panel URL is served over HTTP. For internet use, put it behind HTTPS (Caddy/Nginx) and set TERMINAL_PUBLIC_URL or --public-url."
   fi
+  if [ "$SETUP_MODE" = "open" ]; then
+    setup_help="First-run owner setup (open mode):
+  1. Open the panel URL above immediately, before anyone else does.
+  2. Choose your own admin username and a strong password; no setup code is required while no owner exists.
+  3. Open setup closes permanently once the first owner is created.
+  4. After login, wait for the Local Node and Xray inbound to finish; then open Users and copy
+     the default VLESS link or QR code.
+  5. If open setup is already closed, an owner exists; sign in with that account."
+    warn "Open setup mode lets the first visitor claim the panel. Only use it on a fresh deployment and create the owner immediately."
+  else
+    setup_help="First-run owner setup:
+  1. Open the panel URL above.
+  2. Read the one-time setup code from the logs:
+       ${log_cmd}
+  3. Choose your own admin username and a strong password. No default admin account exists.
+  4. After login, wait for the Local Node and Xray inbound to finish; then open Users and copy
+     the default VLESS link or QR code.
+  5. If the setup code is not shown, an owner already exists; sign in with your account."
+  fi
   cat <<EOF
 
 TERMINAL Panel installed successfully (mode: ${MODE}).
@@ -646,14 +678,7 @@ Xray TCP port:      ${XRAY_PUBLIC_PORT} (VLESS + REALITY; Local Node and AUTO se
 Configuration:      ${ENV_FILE} (root-only, mode 600)
 Data:               ${data_desc}
 
-First-run owner setup:
-  1. Open the panel URL above.
-  2. Read the one-time setup code from the logs:
-       ${log_cmd}
-  3. Choose your own admin username and a strong password. No default admin account exists.
-  4. After login, wait for the Local Node and Xray inbound to finish; then open Users and copy
-     the default VLESS link or QR code.
-  5. If the setup code is not shown, an owner already exists; sign in with your account.
+${setup_help}
 
 Firewall:
   ${firewall_note}
@@ -686,7 +711,7 @@ load_existing_or_prepare_config() {
 main() {
   load_existing_or_prepare_config
   if [ "$CONFIG_EXISTS" = 1 ] && [ "$CONFIG_OPTION_SET" = 1 ]; then
-    warn "Existing configuration is kept; port/bind/public-host/public-url options were ignored. Edit $ENV_FILE to change them."
+    warn "Existing configuration is kept; port/bind/public-host/public-url/setup-mode options were ignored. Edit $ENV_FILE to change them."
   fi
   prepare_source
   if [ "$MODE" = "systemd" ]; then

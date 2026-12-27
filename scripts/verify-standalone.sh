@@ -30,6 +30,12 @@ node --check server.js
 for f in lib/*.js public/*.js scripts/*.mjs; do node --check "$f"; done
 bash -n ../install.sh
 bash ../install.sh --help | grep -q -- '--public-host'
+for f in versions.tf variables.tf network.tf compute.tf outputs.tf cloud-init.yaml; do
+  [ -f "../$f" ] || { echo "Oracle Cloud stack file missing from archive: $f" >&2; exit 1; }
+done
+sed -n '/^      #!\/usr\/bin\/env bash/,/^runcmd:/p' ../cloud-init.yaml | sed '$d' | sed 's/^      //' > "$WORK/bootstrap.sh"
+bash -n "$WORK/bootstrap.sh"
+bash ../install.sh --help | grep -q -- '--setup-mode'
 
 echo "== test suite against the isolated package =="
 npm test
