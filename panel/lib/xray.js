@@ -53,6 +53,8 @@ export const XRAY_MESSAGES = Object.freeze({
   inbound_tag_reserved: "این برچسب برای حالت AUTO رزرو شده است.",
   inbound_tag_in_use: "این برچسب برای این سرور قبلاً استفاده شده است.",
   inbound_port_in_use: "این پورت برای این سرور قبلاً استفاده شده است.",
+  inbound_port_reserved: "این پورت برای پنل HTTPS در حالت تک‌پورت رزرو شده است. پورت دیگری انتخاب کن.",
+  inbound_sni_in_use: "این دامنه SNI در حالت تک‌پورت برای یک اتصال محلی دیگر استفاده شده است. یک دامنه SNI دیگر انتخاب کن.",
   inbound_limit: "حداکثر ۲۰ اتصال برای هر سرور مجاز است.",
   inbound_auto_locked: "اتصال ساخته‌شده با AUTO را نمی‌توان در حالت PRO ویرایش یا حذف کرد.",
   inbound_config_invalid: "پیکربندی ذخیره‌شده اتصال معتبر نیست.",
@@ -206,6 +208,7 @@ export function buildVlessRealityInbound({
   shortId,
   sni = XRAY_SNI,
   flow = "xtls-rprx-vision",
+  listen = "0.0.0.0",
 }) {
   const tagValue = String(tag ?? "");
   if (!INBOUND_TAG_RE.test(tagValue)) throw new XrayError("inbound_invalid_tag", null, { status: 400 });
@@ -217,7 +220,7 @@ export function buildVlessRealityInbound({
   if (!INBOUND_SNI_RE.test(sniValue)) throw new XrayError("inbound_invalid_sni", null, { status: 400 });
   return {
     tag: tagValue,
-    listen: "0.0.0.0",
+    listen: String(listen || "0.0.0.0"),
     port: portNumber,
     protocol: "vless",
     settings: {
@@ -249,10 +252,13 @@ export function buildXrayConfig({
   shortId,
   sni = XRAY_SNI,
   flow = "xtls-rprx-vision",
+  listen = "0.0.0.0",
 }) {
   return {
     log: { loglevel: "warning" },
-    inbounds: [buildVlessRealityInbound({ tag, port, uuid, privateKey, shortId, sni, flow })],
+    inbounds: [
+      buildVlessRealityInbound({ tag, port, uuid, privateKey, shortId, sni, flow, listen }),
+    ],
     outbounds: [
       { tag: "direct", protocol: "freedom" },
       { tag: "block", protocol: "blackhole" },
@@ -273,6 +279,7 @@ export function buildMergedXrayConfig(inbounds, options = {}) {
   const tags = new Set();
   const ports = new Set();
   const list = [];
+  const listenHost = options.listenHost ? String(options.listenHost).trim() : "";
   for (const item of inbounds) {
     if (!item || typeof item !== "object" || Array.isArray(item)) {
       throw new XrayError("inbound_config_invalid", null, { status: 409 });
@@ -288,7 +295,9 @@ export function buildMergedXrayConfig(inbounds, options = {}) {
     if (ports.has(port)) throw new XrayError("inbound_port_in_use", null, { status: 409 });
     tags.add(item.tag);
     ports.add(port);
-    list.push(item);
+    // In single-port mode local Xray inbounds bind loopback only; the public
+    // port is owned by the SNI front that forwards REALITY traffic to it.
+    list.push(listenHost ? { ...item, listen: listenHost } : item);
   }
   const config = {
     log: { loglevel: "warning" },
@@ -459,14 +468,30 @@ export class XrayService {
     if (!Number.isInteger(port) || port < 1 || port > 65535) {
       throw new XrayError("xray_invalid_port", null, { status: 400 });
     }
+    if (local && this.config.singlePort && port === Number(this.config.port)) {
+      throw new XrayError("inbound_port_reserved", null, { status: 409 });
+    }
 
     // Build the AUTO inbound and merge it with enabled PRO inbounds before connecting.
     const inboundId = crypto.randomUUID();
     const uuid = crypto.randomUUID();
     const keys = generateRealityKeys();
     const shortId = crypto.randomBytes(8).toString("hex");
-    const autoConfig = buildXrayConfig({ port, uuid, privateKey: keys.privateKey, shortId });
-    const merged = buildMergedXrayConfig([...this.enabledInboundInputs(serverId), autoConfig.inbounds[0]]);
+    const singlePortLocal = Boolean(local && this.config.singlePort);
+    const autoConfig = buildXrayConfig({
+      port,
+      uuid,
+      privateKey: keys.privateKey,
+      shortId,
+      listen: singlePortLocal ? "127.0.0.1" : "0.0.0.0",
+    });
+    if (singlePortLocal) {
+      const autoSni = autoConfig.inbounds[0].streamSettings.realitySettings.serverNames[0];
+      this.core.assertUniqueSinglePortSni(server.transport, autoSni, true, null);
+    }
+    const merged = buildMergedXrayConfig([...this.enabledInboundInputs(serverId), autoConfig.inbounds[0]], {
+      listenHost: singlePortLocal ? "127.0.0.1" : null,
+    });
 
     let session;
     try {
@@ -592,7 +617,10 @@ export class XrayService {
     const server = this.servers.get(serverId);
     const local = this.isLocal(server);
     const stats = this.core.serverNeedsStats(serverId);
-    const merged = buildMergedXrayConfig(this.enabledInboundInputs(serverId), { stats });
+    const merged = buildMergedXrayConfig(this.enabledInboundInputs(serverId), {
+      stats,
+      listenHost: local && this.config.singlePort ? "127.0.0.1" : null,
+    });
 
     let session;
     try {

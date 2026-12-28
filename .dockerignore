@@ -7,6 +7,7 @@ project.zip
 *.zip
 node_modules
 panel/node_modules
+data
 panel/data
 panel/.env
 panel/.env.*

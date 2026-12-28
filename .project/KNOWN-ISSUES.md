@@ -42,6 +42,14 @@
    deleted by owner request; do not restore or claim those providers are supported. `install.sh
    --setup-mode open` and `scripts/test-install.sh` open-mode coverage were retained because they
    are provider-independent.
+5b. Single-port Pterodactyl/KataBump mode (T-046): local tests, HTTPS smoke and archive/standalone
+   verification pass on Node v24.24, but live KataBump/Pterodactyl Node 26 runtime, real VLESS
+   traffic on that host and GitHub Actions for the branch are unverified. The panel certificate is
+   self-signed until `TERMINAL_TLS_CERT` + `TERMINAL_TLS_KEY` are supplied. If `SERVER_IP` is missing
+   or `0.0.0.0` and no public URL/`TERMINAL_LOCAL_PUBLIC_HOST` is set, Local Node auto-provision is
+   skipped; set `TERMINAL_LOCAL_PUBLIC_HOST` or add the local server manually with public port
+   `20275`. Pterodactyl containers are usually unprivileged; the PRO form suggests a high loopback
+   port and the public port itself cannot be used as a local inbound port.
 6. Restore from a backup is not available in the web UI by design. Use `panel/scripts/restore.mjs` with
    the panel stopped. The restore/rollback flow is covered by `panel/test/persistence-upgrade.test.js`
    and the standalone verification.

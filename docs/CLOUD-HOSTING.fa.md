@@ -47,6 +47,21 @@ curl -fsSL https://raw.githubusercontent.com/terminal-rty/terminal-panel/main/in
 - ولوم `/data` را جدا نکن تا دیتابیس، کاربران، کلید اصلی و تنظیمات Xray بعد از دیپلوی مجدد از بین نروند.
 - `TERMINAL_MASTER_KEY` را که Railway می‌سازد حذف یا عوض نکن، مگر اینکه بخواهی داده‌های رمزنگاری‌شده قبلی را از دست بدهی.
 
+## اجرای تک‌پورت روی Pterodactyl / KataBump (فقط یک پورت عمومی)
+
+اگر سرور فقط یک پورت TCP دارد (مثلاً `20275`) و محیط Node.js 26 است، فایل‌های `index.js`، پوشهٔ
+`panel/` (بدون `panel/node_modules` و `panel/data`) و `terminal-logo.webp` را در `/home/container`
+آپلود کن و Startup Command را `node index.js` بگذار. پنل HTTPS و VLESS + REALITY هر دو روی همان
+پورت `20275` کار می‌کنند: اتصال‌های REALITY با SNI به Xray محلی روی `127.0.0.1:20276` می‌روند و
+بقیهٔ ترافیک HTTP/HTTPS به پنل می‌رسد. گواهی پنل self-signed است (در `data/tls/` ساخته می‌شود؛ با
+`TERMINAL_TLS_CERT` و `TERMINAL_TLS_KEY` قابل جایگزینی است). آدرس
+`https://YOUR_SERVER_IP:20275/login.html` را باز کن، هشدار گواهی را بپذیر و حساب مدیر را فوراً بساز.
+اگر `SERVER_IP` برابر `0.0.0.0` بود و Local Node خودکار ساخته نشد، `TERMINAL_LOCAL_PUBLIC_HOST` را
+با IP یا دامنهٔ عمومی سرور تنظیم کن یا سرور Local را دستی با پورت عمومی `20275` بساز. همهٔ لینک‌های
+AUTO و PRO روی `20275` هستند. راهنمای کامل: [docs/INSTALLATION.md](INSTALLATION.md) بخش Option D.
+وضعیت تأیید: تست‌های محلی و smoke مستقل HTTPS پاس شده‌اند؛ اجرای زنده روی KataBump ثبت نشده و
+محیط تست محلی Node 24.24 بود (کد Node 22.13+ از جمله 26 را می‌پذیرد).
+
 ## اول یک تفاوت مهم را بفهمیم
 
 | موضوع | چیست | آیا این سند درباره آن است؟ |

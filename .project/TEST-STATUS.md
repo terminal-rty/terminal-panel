@@ -1,4 +1,23 @@
-# TEST-STATUS (2026-12-27 Railway-only cleanup; earlier local/CI-green checkpoints below)
+# TEST-STATUS (2026-12-28 single-port Pterodactyl/KataBump; earlier checkpoints below)
+
+## 2026-12-28 — Single-port Pterodactyl/KataBump mode (T-046, local branch)
+
+Environment: Linux sandbox/Termux Node v24.24.0, panel dependencies present, no Chromium (Playwright
+reports `Unsupported platform: android`), no Node 26 runtime, no live KataBump/Pterodactyl server,
+no Docker. Commands run from `/root/projects/terminal-panel`.
+
+| Check | Result |
+| --- | --- |
+| `NODE_ENV=test node --test panel/test/single-port.test.js` (after final code/UI edits) | **PASSED**: 11 tests, 11 passed, 0 failed, 0 skipped |
+| `cd panel && NODE_ENV=test npm test` (rerun after final code/UI edits) | **PASSED with skips**: 64 tests, 62 passed, 2 skipped (`ui.test.js`, `responsive.test.js`: Chromium unavailable; Playwright reports `Unsupported platform: android`), 0 failed |
+| `node --check index.js panel/lib/*.js panel/public/panel.js panel/test/single-port.test.js` | **PASSED** |
+| `bash -n scripts/build-source-archives.sh scripts/verify-standalone.sh` | **PASSED** |
+| `git diff --check` | **PASSED** |
+| `bash scripts/build-source-archives.sh` | **PASSED**: `terminal-panel-source.zip` 120 files (728K), `vps-hunter-source.zip` 34 files (552K); manifests/integrity/secret scans clean |
+| `bash scripts/verify-standalone.sh` | **PASSED**: extracted archive, `npm ci`, panel tests 64 (62 pass, 2 Chromium skips), installer tests all groups including open setup mode, isolated startup/setup/SIGTERM exit 0, permissions, restart persistence, and single-port entrypoint HTTPS/open-setup-close/certificate-reuse smoke |
+| Live KataBump server / Node 26 runtime / real VLESS traffic | **Not run** (no Node 26 or KataBump access in sandbox) |
+| GitHub Actions CI for this branch | **Not run** (unpushed at test time; will run after push) |
+
 
 ## 2026-12-27 — Railway-only hosting cleanup (T-045)
 

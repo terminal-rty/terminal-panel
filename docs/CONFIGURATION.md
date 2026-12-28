@@ -31,14 +31,18 @@ via `--public-url`) plus a reverse proxy for HTTPS and secure cookies.
 | `TERMINAL_LOCAL_XRAY` | `0` (false) | Enable the "this host (local)" Xray node without SSH/systemd. |
 | `TERMINAL_LOCAL_XRAY_DIR` | `<dataDir>/xray` | Local Xray binary, configs, PID and log files (`/data/xray` in Docker). |
 | `TERMINAL_LOCAL_XRAY_BIN` | `<localXrayDir>/bin/xray` | Local Xray binary path. |
-| `TERMINAL_LOCAL_XRAY_PORT` | `443` | Default inbound port for local AUTO setup. |
+| `TERMINAL_LOCAL_XRAY_PORT` | `443` (single-port: public port + 1) | Default inbound port for local AUTO setup; loopback-only in single-port mode and must differ from the public port. |
 | `TERMINAL_LOCAL_XRAY_AUTO` | `0` (false) | With `TERMINAL_LOCAL_XRAY=1`, create one `Local Node` server on startup and run AUTO setup while the local node has no inbound. |
-| `TERMINAL_LOCAL_PUBLIC_HOST` | empty | Public hostname for the generated local node and links. Falls back to `RAILWAY_TCP_PROXY_DOMAIN` when set. |
-| `TERMINAL_LOCAL_PUBLIC_PORT` | empty | Public port for the generated local node and links. Falls back to `RAILWAY_TCP_PROXY_PORT` when set. |
+| `TERMINAL_LOCAL_PUBLIC_HOST` | empty | Public hostname for the generated local node and links. Falls back to `RAILWAY_TCP_PROXY_DOMAIN`, then `SERVER_IP` (when not a wildcard address), then the public URL host in single-port mode. |
+| `TERMINAL_LOCAL_PUBLIC_PORT` | empty (single-port: public port) | Public port for the generated local node and links. Falls back to `RAILWAY_TCP_PROXY_PORT`; in single-port mode all local links use the shared public port. |
 | `TERMINAL_LOCAL_XRAY_MAX_RESTARTS` | `3` | Maximum backoff restarts for a crashing local Xray process. |
 | `TERMINAL_LOCAL_XRAY_RESTART_DELAY_MS` | `1000` | Base restart delay (exponential backoff) for local Xray. |
 | `TERMINAL_LOCAL_XRAY_START_CHECK_MS` | `150` | Wait after spawn before reporting the local process as running. |
 | `TERMINAL_ENFORCE_INTERVAL_MS` | `60000` | Quota/expiry enforcement timer. `0` disables it. |
+| `TERMINAL_SINGLE_PORT` | `0` (`index.js` sets `1`) | Serve the panel over HTTPS and route REALITY SNIs to local Xray on one public port. Local Xray listens on `127.0.0.1:<public port + 1>` (`20276` for `20275`). |
+| `TERMINAL_TLS_DIR` | `<dataDir>/tls` | Folder for the self-signed panel certificate/key in single-port mode (generated once with mode 600 and reused). |
+| `TERMINAL_TLS_CERT` / `TERMINAL_TLS_KEY` | empty | Optional custom panel certificate and key files; set both together to replace the self-signed pair. |
+| `SERVER_IP` / `SERVER_PORT` | platform-provided | Pterodactyl/KataBump allocation values. In single-port mode `SERVER_PORT` is the public port fallback and a non-wildcard `SERVER_IP` is the public host fallback for local links. |
 | `RAILWAY_PUBLIC_DOMAIN` | empty | Public URL detected automatically on Railway. |
 | `RAILWAY_TCP_PROXY_DOMAIN` / `RAILWAY_TCP_PROXY_PORT` | injected by Railway | Public TCP Proxy endpoint read automatically for `TERMINAL_LOCAL_XRAY_AUTO=1`. |
 

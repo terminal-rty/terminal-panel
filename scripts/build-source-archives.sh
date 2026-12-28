@@ -103,7 +103,7 @@ make_archive() {
 LIST_PANEL="$WORK/panel.files"
 {
   git -C "$ROOT" ls-files -z -- panel | tr '\0' '\n' | grep -vE '^panel/(preview|screenshots|data|node_modules)/'
-  printf '%s\n' Dockerfile docker-entrypoint.sh compose.yaml .dockerignore .gitignore VERSION install.sh \
+  printf '%s\n' index.js Dockerfile docker-entrypoint.sh compose.yaml .dockerignore .gitignore VERSION install.sh \
     scripts/test-install.sh \
     README.md README.fa.md CHANGELOG.md CONTRIBUTING.md CODE_OF_CONDUCT.md SECURITY.md \
     SUPPORT.md KNOWN-ISSUES.md RELEASE-CHECKLIST.md LICENSE terminal-logo.webp
@@ -121,7 +121,7 @@ LIST_VPS="$WORK/vps.files"
 } | LC_ALL=C sort -u > "$LIST_VPS"
 
 make_archive "terminal-panel-source.zip" "TERMINAL Panel" "0.1.0" "$LIST_PANEL" \
-  "LICENSE panel/server.js panel/package.json panel/package-lock.json panel/.env.example panel/lib/app.js panel/lib/config.js panel/public/index.html panel/public/panel.js panel/public/panel.css panel/public/fonts.css panel/public/fonts/vazirmatn-400-arabic.woff2 panel/public/fonts/space-grotesk-600-latin.woff2 panel/test/ui.test.js Dockerfile docker-entrypoint.sh compose.yaml VERSION install.sh scripts/test-install.sh terminal-logo.webp README.md CHANGELOG.md docs/INSTALLATION.md"
+  "index.js LICENSE panel/server.js panel/package.json panel/package-lock.json panel/.env.example panel/lib/app.js panel/lib/config.js panel/lib/start.js panel/lib/single-port.js panel/lib/tls-cert.js panel/test/single-port.test.js panel/public/index.html panel/public/panel.js panel/public/panel.css panel/public/fonts.css panel/public/fonts/vazirmatn-400-arabic.woff2 panel/public/fonts/space-grotesk-600-latin.woff2 panel/test/ui.test.js Dockerfile docker-entrypoint.sh compose.yaml VERSION install.sh scripts/test-install.sh terminal-logo.webp README.md CHANGELOG.md docs/INSTALLATION.md"
 
 make_archive "vps-hunter-source.zip" "Free VPS Hunter" "1.4.0" "$LIST_VPS" \
   "LICENSE index.html styles.css app.js starters.js server.js package.json package-lock.json .env.example netlify.toml _redirects terminal-logo.webp api/search.js lib/search-service.js sites/worker.js scripts/build-sites.js scripts/test-sites-worker.mjs docs/VPS-HUNTER.md CHANGELOG.md"

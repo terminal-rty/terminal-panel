@@ -1,4 +1,28 @@
-# PROJECT-STATE — verified checkpoint (2026-12-27 local Railway-only cleanup; pushed/CI-green checkpoint 2026-12-25)
+# PROJECT-STATE — verified checkpoint (2026-12-28 single-port Pterodactyl/KataBump local implementation; previous pushed/CI-green checkpoint 2026-12-27 `main` `dac7d5c`)
+
+## Single-port Pterodactyl/KataBump mode (T-046, 2026-12-28, branch `feature/single-port-pterodactyl`)
+
+- Owner request: ready TERMINAL panel for Katabump with one public port `20275` and Node.js 26; panel
+  and all AUTO/PRO configs must work on that port; push code to `terminal-rty/terminal-panel`.
+- Added root `index.js` (`node index.js`), `panel/lib/single-port.js`, `panel/lib/start.js`,
+  `panel/lib/tls-cert.js`, `panel/test/single-port.test.js`, plus single-port changes in
+  `panel/lib/config.js`, `app.js`, `core.js`, `servers.js`, `users.js`, `xray.js`, `panel/server.js`,
+  `panel/public/panel.js`, CI workflow, archive/standalone scripts, `.env.example`, READMEs and docs.
+- Behavior: one TCP port (default `20275`) runs the SNI front; matching local REALITY SNIs forward
+  raw to loopback Xray `127.0.0.1:<port+1>` (`20276`), other TLS goes to panel HTTPS (self-signed
+  P-256 cert in `data/tls/`, reusable, optional custom cert/key). All local AUTO/PRO links use the
+  shared public port; duplicate SNI/public-port collision rejected with 409; startup migrates old
+  local configs to loopback; PRO form suggests free high loopback port. `index.js` defaults:
+  `TERMINAL_SINGLE_PORT=1`, `TERMINAL_HOST=0.0.0.0`, `TERMINAL_SETUP_MODE=open`,
+  `TERMINAL_LOCAL_XRAY=1`, `TERMINAL_LOCAL_XRAY_AUTO=1`; installs missing panel deps.
+- Verification (local Node v24.24.0; Node 26 unavailable in sandbox): full `cd panel && npm test`
+  64 tests -> 62 passed, 2 skipped (Chromium unavailable), 0 failed; targeted `single-port.test.js`
+  11/11; `node --check`; `bash -n`; `git diff --check`; source archive build and standalone verify
+  (see `.project/TEST-STATUS.md`). Live KataBump/Node 26 run and GitHub Actions for this branch are
+  unverified/not run.
+- Upload set for `/home/container`: `index.js`, `panel/` (without `panel/node_modules`/`panel/data`)
+  and `terminal-logo.webp`; startup command `node index.js`. Set `TERMINAL_LOCAL_PUBLIC_HOST` if
+  `SERVER_IP` is missing/`0.0.0.0` or create the local server manually with public port `20275`.
 
 ## Railway-only hosting cleanup (T-045, 2026-12-27, branch `docs/railway-only-hosting`)
 

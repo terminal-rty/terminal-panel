@@ -67,7 +67,8 @@ export class UserService {
   _rowsSql() {
     return `SELECT u.*, i.server_id, i.tag AS inbound_tag, i.protocol, i.listen_port,
                    i.enabled AS inbound_enabled, i.mode_origin,
-                   s.name AS server_name, s.host AS server_host, s.public_port AS server_public_port
+                   s.name AS server_name, s.host AS server_host, s.public_port AS server_public_port,
+                   s.transport AS server_transport
             FROM vpn_users u
             JOIN inbounds i ON i.id = u.inbound_id
             JOIN servers s ON s.id = i.server_id`;
@@ -98,9 +99,13 @@ export class UserService {
       const sni = Array.isArray(reality.serverNames) && reality.serverNames[0] ? reality.serverNames[0] : "";
       const shortId = Array.isArray(reality.shortIds) && reality.shortIds[0] ? reality.shortIds[0] : "";
       if (!sni || !shortId || !inboundRow.server_host) return null;
+      const localSinglePort =
+        inboundRow.server_transport === "local" && this.config.singlePort
+          ? this.config.localXrayPublicPort
+          : null;
       return buildVlessLink({
         host: inboundRow.server_host,
-        port: inboundRow.server_public_port || inbound.port || inboundRow.listen_port,
+        port: localSinglePort || inboundRow.server_public_port || inbound.port || inboundRow.listen_port,
         uuid: row.uuid,
         publicKey,
         shortId,

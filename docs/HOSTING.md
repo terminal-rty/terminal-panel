@@ -31,6 +31,7 @@ Web dashboards are hosted here. Panel SSH/Xray features target your own VPS, not
 | --- | --- | --- | --- | --- |
 | Docker on your own Linux VPS (`install.sh`) | Yes, systemd + pinned Node or Docker | Host data dir `/var/lib/terminal-panel` or Docker volume `terminal-panel-data` at `/data` | IMPLEMENTED_UNVERIFIED (local test-root checks pass; live VPS/Docker-installer run not recorded) | `curl -fsSL .../main/install.sh \| sudo bash -s -- --public-host YOUR_SERVER_IP`; writes a root-only env file + generated master key, enables Local Node/AUTO, default `--setup-mode token`, does not change firewall rules. See `docs/INSTALLATION.md`. |
 | Docker on your own host | Yes | Named volume `/data` | VERIFIED by CI (build/compose); manual and `install.sh` Docker paths documented | `docker compose up -d --build`; the `install.sh --mode docker` path is covered by local script tests and a CI step. |
+| Pterodactyl / KataBump Node.js egg (single port) | Yes, root `index.js` (`node index.js`) | Server files folder `data/` (`/home/container/data`) | Implemented and verified locally (tests + standalone HTTPS smoke); live KataBump run not recorded | One public port (e.g. `20275`) serves panel HTTPS and VLESS + REALITY through the SNI front; local Xray listens on loopback `20276`. Upload `index.js`, `panel/` (without `node_modules`/`data`) and `terminal-logo.webp`. Set `TERMINAL_LOCAL_PUBLIC_HOST` if `SERVER_IP` is `0.0.0.0`. Node 22.13+ incl. Node 26; local tests ran on Node 24.24. See `docs/INSTALLATION.md` Option D. |
 | Railway | Yes, root `Dockerfile` | Volume at `/data` | VERIFIED (2026-12-25, panel + local Xray node + one-click template) | `RAILWAY_PUBLIC_DOMAIN` is detected. Live test covered Docker deploy, `/data` volume, HTTPS panel domain, TCP Proxy, VLESS + REALITY traffic and quota stats. The published template `terminal-panel` provisions the volume, domain, TCP Proxy, environment and generated master key automatically. Official docs (2026-12-24): Free plan has $5 monthly usage credit, services sleep when idle, and 1 volume of 0.5 GB; Hobby/Pro are paid (5 GB / 50 GB volumes). Volumes mount at runtime, not build time. See https://docs.railway.com/volumes and https://docs.railway.com/pricing/free-plan. |
 | Heroku-style ephemeral hosts | Yes | None | UNSUPPORTED | SQLite and the master key are lost on restart. |
 | Free static-only hosts (Vercel/Netlify/Pages) | No | No | UNSUPPORTED | They do not run a long-lived Node server with a writable disk. |
@@ -55,6 +56,16 @@ preserving the env file and data. Full commands, options and security notes are 
 `docs/INSTALLATION.md`; Persian summary is in `README.fa.md` and
 `docs/CLOUD-HOSTING.fa.md`. Real VPS execution is not yet recorded in this repository's
 verification status (local test-root checks only).
+
+### Pterodactyl / KataBump single-port mode
+
+For a Node.js egg with one allocated TCP port (for example `20275`), run `node index.js` from the
+uploaded root. The panel terminates HTTPS on that port and forwards TLS ClientHello connections
+whose SNI matches an enabled local REALITY inbound raw to Xray on `127.0.0.1:<port + 1>`. All AUTO
+and PRO links use the public port `20275`; PRO inbounds need unique SNIs and unique internal
+loopback ports. The self-signed panel certificate is generated in `data/tls/` (or provide
+`TERMINAL_TLS_CERT` and `TERMINAL_TLS_KEY`). Full upload list and steps: `docs/INSTALLATION.md`
+Option D.
 
 ### One-click Railway template
 
