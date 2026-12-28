@@ -1,5 +1,12 @@
 # HANDOFF — پروژه TERMINAL + Free VPS Hunter
 
+## به‌روزرسانی ۲۰۲۶-۱۲-۲۸ — حالت تک‌پورت Pterodactyl/KataBump (Node.js 26، فقط پورت ۲۰۲۷۵)
+
+- برای سرور Katabump با فقط یک پورت عمومی `20275` و Node.js 26، ورودی ریشه `index.js` اضافه شد. آپلود در `/home/container`: `index.js`، پوشهٔ `panel/` (بدون `panel/node_modules` و `panel/data`) و `terminal-logo.webp`؛ دستور اجرا: `node index.js`. اولین اجرا وابستگی‌های production را با `npm ci --omit=dev --ignore-scripts` نصب می‌کند و پیش‌فرض‌ها (`TERMINAL_SINGLE_PORT=1`، `TERMINAL_HOST=0.0.0.0`، `TERMINAL_SETUP_MODE=open`، `TERMINAL_LOCAL_XRAY=1`، `TERMINAL_LOCAL_XRAY_AUTO=1`) را اعمال می‌کند؛ پورت از `PORT`/`TERMINAL_PORT`/`SERVER_PORT` و در نهایت `20275` خوانده می‌شود.
+- فرانت `panel/lib/single-port.js` روی همان پورت `20275` با TLS ClientHello SNI کار می‌کند: اتصال‌های REALITY خام به Xray محلی روی `127.0.0.1:20276` (پورت عمومی + 1) و بقیه به پنل HTTPS می‌رسند. پنل گواهی self-signed داخلی (بدون openssl) در `data/tls/` با مجوز `0600` و SAN برای localhost و هاست/IP عمومی می‌سازد و دوباره استفاده می‌کند (یا `TERMINAL_TLS_CERT`/`TERMINAL_TLS_KEY`). همهٔ لینک‌های AUTO و PRO روی پورت عمومی `20275` هستند؛ SNI تکراری و پورت عمومی به‌عنوان پورت loopback با 409 رد می‌شوند و فرم PRO یک پورت بالا و آزاد پیشنهاد می‌دهد (کانتینر Pterodactyl معمولاً non-root است و 443 را نمی‌تواند bind کند).
+- اگر هاست عمومی خودکار تشخیص داده نشد (مثلاً `SERVER_IP=0.0.0.0`) متغیر `TERMINAL_LOCAL_PUBLIC_HOST` را تنظیم کن یا سرور Local را دستی با پورت عمومی `20275` بساز. داده‌ها در `/home/container/data` می‌مانند تا وقتی سرور بازسازی/نصب مجدد نشود. حالت‌های VPS/Docker/Railway و سرورهای SSH از قبل تغییری نکرده‌اند.
+- مستندات: READMEها، `docs/INSTALLATION.md` (Option D)، `docs/HOSTING.md`، `docs/CLOUD-HOSTING.fa.md`، `docs/CONFIGURATION.md`، `docs/TROUBLESHOOTING.md`، `docs/ACCEPTANCE-MATRIX.md`، `panel/README.md` و `.project/*`. تست `panel/test/single-port.test.js` (۱۱ تست) اضافه شد. اعتبارسنجی محلی با Node v24.24.0 انجام شد؛ Node 26 و سرور زندهٔ KataBump در این محیط نبودند و تأییدنشده‌اند.
+
 ## به‌روزرسانی ۲۰۲۶-۱۲-۲۷ — حذف همهٔ سایت‌های میزبانی اضافه‌شده به‌جز Railway
 
 - درخواست مالک: حذف همهٔ سایت‌های میزبانی که در GitHub اضافه شده بودند به‌جز Railway.

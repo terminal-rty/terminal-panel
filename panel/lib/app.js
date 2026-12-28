@@ -180,6 +180,46 @@ export function createApp(config) {
         .filter((server) => server.transport === "local")
         .map((server) => server.id);
       if (!localIds.length) return [];
+
+      // Existing local nodes created before single-port mode may still have
+      // configs bound to 0.0.0.0. Re-apply them on loopback before starting so
+      // Xray is only reachable through the public SNI front.
+      if (config.singlePort && config.localXrayEnabled) {
+        for (const serverId of localIds) {
+          const cfgPath = processManager.configPath(serverId);
+          if (!fs.existsSync(cfgPath) || !fs.existsSync(config.localXrayBin)) continue;
+          let parsed;
+          try {
+            parsed = JSON.parse(fs.readFileSync(cfgPath, "utf8"));
+          } catch {
+            continue;
+          }
+          const inbounds = Array.isArray(parsed && parsed.inbounds) ? parsed.inbounds : [];
+          const needsLoopback = inbounds.some(
+            (item) => item && String(item.listen || "") !== "127.0.0.1"
+          );
+          if (!needsLoopback) continue;
+          if (!core.listInbounds(serverId).some((item) => item.enabled)) continue;
+          try {
+            const migrated = await xray.applyServerConfig(serverId, null, "startup", {
+              internal: true,
+            });
+            if (!migrated || !migrated.ok) {
+              const code =
+                migrated && migrated.error && migrated.error.code ? migrated.error.code : "xray_error";
+              console.error(
+                `[panel] single-port loopback migration failed for ${serverId}: ${code}`
+              );
+            }
+          } catch (err) {
+            console.error(
+              `[panel] single-port loopback migration failed for ${serverId}:`,
+              err && err.message ? err.message : err
+            );
+          }
+        }
+      }
+
       const results = await processManager.reconcileOrStart(localIds);
       for (const result of results) {
         if (result && result.error) {
@@ -588,7 +628,31 @@ export function createApp(config) {
         binaryInstalled: fs.existsSync(config.localXrayBin),
         processes: localProcesses,
       };
-      return sendJson(res, 200, { version: appVersion, backup: backupSummary(), unsafeDefaultAdmin, localXray });
+      let suggestedInboundPort = null;
+      if (config.singlePort) {
+        const used = new Set([Number(config.port)]);
+        for (const item of core.listInbounds()) {
+          const usedPort = Number(item.listenPort);
+          if (Number.isInteger(usedPort)) used.add(usedPort);
+        }
+        let candidate = Math.max(1024, Number(config.localXrayPort || 20276) + 1);
+        if (candidate > 65535) candidate = 1024;
+        const start = candidate;
+        while (candidate <= 65535 && used.has(candidate)) candidate += 1;
+        if (candidate > 65535) {
+          candidate = 1024;
+          while (candidate < start && used.has(candidate)) candidate += 1;
+        }
+        if (candidate <= 65535 && !used.has(candidate)) suggestedInboundPort = candidate;
+      }
+      return sendJson(res, 200, {
+        version: appVersion,
+        backup: backupSummary(),
+        unsafeDefaultAdmin,
+        localXray,
+        singlePort: Boolean(config.singlePort),
+        suggestedInboundPort,
+      });
     }
 
     if (method === "GET" && route === "/api/audit") {

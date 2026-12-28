@@ -56,6 +56,9 @@ function validateTransport(raw) {
 
 /** Public hostname used for local-node links when the owner leaves it empty. */
 function localPublicHost(config) {
+  if (config && config.localXrayPublicHost) {
+    return String(config.localXrayPublicHost).trim().toLowerCase();
+  }
   try {
     if (config && config.publicUrl) {
       const url = new URL(config.publicUrl);
@@ -65,6 +68,21 @@ function localPublicHost(config) {
     /* fall through */
   }
   return "127.0.0.1";
+}
+
+/**
+ * Public port used for local-node links when the owner leaves it empty.
+ * Single-port deployments always expose Xray behind the panel's public port
+ * while the local process listens on a loopback-only port.
+ */
+function localPublicPort(config, raw) {
+  const parsed = validatePublicPort(raw);
+  if (config && config.singlePort) {
+    // There is one shared public port in single-port mode; ignore stale
+    // separate-port values stored on older local node rows.
+    return config.localXrayPublicPort || config.port || parsed || null;
+  }
+  return parsed;
 }
 
 /** Shared server registry. Both AUTO and PRO modes use this same service and data. */
@@ -98,7 +116,8 @@ export class ServerService {
         name: r.name,
         host: r.host,
         transport,
-        publicPort: transport === "local" ? (r.public_port || null) : null,
+        publicPort:
+          transport === "local" ? localPublicPort(this.config, r.public_port) : null,
         sshPort: transport === "local" ? null : r.ssh_port,
         sshUser: transport === "local" ? null : r.ssh_user,
         authType: transport === "local" ? null : r.auth_type,
@@ -126,7 +145,8 @@ export class ServerService {
       name: row.name,
       host: row.host,
       transport,
-      publicPort: transport === "local" ? (row.public_port || null) : null,
+      publicPort:
+        transport === "local" ? localPublicPort(this.config, row.public_port) : null,
       sshPort: transport === "local" ? null : row.ssh_port,
       sshUser: transport === "local" ? null : row.ssh_user,
       authType: transport === "local" ? null : row.auth_type,
@@ -179,7 +199,7 @@ export class ServerService {
       // the public address clients use in share links (Railway/Lucity domain or TCP proxy host).
       const hostInput = String(data.host || "").trim();
       const host = hostInput ? validateHost(hostInput) : localPublicHost(this.config);
-      const publicPort = validatePublicPort(data.publicPort);
+      const publicPort = localPublicPort(this.config, data.publicPort);
       transaction(this.db, () => {
         this.db
           .prepare(

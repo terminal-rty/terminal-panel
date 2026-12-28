@@ -46,6 +46,24 @@ are marked Secure correctly.
 Private, loopback, link-local, CGNAT and metadata addresses are blocked by design.
 Only add a trusted host to `TERMINAL_SSH_ALLOWED_HOSTS` when you really need it.
 
+## Single-port (Pterodactyl / KataBump) issues
+
+- **Browser certificate warning**: the panel HTTPS certificate is self-signed in `data/tls/`
+  until you set `TERMINAL_TLS_CERT` and `TERMINAL_TLS_KEY` together. Accept the warning once to
+  sign in.
+- **Local Node is not created automatically**: set `TERMINAL_LOCAL_PUBLIC_HOST` to the public IP or
+  domain (and keep `SERVER_PORT=20275` or set `TERMINAL_LOCAL_PUBLIC_PORT=20275`), then restart. You
+  can also add a local server manually with that host and public port `20275`.
+- **`inbound_port_reserved` when adding a PRO inbound**: do not use the public panel port `20275`
+  for a local PRO inbound; use a free internal loopback port such as `20277` (the PRO form suggests
+  one automatically in single-port mode).
+- **`inbound_sni_in_use`**: each enabled local PRO inbound in single-port mode needs a unique SNI.
+- **Dependencies missing on first start**: `index.js` runs `npm ci --omit=dev --ignore-scripts` in
+  `panel/`; allow outbound npm access or upload `panel/node_modules` built locally with
+  `cd panel && npm ci --omit=dev --ignore-scripts`.
+- **Wrong port in links**: check `SERVER_PORT` / `TERMINAL_PORT` / `PORT`; in single-port mode all
+  local links are forced to the public port and `TERMINAL_LOCAL_PUBLIC_PORT` overrides it if set.
+
 ## UI tests skip
 
 The Playwright browser is not installed. Run `cd panel && npx playwright install chromium`

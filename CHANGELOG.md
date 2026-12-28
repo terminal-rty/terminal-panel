@@ -1,3 +1,31 @@
+# 0.1.0 release candidate — single-port Pterodactyl/KataBump mode (Node.js 26, port 20275) — 2026-12-28 (local, unreleased)
+
+- Added single public-port deployment for Pterodactyl/KataBump Node.js eggs: root `index.js` sets
+  `TERMINAL_SINGLE_PORT=1`, `TERMINAL_HOST=0.0.0.0`, `TERMINAL_SETUP_MODE=open`,
+  `TERMINAL_LOCAL_XRAY=1`, `TERMINAL_LOCAL_XRAY_AUTO=1`, defaults the port to
+  `PORT`/`TERMINAL_PORT`/`SERVER_PORT`/`20275`, checks Node.js >= 22.13 (including 26), ensures a
+  writable data directory and installs missing `panel/` runtime dependencies with
+  `npm ci --omit=dev --ignore-scripts`.
+- Added `panel/lib/single-port.js` (TLS ClientHello SNI parser and front), `panel/lib/start.js`
+  (HTTPS + SNI front startup), `panel/lib/tls-cert.js` (built-in self-signed P-256 certificate with
+  SANs for localhost plus detected public host/IP, mode 600, reused across restarts) and config/UI
+  support. Matching REALITY SNIs forward raw to loopback Xray (`127.0.0.1:<public port + 1>`, default
+  `20276`); all other traffic reaches the panel over HTTPS. All local AUTO and PRO VLESS links use
+  the single public port `20275`; duplicate SNI and public-port collisions are rejected with 409.
+- Local Xray PRO inbounds bind `127.0.0.1` in single-port mode; existing local configs on `0.0.0.0`
+  are migrated on startup; `/api/meta` exposes `singlePort` and a free `suggestedInboundPort` used
+  by the PRO form. Remote SSH servers and separate-port VPS/Docker/Railway modes are unchanged.
+- Docs/tests/scripts updated: English/Persian READMEs, installation, hosting, cloud-hosting,
+  configuration, troubleshooting, acceptance matrix, `panel/README.md`, `.env.example`; new
+  `panel/test/single-port.test.js`; CI syntax/test lists; source archive list; standalone script
+  now smoke-tests the single-port HTTPS entrypoint, open setup closure and certificate reuse; project
+  records updated (T-046, D-023).
+- Verification (local, Node v24.24.0; Node 26 not available in sandbox): `cd panel && npm test` ->
+  64 tests, 62 passed, 2 skipped (Chromium unavailable), 0 failed; targeted `single-port.test.js`
+  11/11; `node --check` and `bash -n`; `git diff --check`; source archive rebuild and
+  `scripts/verify-standalone.sh` (results in `.project/TEST-STATUS.md`). Live KataBump/Node 26
+  runtime and GitHub Actions run for this branch are unverified.
+
 # 0.1.0 release candidate — Railway-only hosting cleanup — 2026-12-27 (local, unreleased)
 
 - Removed every hosting provider/docs/button added beyond Railway per owner request:

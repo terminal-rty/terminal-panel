@@ -73,9 +73,21 @@ function hostList(value) {
   return items.map((item) => String(item || "").trim()).filter(Boolean);
 }
 
+function hostFromUrl(value) {
+  try {
+    return new URL(String(value)).hostname.replace(/^\[|\]$/g, "");
+  } catch {
+    return "";
+  }
+}
+
 export function loadConfig(overrides = {}) {
   const env = { ...process.env, ...(overrides.env || {}) };
   const isProd = env.NODE_ENV === "production";
+  const singlePort =
+    overrides.singlePort !== undefined
+      ? Boolean(overrides.singlePort)
+      : boolFlag(env.TERMINAL_SINGLE_PORT, false);
 
   const dataDir = overrides.dataDir || env.TERMINAL_DATA_DIR || path.join(ROOT, "data");
   fs.mkdirSync(dataDir, { recursive: true, mode: 0o700 });
@@ -155,22 +167,64 @@ export function loadConfig(overrides = {}) {
     .trim()
     .replace(/\/+$/, "");
 
-  // Secure cookies: explicit env wins; otherwise turn on for an HTTPS public URL.
+  // Secure cookies: explicit env wins; otherwise turn on for HTTPS. Single-port
+  // mode always terminates HTTPS for the panel, so secure cookies default on.
   const secureEnv = String(env.TERMINAL_SECURE_COOKIES || "").trim();
-  const secureCookies = secureEnv !== "" ? secureEnv === "1" : /^https:\/\//i.test(publicUrl);
+  const secureCookies =
+    overrides.secureCookies !== undefined
+      ? Boolean(overrides.secureCookies)
+      : secureEnv !== ""
+        ? secureEnv === "1"
+        : singlePort || /^https:\/\//i.test(publicUrl);
+
+  const port = positiveInt(overrides.port || env.PORT || env.TERMINAL_PORT, 4100);
+  const localXrayEnabled =
+    overrides.localXrayEnabled !== undefined
+      ? Boolean(overrides.localXrayEnabled)
+      : boolFlag(env.TERMINAL_LOCAL_XRAY, false);
+  const localXrayDefaultPort = singlePort ? (port < 65535 ? port + 1 : port - 1) : 443;
+  const localXrayPort = portNumber(
+    overrides.localXrayPort !== undefined ? overrides.localXrayPort : env.TERMINAL_LOCAL_XRAY_PORT,
+    localXrayDefaultPort
+  );
+  if (singlePort && localXrayEnabled && localXrayPort === port) {
+    throw new Error(
+      "TERMINAL_LOCAL_XRAY_PORT must be different from the public port when TERMINAL_SINGLE_PORT=1."
+    );
+  }
 
   const localXrayDir = overrides.localXrayDir || env.TERMINAL_LOCAL_XRAY_DIR || path.join(dataDir, "xray");
-  const localXrayPublicHost = String(
+  let localXrayPublicHost = String(
     overrides.localXrayPublicHost !== undefined
       ? overrides.localXrayPublicHost
-      : env.TERMINAL_LOCAL_PUBLIC_HOST || env.RAILWAY_TCP_PROXY_DOMAIN || ""
+      : env.TERMINAL_LOCAL_PUBLIC_HOST ||
+          env.RAILWAY_TCP_PROXY_DOMAIN ||
+          ""
   ).trim();
+  if (!localXrayPublicHost && singlePort) {
+    const serverIp = String(env.SERVER_IP || "").trim();
+    if (serverIp && !["0.0.0.0", "::", "0:0:0:0:0:0:0:0"].includes(serverIp)) {
+      localXrayPublicHost = serverIp;
+    } else if (publicUrl) {
+      localXrayPublicHost = hostFromUrl(publicUrl);
+    }
+  }
   const localXrayPublicPort = portNumber(
     overrides.localXrayPublicPort !== undefined
       ? overrides.localXrayPublicPort
       : env.TERMINAL_LOCAL_PUBLIC_PORT || env.RAILWAY_TCP_PROXY_PORT,
-    null
+    singlePort ? port : null
   );
+
+  const tlsCertPathRaw = String(
+    overrides.tlsCertPath !== undefined ? overrides.tlsCertPath : env.TERMINAL_TLS_CERT || ""
+  ).trim();
+  const tlsKeyPathRaw = String(
+    overrides.tlsKeyPath !== undefined ? overrides.tlsKeyPath : env.TERMINAL_TLS_KEY || ""
+  ).trim();
+  if (Boolean(tlsCertPathRaw) !== Boolean(tlsKeyPathRaw)) {
+    throw new Error("TERMINAL_TLS_CERT and TERMINAL_TLS_KEY must be set together.");
+  }
 
   return {
     root: ROOT,
@@ -181,8 +235,9 @@ export function loadConfig(overrides = {}) {
     backupDir: overrides.backupDir || env.TERMINAL_BACKUP_DIR || path.join(dataDir, "backups"),
     masterKey,
     isProd,
+    singlePort,
     secureCookies,
-    port: positiveInt(overrides.port || env.PORT || env.TERMINAL_PORT, 4100),
+    port,
     host: overrides.host || env.TERMINAL_HOST || "127.0.0.1",
     sessionTtlMs: positiveInt(env.TERMINAL_SESSION_TTL_MS, 12 * 60 * 60 * 1000),
     setupToken: overrides.setupToken || env.TERMINAL_SETUP_TOKEN || "",
@@ -197,18 +252,12 @@ export function loadConfig(overrides = {}) {
     sshConnectTimeoutMs: positiveInt(overrides.sshConnectTimeoutMs || env.TERMINAL_SSH_CONNECT_TIMEOUT_MS, 8000),
     sshCommandTimeoutMs: positiveInt(overrides.sshCommandTimeoutMs || env.TERMINAL_SSH_COMMAND_TIMEOUT_MS, 10000),
     sshMaxOutputBytes: positiveInt(overrides.sshMaxOutputBytes || env.TERMINAL_SSH_MAX_OUTPUT_BYTES, 65536),
-    // Local Xray host (PaaS/Railway/Lucity). Disabled by default; opt in with TERMINAL_LOCAL_XRAY=1.
-    localXrayEnabled:
-      overrides.localXrayEnabled !== undefined
-        ? Boolean(overrides.localXrayEnabled)
-        : boolFlag(env.TERMINAL_LOCAL_XRAY, false),
+    // Local Xray host (PaaS/Railway/Pterodactyl). Disabled by default; opt in with TERMINAL_LOCAL_XRAY=1.
+    localXrayEnabled,
     localXrayDir,
     localXrayBin:
       overrides.localXrayBin || env.TERMINAL_LOCAL_XRAY_BIN || path.join(localXrayDir, "bin", "xray"),
-    localXrayPort: portNumber(
-      overrides.localXrayPort !== undefined ? overrides.localXrayPort : env.TERMINAL_LOCAL_XRAY_PORT,
-      443
-    ),
+    localXrayPort,
     localXrayMaxRestarts: positiveInt(
       overrides.localXrayMaxRestarts !== undefined ? overrides.localXrayMaxRestarts : env.TERMINAL_LOCAL_XRAY_MAX_RESTARTS,
       3
@@ -229,6 +278,11 @@ export function loadConfig(overrides = {}) {
         : boolFlag(env.TERMINAL_LOCAL_XRAY_AUTO, false),
     localXrayPublicHost,
     localXrayPublicPort,
+    // Panel HTTPS certificate in single-port mode. Empty paths create and reuse
+    // a self-signed pair under tlsDir; both custom paths must be supplied together.
+    tlsDir: overrides.tlsDir || env.TERMINAL_TLS_DIR || path.join(dataDir, "tls"),
+    tlsCertPath: tlsCertPathRaw ? path.resolve(tlsCertPathRaw) : "",
+    tlsKeyPath: tlsKeyPathRaw ? path.resolve(tlsKeyPathRaw) : "",
     // Xray install and config apply can take a few minutes on a slow server.
     xrayInstallTimeoutMs: positiveInt(overrides.xrayInstallTimeoutMs || env.TERMINAL_XRAY_INSTALL_TIMEOUT_MS, 180000),
     // Public base URL used to build subscription links. Empty means use the request host.

@@ -310,3 +310,29 @@ Owner requested removal of every hosting site added to GitHub except Railway. D-
 - Deleted root Oracle stack files `cloud-init.yaml`, `compute.tf`, `network.tf`, `outputs.tf`, `variables.tf`, `versions.tf`; removed their references from `.gitignore`, `.dockerignore`, `scripts/verify-standalone.sh` and `scripts/build-source-archives.sh`.
 - Retained provider-independent features: `install.sh` and `--setup-mode token|open`, `scripts/test-install.sh`, Railway one-click template, Local Node Xray, self-hosted VPS/Docker docs and `docs/UI-REDESIGN-PROMPT.md`.
 - Historical entries for the removed providers/Oracle remain in changelog/project history only and do not describe the current tree. No provider account, payment, deployment or live infrastructure change.
+
+## D-023 Single public port for Pterodactyl/KataBump via TLS ClientHello SNI front (2026-12-28)
+
+The owner asked for a ready-to-upload TERMINAL panel on a Katabump server with only one public port
+(`20275`) and Node.js 26, with all AUTO and PRO configs working on that port.
+- `TERMINAL_SINGLE_PORT=1` runs a TCP front on the public port. It parses the TLS ClientHello SNI:
+  SNIs belonging to enabled local REALITY inbounds are forwarded raw to loopback Xray inbounds
+  (`127.0.0.1:<public port + 1>`, default `20276`); every other connection is handed to the panel
+  HTTPS server as a server-side `TLSSocket` so the panel keeps the real client IP. Local Xray
+  inbounds bind `127.0.0.1` only.
+- Panel HTTPS uses a built-in self-signed P-256 certificate generated once in `<dataDir>/tls/` with
+  SANs for localhost plus detected public host/IP, mode `600`; `TERMINAL_TLS_CERT` and
+  `TERMINAL_TLS_KEY` must be set together to replace it. `TERMINAL_SECURE_COOKIES` defaults on.
+- All local AUTO/PRO VLESS links force the shared public port (`TERMINAL_LOCAL_PUBLIC_PORT`, default
+  public port) regardless of stored old `public_port`; duplicate REALITY SNIs and use of the public
+  port as a local loopback port are rejected with 409. The PRO form suggests a free high loopback
+  port because Pterodactyl containers are usually unprivileged (443 bind fails).
+- Root `index.js` is the Pterodactyl/KataBump entrypoint (`node index.js`), defaulting the public
+  port to `PORT`/`TERMINAL_PORT`/`SERVER_PORT`/`20275`, enabling open first-run setup, local auto
+  provisioning and installing missing runtime deps with `npm ci --omit=dev --ignore-scripts`.
+  Separate-port VPS/Docker/Railway mode and remote SSH servers are unchanged.
+- If no public host is detected (`SERVER_IP` missing or `0.0.0.0`, no `TERMINAL_LOCAL_PUBLIC_HOST`/
+  public URL), auto-provision is skipped with a clear warning; the owner sets
+  `TERMINAL_LOCAL_PUBLIC_HOST` or creates the local server manually with public port `20275`.
+- Verified locally on Node v24.24.0; Node 26 and live KataBump runtime were not available in the
+  sandbox and remain unverified.

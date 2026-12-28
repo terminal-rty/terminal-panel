@@ -1,6 +1,14 @@
 # NEXT-ACTION
 
-Checkpoint: 2026-12-27. Railway-only hosting cleanup (T-045) is prepared on branch
+Checkpoint: 2026-12-28. Single-port Pterodactyl/KataBump mode (T-046) is implemented on branch
+`feature/single-port-pterodactyl` based on `main` (`dac7d5c`). Root `index.js` provides `node index.js`
+for Pterodactyl/KataBump with one public port (default `20275`), Node.js 26 version support, open
+setup, local Xray auto-provision and missing-dependency install; panel HTTPS and all AUTO/PRO VLESS
++ REALITY links share the port through the SNI front (`panel/lib/single-port.js`). Local tests and
+standalone smoke pass on Node v24.24; live KataBump/Node 26 run and GitHub Actions after push remain
+unverified. The owner asked to push the code to `terminal-rty/terminal-panel`.
+
+Earlier checkpoint: 2026-12-27. Railway-only hosting cleanup (T-045) is prepared on branch
 `docs/railway-only-hosting` based on `main` (`5a16542`). All previously added non-Railway hosting
 providers and the Oracle Cloud stack have been removed from docs, links/buttons and repository
 files. Railway remains the only third-party cloud host and the only live-verified provider path;

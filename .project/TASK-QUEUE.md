@@ -3,6 +3,14 @@
 Statuses: TODO, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, DONE.
 Priority: P0 data loss, P1 essential, P2 install/usability, P3 improvements, P4 optional.
 
+## T-046 — Single-port Pterodactyl/KataBump mode (Node.js 26, port 20275)
+
+- Priority: P0
+- Status: DONE locally (code, tests, docs, archive/standalone); live KataBump/Node 26 run and GitHub Actions UNVERIFIED
+- Dependencies: owner Katabump single-port request
+- Description: serve panel HTTPS + all AUTO/PRO VLESS + REALITY links on one public port with root `index.js`; built-in self-signed TLS; loopback local Xray; single-port link/API/UI behavior.
+- Verification: `panel/test/single-port.test.js` 11/11; full `cd panel && npm test` on Node v24.24 (62 passed, 2 Chromium skipped, 0 failed); archive/standalone verification; see `.project/TEST-STATUS.md`.
+- Remaining: push branch to `terminal-rty/terminal-panel` and verify GitHub Actions; live test on KataBump Node 26; set `TERMINAL_LOCAL_PUBLIC_HOST` if `SERVER_IP` is missing/`0.0.0.0`.
 ## T-020 — Activity log pagination and filters
 
 - Priority: P1

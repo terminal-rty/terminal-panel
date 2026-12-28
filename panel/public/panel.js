@@ -552,6 +552,12 @@
       const data = await api("/api/meta", { timeoutMs: 240000 });
       state.meta = data;
       delete state.errors.meta;
+      // Pterodactyl/KataBump single-port hosts usually run unprivileged, so
+      // suggest a high loopback port instead of privileged 443 for new PRO inbounds.
+      const portInput = $("inboundPort");
+      if (portInput && !editingInboundId && data.singlePort && (portInput.value === "" || portInput.value === "443")) {
+        portInput.value = defaultInboundPort();
+      }
     } catch (e) {
       state.errors.meta = e.raw || e.message;
     }
@@ -936,13 +942,18 @@
   }
 
   /* ---------- Inbounds ---------- */
+  function defaultInboundPort() {
+    const meta = state.meta || {};
+    if (meta.singlePort && meta.suggestedInboundPort) return String(meta.suggestedInboundPort);
+    return "443";
+  }
   function resetProForm() {
     editingInboundId = null;
     const form = $("inboundForm");
     if (form) form.reset();
     if ($("inboundServer")) $("inboundServer").disabled = false;
     if ($("inboundTag")) $("inboundTag").value = "";
-    if ($("inboundPort")) $("inboundPort").value = "443";
+    if ($("inboundPort")) $("inboundPort").value = defaultInboundPort();
     if ($("inboundSni")) $("inboundSni").value = DEFAULT_SNI;
     if ($("inboundFormTitle")) $("inboundFormTitle").textContent = t("افزودن اینباند");
     setButtonLabel($("inboundSubmit"), "افزودن");
@@ -2085,8 +2096,8 @@
             await api("/api/inbounds", { method: "POST", body: { serverId: serverId, tag: payload.tag, port: payload.port, sni: payload.sni } });
             toast("اتصال ساخته شد. حالا کانفیگ را روی سرور اعمال کن.", "ok");
           }
-          resetProForm();
           await refreshAll(true);
+          resetProForm();
           if (serverId && (state.servers || []).some(function (server) { return server.id === serverId; })) {
             if ($("inboundServer")) $("inboundServer").value = serverId;
           }

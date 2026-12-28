@@ -92,3 +92,10 @@
 - Kept Railway as the only third-party cloud host (live-verified 2026-12-25; one-click template) plus self-hosted Linux VPS/Docker docs, `install.sh` (including `--setup-mode token|open`), `scripts/test-install.sh`, Local Node Xray and `docs/UI-REDESIGN-PROMPT.md`.
 - Updated READMEs, hosting/installation/troubleshooting/acceptance/configuration docs, panel README, Dockerfile, changelog, handoff, tasks, roadmap and `.project/*`; historical provider entries remain as history only.
 - Verification: `git diff --check`; `bash -n` changed scripts; installer tests including open mode; targeted and full panel tests. No provider account, payment, deployment or live infrastructure change.
+
+## PHASE 13 — Single-port Pterodactyl/KataBump mode (2026-12-28)
+
+- Added root `index.js` entrypoint for Pterodactyl/KataBump Node.js eggs (Node >= 22.13 incl. 26): one public port (default `20275`), single-port defaults, open first-run setup, auto local Xray provisioning, missing dependency install.
+- Added SNI front (`panel/lib/single-port.js`), HTTPS startup (`panel/lib/start.js`) and built-in self-signed TLS certificate (`panel/lib/tls-cert.js`); panel HTTPS and all AUTO/PRO VLESS + REALITY links share the one public port while local Xray binds loopback (`127.0.0.1:<public+1>`).
+- Added single-port config/DB/API/UI behavior (public port links, loopback inbounds, unique SNI/public-port validation, suggested high PRO port, startup migration), tests (`panel/test/single-port.test.js`), docs, CI/archive/standalone smoke updates.
+- Verified locally on Node v24.24.0 (full panel suite 62 passed, 2 Chromium skipped, 0 failed; targeted 11/11; archive/standalone smoke); NOT verified live on KataBump/Node 26 or in GitHub Actions for this branch.

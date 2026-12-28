@@ -58,6 +58,36 @@ Security and limits: open setup only works before the first owner exists and clo
 afterward, so create the admin account immediately after deploying. On the Railway Free plan the
 service sleeps when idle and usage credit/volume limits apply. See [Hosting compatibility](docs/HOSTING.md).
 
+## Single-port deploy on Pterodactyl / KataBump (Node.js 26, one public port)
+
+If the server exposes only one TCP port (for example `20275`), start the root entrypoint
+`node index.js`. The panel and VLESS + REALITY share that single port: the front reads the TLS
+ClientHello SNI, forwards REALITY connections raw to local Xray on `127.0.0.1:<public port + 1>`
+(`20276` for `20275`) and serves every other connection with the panel HTTPS server (self-signed
+certificate in `data/tls/` on first start).
+
+Upload to `/home/container`:
+- `index.js`
+- `panel/` (without `panel/node_modules` and `panel/data`; first start runs
+  `npm ci --omit=dev --ignore-scripts` inside `panel/`)
+- `terminal-logo.webp`
+
+Set the startup command to `node index.js`. Defaults applied by `index.js` are
+`TERMINAL_SINGLE_PORT=1`, `TERMINAL_HOST=0.0.0.0`, `TERMINAL_SETUP_MODE=open`,
+`TERMINAL_LOCAL_XRAY=1` and `TERMINAL_LOCAL_XRAY_AUTO=1`; the public port comes from `PORT`,
+`TERMINAL_PORT` or `SERVER_PORT`, falling back to `20275`. Data lives in `/home/container/data`
+(persistent server files); keep it.
+
+Open `https://YOUR_SERVER_IP:20275/login.html`, accept the self-signed certificate warning and create
+the owner account immediately (open setup closes permanently after the first owner). Wait for the
+first dashboard load while Xray is downloaded and the **Local Node** is provisioned, then copy the
+default VLESS link or QR from **Users**. If the public host was not detected (for example
+`SERVER_IP=0.0.0.0`), set `TERMINAL_LOCAL_PUBLIC_HOST` to the public IP/domain in the startup
+variables, or add a local server manually with public port `20275`. All AUTO and PRO links use the
+same public port `20275`; each local PRO inbound needs a unique SNI and a free internal loopback
+port (not `20275`). To use your own certificate set `TERMINAL_TLS_CERT` and `TERMINAL_TLS_KEY`
+together.
+
 ## Features
 
 - Mobile-first design: green/black dark theme, green/white light theme and system default.

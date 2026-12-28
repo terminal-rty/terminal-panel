@@ -12,6 +12,7 @@ real server, real browser host or live provider. Documentation alone is not mark
 | Mobile-first layout 320-1920px | VERIFIED | VERIFIED | Responsive test passes 320-1920px, fa/en, dark/light | None |
 | Persian RTL and English LTR, no Persian text in English UI | VERIFIED | VERIFIED | Tests check English pages incl. Logs and Settings | None |
 | Local fonts (Vazirmatn, Space Grotesk, Space Mono) and stricter CSP | VERIFIED | VERIFIED | Fonts served locally; no Google Fonts | None |
+| Single public port (20275) for panel HTTPS + AUTO/PRO VLESS + REALITY on Pterodactyl/KataBump Node.js egg | IMPLEMENTED | PARTIAL: local tests and standalone HTTPS smoke pass; live KataBump/Node 26 run not recorded | Panel uses a self-signed certificate; PRO inbounds share the public port via SNI and a unique internal loopback port | Create the owner account immediately; optionally provide custom TLS cert/key |
 | Vanilla JS/HTML/CSS frontend; Node.js 22.13+; SQLite `node:sqlite` | VERIFIED | VERIFIED | Standalone package installs from lockfile and runs tests | None |
 | Secure first-run setup with setup code and owner password; no default admin/admin | VERIFIED | VERIFIED | Default `token` mode still requires the setup code; opt-in `TERMINAL_SETUP_MODE=open` allows only the first visitor to claim a fresh deployment and closes after that. No email password reset; restore backup for recovery | None |
 | Login, sessions, CSRF, rate limits | VERIFIED | VERIFIED | Session lifetime default 12h | None |

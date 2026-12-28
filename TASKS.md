@@ -284,3 +284,17 @@ Statuses: TODO, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, DONE, UNVERIFIED
 - Status: DONE (local branch `docs/railway-only-hosting`; validated; prepared for PR/merge to `main`)
 - Details: Removed Selfhost.dev, Natbox.io, Weeny Cloud, KmerHosting, Vertex Nodes, MS HOST, Solare, CreateOS and Oracle Cloud docs/buttons/links; deleted Oracle stack files `cloud-init.yaml`, `compute.tf`, `network.tf`, `outputs.tf`, `variables.tf`, `versions.tf`; cleaned archive/verify/ignore references. READMEs, hosting guides, installation, troubleshooting, acceptance matrix, panel README, Dockerfile and project records now list Railway as the only third-party cloud host while keeping self-hosted VPS/Docker, `install.sh` (`--setup-mode token|open`), Railway template and the UI redesign prompt.
 - Verification: `git diff --check`; `bash -n` changed scripts; `bash scripts/test-install.sh` including open setup mode; targeted panel tests and full local `cd panel && npm test` with Chromium. No provider account/payment/deployment or live infrastructure change.
+
+## T-046 — Single-port Pterodactyl/KataBump mode (Node.js 26, public port 20275)
+
+- Priority: P0
+- Status: DONE locally (code, tests, docs, archive/standalone verification); live KataBump/Node 26 run and GitHub Actions UNVERIFIED
+- Description: serve panel HTTPS and all AUTO/PRO VLESS + REALITY configs on one public port (`20275` by default) with root `index.js` for Pterodactyl/KataBump Node.js eggs.
+- Completed:
+  - Added `index.js` (Node >= 22.13 incl. 26 check, single-port defaults, port from `PORT`/`TERMINAL_PORT`/`SERVER_PORT`/`20275`, writable data dir check, auto `npm ci --omit=dev --ignore-scripts` when `panel/node_modules` is missing).
+  - Added `panel/lib/single-port.js` (ClientHello SNI parser, SNI front routing REALITY raw to loopback Xray and TLS panel otherwise), `panel/lib/start.js` (HTTPS/front startup, dynamic route list, graceful shutdown), `panel/lib/tls-cert.js` (self-signed P-256 cert/key with public host/IP SANs, mode 600, reuse).
+  - Updated `panel/lib/config.js`, `app.js`, `core.js`, `servers.js`, `users.js`, `xray.js`, `panel/public/panel.js` and `panel/server.js`: loopback-only local inbounds, single-port public links, `inbound_port_reserved`/`inbound_sni_in_use` 409 checks, startup migration of old `0.0.0.0` configs, `/api/meta` singlePort + suggested high inbound port, PRO form default high port.
+  - Added `panel/test/single-port.test.js` (11 tests: SNI parsing, self-signed cert/SANs, config, local links/routing/validation, front routing, HTTPS startPanel/open setup/lockouts, signal cleanup, E2E auto-provision + REALITY forwarding, root entrypoint defaults/Node 26/start/stop, dependency install).
+  - Updated docs (README EN/FA, installation Option D, hosting/cloud-hosting FA, configuration, troubleshooting, acceptance matrix, panel README, `.env.example`), CI syntax/test lists, source archive file list, standalone verify single-port smoke, `.project/*`, changelog/handoff/roadmap.
+- Verification: local Node v24.24.0; `cd panel && npm test` (64 tests: 62 pass, 2 Chromium skips, 0 fail); `NODE_ENV=test node --test panel/test/single-port.test.js` 11/11; `node --check`, `bash -n`, `git diff --check`; archive rebuild and `scripts/verify-standalone.sh` (see `.project/TEST-STATUS.md`).
+- Not run: live Katabump server/Node 26 runtime, real Pterodactyl non-root container, GitHub Actions workflow run on this branch, real VLESS traffic on KataBump.

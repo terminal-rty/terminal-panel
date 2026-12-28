@@ -115,17 +115,53 @@ export class TerminalCore {
     return JSON.parse(decryptSecret(row.config_json, this.config.masterKey, this.inboundAad(row.id)));
   }
 
+  /**
+   * In single-port mode the public front routes REALITY connections by SNI, so
+   * each enabled local inbound needs its own SNI. Reject a duplicate before it
+   * can make one of the two inbounds unreachable through the shared port.
+   */
+  assertUniqueSinglePortSni(serverTransport, sni, enabled = true, selfId = null) {
+    if (!this.config.singlePort || serverTransport !== "local" || !enabled) return;
+    const target = String(sni || "").trim().toLowerCase();
+    if (!target) return;
+    const rows = this.db
+      .prepare(
+        `SELECT i.id, i.tag, i.config_json
+         FROM inbounds i JOIN servers s ON s.id = i.server_id
+         WHERE i.enabled = 1 AND s.transport = 'local'`
+      )
+      .all();
+    for (const row of rows) {
+      if (row.id === selfId) continue;
+      let config;
+      try {
+        config = this.decryptInboundConfig(row);
+      } catch {
+        continue;
+      }
+      const list = Array.isArray(config && config.inbounds) ? config.inbounds : [];
+      const inbound = list.find((item) => item && item.tag === row.tag) || list[0];
+      const stream = inbound && inbound.streamSettings ? inbound.streamSettings : {};
+      const reality = stream.realitySettings || {};
+      const names = Array.isArray(reality.serverNames) ? reality.serverNames : [];
+      if (names.some((name) => String(name || "").trim().toLowerCase() === target)) {
+        throw new XrayError("inbound_sni_in_use", null, { status: 409 });
+      }
+    }
+  }
+
   /** Internal only: raw inbound rows for one server (includes encrypted config). */
   inboundRowsForServer(serverId) {
     return this.db
-      .prepare("SELECT * FROM inbounds WHERE server_id = ? ORDER BY created_at ASC")
+      .prepare("SELECT * FROM inbounds WHERE server_id = ? ORDER BY created_at ASC, rowid ASC")
       .all(String(serverId || ""));
   }
 
   rawInboundRow(inboundId) {
     return this.db
       .prepare(
-        `SELECT i.*, s.name AS server_name, s.host AS server_host, s.public_port AS server_public_port
+        `SELECT i.*, s.name AS server_name, s.host AS server_host, s.public_port AS server_public_port,
+                s.transport AS server_transport
          FROM inbounds i JOIN servers s ON s.id = i.server_id WHERE i.id = ?`
       )
       .get(String(inboundId || ""));
@@ -156,9 +192,13 @@ export class TerminalCore {
     const sni = Array.isArray(reality.serverNames) && reality.serverNames[0] ? reality.serverNames[0] : "";
     const shortId = Array.isArray(reality.shortIds) && reality.shortIds[0] ? reality.shortIds[0] : "";
     if (!sni || !shortId || !serverHost) return null;
+    const localSinglePort =
+      row.server_transport === "local" && this.config.singlePort ? this.config.localXrayPublicPort : null;
     return buildVlessLink({
       host: serverHost,
-      port: publicPort || inbound.port || row.listen_port,
+      // Single-port local nodes share the public panel port; an old stored
+      // separate-port value must not override it.
+      port: localSinglePort || publicPort || inbound.port || row.listen_port,
       uuid: client.id,
       publicKey,
       shortId,
@@ -187,12 +227,15 @@ export class TerminalCore {
   }
 
   inboundRows(serverId = null) {
-    const base = `SELECT i.*, s.name AS server_name, s.host AS server_host, s.public_port AS server_public_port
+    const base = `SELECT i.*, s.name AS server_name, s.host AS server_host, s.public_port AS server_public_port,
+                         s.transport AS server_transport
                   FROM inbounds i JOIN servers s ON s.id = i.server_id`;
     if (serverId) {
-      return this.db.prepare(`${base} WHERE i.server_id = ? ORDER BY i.created_at ASC`).all(String(serverId));
+      return this.db
+        .prepare(`${base} WHERE i.server_id = ? ORDER BY i.created_at ASC, i.rowid ASC`)
+        .all(String(serverId));
     }
-    return this.db.prepare(`${base} ORDER BY i.created_at ASC`).all();
+    return this.db.prepare(`${base} ORDER BY i.created_at ASC, i.rowid ASC`).all();
   }
 
   listInbounds(serverId = null) {
@@ -207,7 +250,8 @@ export class TerminalCore {
   getInboundByServerTag(serverId, tag) {
     const row = this.db
       .prepare(
-        `SELECT i.*, s.name AS server_name, s.host AS server_host, s.public_port AS server_public_port
+        `SELECT i.*, s.name AS server_name, s.host AS server_host, s.public_port AS server_public_port,
+                s.transport AS server_transport
          FROM inbounds i JOIN servers s ON s.id = i.server_id WHERE i.server_id = ? AND i.tag = ?`
       )
       .get(String(serverId), String(tag));
@@ -265,11 +309,14 @@ export class TerminalCore {
     if (this.getMode() !== "pro") throw new XrayError("pro_mode_required", null, { status: 409 });
     const data = input && typeof input === "object" ? input : {};
     const serverId = String(data.serverId || "");
-    const serverRow = this.db.prepare("SELECT id, name FROM servers WHERE id = ?").get(serverId);
+    const serverRow = this.db.prepare("SELECT id, name, transport FROM servers WHERE id = ?").get(serverId);
     if (!serverRow) throw new XrayError("not_found", "سرور پیدا نشد.", { status: 404 });
 
     const tag = validateTag(data.tag);
     const port = validatePort(requestedPort(data));
+    if (serverRow.transport === "local" && this.config.singlePort && port === Number(this.config.port)) {
+      throw new XrayError("inbound_port_reserved", null, { status: 409 });
+    }
     const sni = validateSni(data.sni === undefined || data.sni === null || data.sni === "" ? DEFAULT_SNI : data.sni);
 
     const id = crypto.randomUUID();
@@ -283,6 +330,7 @@ export class TerminalCore {
       privateKey: pair.privateKey,
       shortId,
       sni,
+      listen: serverRow.transport === "local" && this.config.singlePort ? "127.0.0.1" : "0.0.0.0",
     });
     const cipherText = encryptSecret(JSON.stringify(config), this.config.masterKey, this.inboundAad(id));
     const now = new Date().toISOString();
@@ -290,6 +338,7 @@ export class TerminalCore {
     transaction(this.db, () => {
       const count = this.assertUniqueInbound(serverId, tag, port);
       if (count >= MAX_INBOUNDS_PER_SERVER) throw new XrayError("inbound_limit", null, { status: 409 });
+      this.assertUniqueSinglePortSni(serverRow.transport, sni, true, null);
       this.db
         .prepare(
           `INSERT INTO inbounds (id, server_id, mode_origin, protocol, tag, listen_port, config_json, enabled, created_at, updated_at)
@@ -343,6 +392,9 @@ export class TerminalCore {
 
     const tag = hasTag ? validateTag(data.tag) : row.tag;
     const port = hasPort ? validatePort(requestedPort(data)) : row.listen_port;
+    if (row.server_transport === "local" && this.config.singlePort && Number(port) === Number(this.config.port)) {
+      throw new XrayError("inbound_port_reserved", null, { status: 409 });
+    }
     const currentSni = Array.isArray(reality.serverNames) && reality.serverNames[0] ? reality.serverNames[0] : DEFAULT_SNI;
     const sni = hasSni ? validateSni(data.sni) : currentSni;
     const enabled = hasEnabled ? parseEnabled(data.enabled) : Number(row.enabled);
@@ -351,6 +403,7 @@ export class TerminalCore {
       ...current,
       tag,
       port,
+      ...(row.server_transport === "local" && this.config.singlePort ? { listen: "127.0.0.1" } : {}),
       streamSettings: {
         ...stream,
         realitySettings: {
@@ -369,6 +422,7 @@ export class TerminalCore {
 
     transaction(this.db, () => {
       this.assertUniqueInbound(row.server_id, tag, port, row.id);
+      this.assertUniqueSinglePortSni(row.server_transport, sni, Boolean(enabled), row.id);
       this.db
         .prepare(
           "UPDATE inbounds SET tag = ?, listen_port = ?, config_json = ?, enabled = ?, updated_at = ? WHERE id = ?"

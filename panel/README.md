@@ -36,6 +36,21 @@ Independent Node.js management panel. It does not modify or import the VPS Hunte
 - Validation: user name, quota (positive bytes or empty), expiry date, enabled state, and state conflicts (`user_expired`, `user_quota_exhausted`). Audit covers create, update, delete, reset traffic and automatic disable with safe details only.
 - Limits: not tested on a real Xray host. Tests use the local SSH simulator and fake Xray host only. Offline servers cannot be updated until the next successful apply. The API inbound uses local port `10085` on the server.
 
+## Single-port Pterodactyl / KataBump mode
+
+- Root `index.js` is the Pterodactyl/KataBump entrypoint (`node index.js`); `panel/server.js`
+  remains the normal separate-port entrypoint for VPS/Docker/Railway/local use.
+- Single-port mode (`TERMINAL_SINGLE_PORT=1`) serves the panel over HTTPS and routes REALITY
+  ClientHello SNIs raw to local Xray inbounds bound to `127.0.0.1:<public port + 1>` (default
+  `20276` for public port `20275`). All AUTO and PRO links use the shared public port.
+- A self-signed P-256 panel certificate is generated once under `data/tls/` (mode 600, with SANs for
+  localhost plus the detected public host/IP) unless `TERMINAL_TLS_CERT` and `TERMINAL_TLS_KEY` are
+  provided together.
+- `index.js` applies single-port defaults (`TERMINAL_SINGLE_PORT=1`, `TERMINAL_HOST=0.0.0.0`,
+  `TERMINAL_SETUP_MODE=open`, `TERMINAL_LOCAL_XRAY=1`, `TERMINAL_LOCAL_XRAY_AUTO=1`), defaults the
+  port to `PORT`/`TERMINAL_PORT`/`SERVER_PORT`/`20275`, checks Node.js >= 22.13 and installs missing
+  runtime dependencies in `panel/`.
+
 ## Stage 1 (done)
 
 - Owner setup with a one-time setup code.
@@ -163,7 +178,7 @@ npm test
 
 Tests use a temporary database, a fake key, a local SSH simulator and local Playwright fixtures only. They do not read `.env` or contact any VPS or external server.
 
-- Backend tests: `panel.test.js`, `setup.test.js`, `storage.test.js`, `backup.test.js`, `ssh.test.js`, `xray.test.js`, `pro.test.js`, `users.test.js`.
+- Backend tests: `panel.test.js`, `setup.test.js`, `storage.test.js`, `backup.test.js`, `ssh.test.js`, `xray.test.js`, `pro.test.js`, `users.test.js`, `single-port.test.js`.
 - UI tests: `test/ui.test.js` (login, first-run setup, dashboard, navigation, mobile drawer, themes, languages, RTL/LTR, validation, modals, error states, accessibility basics).
 - Responsive tests: `test/responsive.test.js` (all target widths, fa/en, dark/light; slow, 2-3 minutes).
 - UI tests skip automatically when Playwright Chromium is not installed or cannot start.
@@ -173,7 +188,7 @@ Tests use a temporary database, a fake key, a local SSH simulator and local Play
 
 ```
 panel/
-├── server.js              HTTP entry point
+├── server.js              HTTP entry point (separate-port mode)
 ├── lib/
 │   ├── config.js          settings, master key loading
 │   ├── crypto.js          scrypt, AES-256-GCM, tokens

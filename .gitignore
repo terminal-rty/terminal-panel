@@ -8,6 +8,7 @@ node_modules/
 Thumbs.db
 
 # TERMINAL panel local data and keys.
+/data/
 panel/data/
 panel/.env
 panel/.env.*

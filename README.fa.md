@@ -55,6 +55,36 @@ curl -fsSL https://raw.githubusercontent.com/terminal-rty/terminal-panel/main/in
 بسته می‌شود؛ پس حساب مدیر را بلافاصله بعد از دیپلوی بساز. در پلن رایگان Railway سرویس در بی‌کاری
 می‌خوابد و محدودیت اعتبار مصرف و حجم ولوم وجود دارد. جزئیات بیشتر در [راهنمای میزبانی فارسی](docs/CLOUD-HOSTING.fa.md) و [سازگاری میزبانی](docs/HOSTING.md).
 
+## اجرای تک‌پورت روی Pterodactyl / KataBump (Node.js 26، فقط یک پورت عمومی)
+
+اگر سرور فقط یک پورت TCP باز دارد (مثلاً `20275`)، برنامه را با فایل ریشه `index.js` و دستور
+`node index.js` اجرا کن. پنل و VLESS + REALITY از همین یک پورت استفاده می‌کنند: فرانت SNI موجود در
+TLS ClientHello را می‌خواند، اتصال‌های REALITY را خام به Xray محلی روی `127.0.0.1:<پورت عمومی + 1>`
+(برای `20275` یعنی `20276`) می‌فرستد و بقیهٔ اتصال‌ها را با HTTPS پنل پاسخ می‌دهد (گواهی self-signed
+در `data/tls/` در اولین اجرا ساخته می‌شود).
+
+این فایل‌ها را در `/home/container` آپلود کن:
+- `index.js`
+- پوشهٔ `panel/` (بدون `panel/node_modules` و `panel/data`؛ اولین اجرا خودش در `panel/`
+  دستور `npm ci --omit=dev --ignore-scripts` را اجرا می‌کند)
+- `terminal-logo.webp`
+
+دستور اجرا (Startup Command): `node index.js`
+
+پیش‌فرض‌های `index.js`: `TERMINAL_SINGLE_PORT=1`، `TERMINAL_HOST=0.0.0.0`،
+`TERMINAL_SETUP_MODE=open`، `TERMINAL_LOCAL_XRAY=1` و `TERMINAL_LOCAL_XRAY_AUTO=1`. پورت عمومی از
+`PORT` یا `TERMINAL_PORT` یا `SERVER_PORT` خوانده می‌شود و اگر نبود `20275` است. داده‌ها در
+`/home/container/data` ذخیره می‌شوند؛ آن را نگه دار.
+
+`https://YOUR_SERVER_IP:20275/login.html` را باز کن، هشدار گواهی self-signed را بپذیر و حساب مدیر
+را فوراً بساز (راه‌اندازی باز بعد از ساخت اولین مدیر برای همیشه بسته می‌شود). اولین بازکردن داشبورد
+صبر می‌کند تا Xray نصب و **Local Node** ساخته شود؛ بعد از صفحهٔ **کاربران** لینک VLESS یا QR کاربر
+پیش‌فرض را کپی کن. اگر هاست عمومی خودکار تشخیص داده نشد (مثلاً `SERVER_IP=0.0.0.0`)، متغیر
+`TERMINAL_LOCAL_PUBLIC_HOST` را با IP یا دامنهٔ عمومی سرور در Startup Variables تنظیم کن، یا در پنل
+یک سرور Local با پورت عمومی `20275` دستی بساز. همهٔ لینک‌های AUTO و PRO روی همان پورت عمومی `20275`
+هستند؛ هر inbound محلی PRO به SNI یکتا و یک پورت داخلی آزاد روی loopback نیاز دارد (نه `20275`).
+برای گواهی اختصاصی، `TERMINAL_TLS_CERT` و `TERMINAL_TLS_KEY` را با هم تنظیم کن.
+
 ## ویژگی‌ها
 
 - طراحی موبایل‌اول با تم تیره سبز/مشکی، تم روشن سبز/سفید و حالت پیش‌فرض سیستم.

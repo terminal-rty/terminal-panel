@@ -32,7 +32,8 @@ TERMINAL Panel is an independent Node.js web application. It does not need VPS H
 | Linux or macOS with Node.js 22.13+ | Supported; verified locally with Node 24.22.1 | Easiest for testing. |
 | Windows with Node.js 22.13+ | Supported by Node.js; not tested here | Use the same commands in PowerShell or a terminal. |
 | Docker / Docker Compose (Linux host, VPS, cloud) | Verified in GitHub Actions CI and Railway | Build and compose startup passed in CI; Docker is not installed in the authoring sandbox. |
-| Railway cloud dashboard host | VERIFIED (panel + local Xray node + one-click template) | Only third-party cloud host supported by this documentation; see `docs/CLOUD-HOSTING.fa.md` and `docs/HOSTING.md`. |
+| Railway cloud dashboard host | VERIFIED (panel + local Xray node + one-click template) | See `docs/CLOUD-HOSTING.fa.md` and `docs/HOSTING.md`. |
+| Pterodactyl / KataBump Node.js egg, one public port (e.g. `20275`) | Implemented; local tests and standalone HTTPS smoke pass; live KataBump run not recorded | Run `node index.js`; panel HTTPS and VLESS + REALITY share the single port via SNI fronting. Node 22.13+ (including Node 26) is accepted; local tests ran on Node 24.24. |
 | Android phone | Browser access to a running panel only | A phone browser can use the panel, but the server must run on a computer or host. This repo has no Android app. |
 
 The panel is not a static site. Static-only hosts (for example Vercel/Netlify/Cloudflare Pages)
@@ -271,6 +272,44 @@ For self-hosted Docker deployments, use the root `Dockerfile` on a host that run
 provides a persistent disk or volume mounted at `/data`. For custom Railway setups see the manual
 alternatives in `docs/HOSTING.md`. Read `docs/CLOUD-HOSTING.fa.md` (Persian) and `docs/HOSTING.md`
 before you choose.
+
+## Option D — Pterodactyl / KataBump Node.js egg (single public port)
+
+Use this when the host runs the panel as a Pterodactyl/KataBump Node.js server and only one TCP
+port is allocated (for example `20275`, usually exposed as `SERVER_PORT`). Node.js 22.13 or newer
+is required; Node.js 26 is supported by the version check (this repository's local test environment
+had Node 24.24, not Node 26).
+
+1. Upload these files into `/home/container`:
+   - `index.js` from the repository root;
+   - the complete `panel/` folder **without** `panel/node_modules` and `panel/data` (first start
+     installs the pinned runtime dependency with `npm ci --omit=dev --ignore-scripts`; upload
+     `panel/node_modules` from `cd panel && npm ci --omit=dev --ignore-scripts` instead if the
+     server has no outbound npm access);
+   - `terminal-logo.webp`.
+2. Set the startup command to `node index.js` and keep the allocation port (for example `20275`).
+   `index.js` defaults to `TERMINAL_SINGLE_PORT=1`, `TERMINAL_HOST=0.0.0.0`,
+   `TERMINAL_SETUP_MODE=open`, `TERMINAL_LOCAL_XRAY=1`, `TERMINAL_LOCAL_XRAY_AUTO=1`. The public
+   port is read from `PORT`, `TERMINAL_PORT` or `SERVER_PORT`, else `20275`.
+3. Start the server and open `https://YOUR_SERVER_IP:20275/login.html`. Accept the self-signed
+   certificate warning (replace it with `TERMINAL_TLS_CERT` + `TERMINAL_TLS_KEY` if you have a
+   trusted certificate) and create the owner account immediately; open setup closes permanently
+   after the first owner exists.
+4. Wait for the first dashboard load while Xray is downloaded into `data/xray/bin/xray` and
+   **Local Node** is provisioned on loopback port `20276`. All generated AUTO and PRO links use the
+   public port `20275`.
+5. If startup logs say auto-provision was skipped because no public host was detected (for example
+   `SERVER_IP=0.0.0.0`), set `TERMINAL_LOCAL_PUBLIC_HOST=YOUR_SERVER_IP_OR_DOMAIN` in the startup
+   variables and restart, or add a local server manually in the panel with that public host and
+   public port `20275`.
+
+How the single port works: TLS ClientHello SNI is matched against enabled local REALITY inbounds.
+Matching connections are forwarded raw to loopback Xray (`127.0.0.1:20276` for AUTO); all other
+connections go to the panel HTTPS server. In single-port mode each local PRO inbound must use a
+unique REALITY SNI and an internal loopback port (not the public panel port `20275`); the PRO form
+pre-fills a free high loopback port (such as `20277`) because Pterodactyl/KataBump containers are
+usually unprivileged and cannot bind `443`. Data, `master.key`, backups, TLS files and Xray files
+stay under `/home/container/data`.
 
 ## First-run setup
 
